@@ -1,0 +1,85 @@
+// recebimento.js — ver/mudar um recebimento (#/recebimento/<id>) ou lançar um serviço sem orçamento (#/recebimento/novo).
+// Campos: o que foi feito, valor, dia, forma, cliente (tomador) e nota fiscal (emitida + número).
+// Valor só muda nos lançados à mão: os que vieram de etapa ou de recibo seguem a cobrança.
+import { h, botao, montarTela, campoTexto, campoDinheiro, confirmar, recado, ir } from '../ui.js';
+import { lerRecebimento, salvarRecebimento, apagarRecebimento, novoRecebimento, FORMAS_PAGAMENTO } from '../dados.js';
+import { brl, hojeISO, mascaraCPF } from '../formato.js';
+
+export async function mostrar([id]) {
+  const novo = id === 'novo';
+  const r = novo
+    ? novoRecebimento({ situacao: 'recebido', data: hojeISO(), forma: 'pix', descricao: '' })
+    : await lerRecebimento(id);
+  if (!r) { recado('Esse recebimento não existe mais.', 3000); ir('recebimentos'); return; }
+  const manual = !r.orcamentoId && r.origem !== 'recibo-parceiro';
+  const erroEl = h('p', { class: 'erro', role: 'alert' });
+
+  const data = campoTexto({ rotulo: 'Dia que recebeu', tipo: 'date', valor: r.data || '', aoMudar: (v) => { r.data = v; } });
+  data.input.max = hojeISO();
+
+  const formas = h('div', { class: 'grade-opcoes' });
+  const desenharFormas = () => formas.replaceChildren(...Object.entries(FORMAS_PAGAMENTO).map(([v, t]) =>
+    botao(r.forma === v ? '✅' : t.split(' ')[0], t.split(' ').slice(1).join(' '), () => { r.forma = v; desenharFormas(); }, r.forma === v ? 'btn-principal' : '')));
+  desenharFormas();
+
+  const nota = h('div');
+  const desenharNota = () => nota.replaceChildren(
+    h('div', { class: 'escolhas' },
+      botao(r.notaEmitida ? '✅' : '🧾', 'Sim, já emiti', () => { r.notaEmitida = true; desenharNota(); nota.querySelector('input')?.focus(); }, r.notaEmitida ? 'btn-principal' : ''),
+      botao(!r.notaEmitida ? '✅' : '⏳', 'Ainda não', () => { r.notaEmitida = false; desenharNota(); }, !r.notaEmitida ? 'btn-principal' : '')),
+    r.notaEmitida ? campoTexto({ rotulo: 'Número da nota', teclado: 'numeric', valor: r.numeroNota, aoMudar: (v) => { r.numeroNota = v.trim(); } }) : null);
+  desenharNota();
+
+  const validar = () => {
+    if ((r.descricao || '').trim().length < 2) return 'Escreva o que foi feito.';
+    if (!(r.valor > 0)) return 'Coloque o valor recebido.';
+    if (r.situacao === 'recebido' && !r.data) return 'Coloque o dia que recebeu.';
+    if (r.data && r.data > hojeISO()) return 'O dia não pode ser no futuro.';
+    return null;
+  };
+  const salvar = async () => {
+    const erro = validar();
+    if (erro) { erroEl.textContent = erro; erroEl.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    r.descricao = r.descricao.trim();
+    await salvarRecebimento(r);
+    recado(novo ? '✔ Recebimento lançado' : '✔ Guardado');
+    ir('recebimentos');
+  };
+
+  const apagarBtn = !novo && (manual || r.origem === 'recibo-parceiro')
+    ? botao('🗑️', 'Apagar este recebimento', async () => {
+      if (await confirmar(`Apagar "${r.descricao}" de ${brl(r.valor)}? Ele sai do limite do MEI e do relatório.`, { sim: 'Sim, apagar', icoSim: '🗑️', perigo: true })) {
+        await apagarRecebimento(r.id); recado('Recebimento apagado'); ir('recebimentos');
+      }
+    }, 'btn-perigo')
+    : null;
+
+  montarTela({
+    titulo: novo ? 'Serviço sem orçamento' : 'Recebimento',
+    ajuda: 'recebimento',
+    corpo: [
+      h('h2', {}, novo ? 'Recebi de um serviço sem orçamento' : (r.situacao === 'recebido' ? 'Dinheiro recebido' : 'Dinheiro a receber')),
+      novo ? h('p', { class: 'instrucao' }, 'Para servicinho rápido que você não fez orçamento no app. Entra no limite do MEI e no relatório do mês.') : null,
+      campoTexto({ rotulo: 'O que foi feito', valor: r.descricao, placeholder: 'Ex.: Conserto de calçada', aoMudar: (v) => { r.descricao = v; } }),
+      manual
+        ? campoDinheiro({ rotulo: 'Valor recebido', valor: r.valor, aoMudar: (v) => { r.valor = v; } })
+        : h('div', { class: 'cartao' }, h('div', { class: 'linha-valor' }, h('span', {}, 'Valor'), h('strong', { class: 'destaque' }, brl(r.valor))),
+          h('p', { class: 'pequeno' }, r.origem === 'recibo-parceiro' ? 'Valor do recibo do parceiro.' : 'Valor da cobrança da etapa. Para mudar, use "Desfazer" e destrave a etapa.')),
+      r.situacao === 'recebido' ? data : null,
+      r.situacao === 'recebido' ? h('p', { class: 'rotulo' }, 'Como recebeu') : null,
+      r.situacao === 'recebido' ? formas : null,
+      h('h3', {}, '👤 Cliente (para a nota fiscal)'),
+      campoTexto({ rotulo: 'Nome do cliente', valor: r.tomador?.nome || '', aoMudar: (v) => { r.tomador = { ...r.tomador, nome: v }; } }),
+      campoTexto({
+        rotulo: 'CPF do cliente', dica: 'Opcional.', teclado: 'numeric', valor: mascaraCPF(r.tomador?.cpf || ''),
+        aoMudar: (v, input) => { input.value = mascaraCPF(v); r.tomador = { ...r.tomador, cpf: input.value }; }
+      }),
+      h('h3', {}, '🧾 Já emitiu a nota fiscal deste dinheiro?'),
+      nota,
+      erroEl,
+      apagarBtn
+    ],
+    voltar: { acao: () => (novo ? ir('recebimentos') : salvar()) },
+    proximo: { ico: '✔', texto: novo ? 'Lançar' : 'Pronto', acao: salvar }
+  });
+}

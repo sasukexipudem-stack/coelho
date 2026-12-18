@@ -119,7 +119,8 @@ const AJUDA = {
   dados: {
     titulo: 'Onde ficam os seus dados',
     texto: 'Tudo o que você coloca no app fica só neste celular. Não vai para a internet.\n' +
-      'Se perder o celular sem ter feito cópia (backup), perde tudo. A cópia de segurança chega numa próxima atualização do app.'
+      'Se perder o celular sem ter feito cópia (backup), perde tudo. A cópia de segurança chega numa próxima atualização do app.\n' +
+      'O exemplo coloca dados de mentira para você ver o app funcionando. Tire o exemplo antes de usar de verdade.'
   },
   parceiro: {
     titulo: 'Meu parceiro',
@@ -225,9 +226,23 @@ const AJUDA = {
   },
   recebimentos: {
     titulo: 'Dinheiro recebido',
-    texto: 'Em A receber ficam as etapas cobradas. Quando o dinheiro cair, toque em Recebi este dinheiro.\n' +
+    texto: 'Em A receber ficam as etapas cobradas. Quando o dinheiro cair, toque em Recebi este dinheiro. Se o cliente pagou só uma parte, escolha Recebi só uma parte: o resto continua a receber.\n' +
       'Só o que você marcou como recebido conta no limite do MEI.\n' +
+      'Fez um servicinho sem orçamento? Toque em Recebi de um serviço sem orçamento.\n' +
+      'Toque num recebimento para mudar o dia, o cliente ou marcar a nota fiscal.\n' +
       'Se você trabalhou na obra de outra pessoa, ela manda um arquivo de recibo pelo WhatsApp. Toque em Receber recibo do parceiro e escolha o arquivo.'
+  },
+  recebimento: {
+    titulo: 'Recebimento',
+    texto: 'Aqui você confere o dinheiro que entrou: o que foi feito, o valor, o dia, como recebeu e o cliente.\n' +
+      'Se já emitiu a nota fiscal, toque em Sim, já emiti e coloque o número. Isso separa o relatório do mês entre com nota e sem nota.\n' +
+      'O valor de uma etapa cobrada não muda aqui: para corrigir, use Desfazer e destrave a etapa.'
+  },
+  relatorio: {
+    titulo: 'Relatório do mês',
+    texto: 'Todo MEI tem que guardar, todo mês, um relatório com quanto recebeu. É obrigação da lei.\n' +
+      'O app faz a conta sozinho com o dinheiro que você marcou como recebido, separando com nota e sem nota.\n' +
+      'No começo de cada mês, abra o mês anterior, toque em Mandar o relatório e guarde o PDF (ou imprima e assine). Não precisa mandar para o governo.'
   },
   'em-breve': {
     titulo: 'Em breve',

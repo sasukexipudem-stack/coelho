@@ -3,6 +3,8 @@
 import { h, botao, montarTela, campoTexto, ir, confirmar, mostrarJanela, recado } from '../ui.js';
 import { lerPerfil, salvarPerfil, lerMeta, salvarMeta } from '../dados.js';
 import { pedirPersistencia } from '../db.js';
+import { temExemplo, carregarExemplo, apagarExemplo, reciboDeExemplo } from '../exemplo.js';
+import { baixarArquivo } from '../compartilhar.js';
 import { mascaraCNPJ, validaCNPJ, mascaraTelefone, mascaraCPF } from '../formato.js';
 import { salvadorAutomatico } from './precos.js';
 import { passosAbrirMEI } from './assistente.js';
@@ -21,7 +23,8 @@ export async function mostrar([sub]) {
         botao('🚗', 'Transporte até a obra', () => ir('transporte')),
         botao('🧮', 'Gastos do mês', () => ir('custos')),
         botao('🔨', 'Ferramentas e EPI', () => ir('ferramentas')),
-        botao('🔒', 'Onde ficam os meus dados', () => ir('config/dados')))
+        botao('🔒', 'Onde ficam os meus dados', () => ir('config/dados')),
+        botao('🧪', 'Ver o app com um exemplo', () => ir('config/dados')))
     ],
     voltar: { acao: () => ir('inicio') }
   });
@@ -157,8 +160,44 @@ async function mostrarDados() {
       h('p', { class: 'instrucao' }, 'Se perder o celular sem backup, perde tudo.'),
       h('p', {}, 'Backup é uma cópia de segurança. A cópia pelo WhatsApp ou Google Drive chega numa próxima atualização do app.'),
       situacao,
-      h('p', { class: 'pequeno' }, 'Não limpe os "dados do site" do Chrome: isso apaga tudo o que está no app.')
+      h('p', { class: 'pequeno' }, 'Não limpe os "dados do site" do Chrome: isso apaga tudo o que está no app.'),
+      await blocoExemplo()
     ],
     voltar: { acao: () => ir('config') }
   });
+}
+
+/** Botões para carregar / tirar os dados de exemplo e baixar um recibo de teste. */
+export async function blocoExemplo() {
+  const caixa = h('div', { class: 'cartao aviso-exemplo' });
+  const desenhar = async () => {
+    if (!await temExemplo()) {
+      caixa.replaceChildren(
+        h('h3', {}, '🧪 Ver o app com um exemplo'),
+        h('p', {}, 'Coloca orçamentos, clientes, um parceiro e dinheiro recebido de mentira, para você ver todas as telas funcionando. Depois é só tirar: o que é seu de verdade continua.'),
+        botao('🧪', 'Colocar o exemplo', async () => {
+          if (!await confirmar('Colocar os dados de exemplo? Eles aparecem junto com os seus e saem todos de uma vez depois.', { sim: 'Sim, colocar', icoSim: '🧪' })) return;
+          await carregarExemplo();
+          recado('🧪 Exemplo colocado. Veja a tela inicial.', 3000);
+          ir('inicio');
+        }, 'btn-principal'));
+      return;
+    }
+    caixa.replaceChildren(
+      h('h3', {}, '🧪 O exemplo está ligado'),
+      h('p', {}, 'Para testar "Receber recibo do parceiro", baixe um recibo de exemplo e escolha ele em Dinheiro recebido.'),
+      botao('📥', 'Baixar um recibo de exemplo', () => {
+        const { blob, nome } = reciboDeExemplo();
+        baixarArquivo(blob, nome);
+        recado('Recibo salvo na pasta Downloads', 3000);
+      }),
+      botao('🧹', 'Tirar o exemplo', async () => {
+        if (!await confirmar('Tirar todos os dados de exemplo? Os orçamentos e recebimentos que você fez de verdade continuam. Seus dados e preços voltam a ser como eram antes do exemplo.', { sim: 'Sim, tirar', icoSim: '🧹' })) return;
+        await apagarExemplo();
+        recado('Exemplo apagado', 3000);
+        desenhar();
+      }, 'btn-perigo'));
+  };
+  await desenhar();
+  return caixa;
 }

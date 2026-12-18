@@ -77,7 +77,13 @@ export async function mostrar([passo = 'nome']) {
         corpo: [
           h('h2', {}, 'Vamos arrumar o app para você'),
           h('p', { class: 'instrucao' }, 'Vou fazer algumas perguntas, uma de cada vez. Primeiro: qual é o seu nome?'),
-          campo, erroEl
+          campo, erroEl,
+          h('p', { class: 'pequeno', style: 'margin-top:40px' }, 'Só quer ver como o app funciona antes?'),
+          botao('🧪', 'Ver um exemplo primeiro', async () => {
+            const { carregarExemplo } = await import('../exemplo.js');
+            await carregarExemplo();
+            ir('inicio');
+          })
         ],
         proximo: { acao: () => seguir(() => perfil.nome.trim().length < 2 ? 'Escreva o seu nome para continuar.' : null) },
         foco: campo.input

@@ -21,5 +21,6 @@
 - Nada.
 
 ## Decisões e mudanças (mais nova primeiro)
+- D14 (v0.3.0, 18/12/2026): botão "Ver um exemplo primeiro" no passo `nome` (carrega o exemplo e pula o assistente; tirar o exemplo volta para o assistente).
 - D9 (v0.1.1, 18/12/2026): passos `transporte` e `veiculo`; `passosValidos`/`vizinho` recebem `config`.
 - D5 (v0.1.0, 18/12/2026): telefone e cidade viraram passos próprios (uma pergunta por tela); CPF, Pix e logo ficam só em Meus dados.

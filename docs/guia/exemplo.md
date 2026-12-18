@@ -1,0 +1,18 @@
+# Dados de exemplo
+
+**Abra esta página para:** mudar o que o "exemplo" coloca no app, ou como ele sai.
+
+## Arquivos e funções
+- `js/exemplo.js`: `temExemplo()`, `carregarExemplo()`, `apagarExemplo()`, `reciboDeExemplo()` (arquivo .txt para testar a importação).
+- Botões: `blocoExemplo()` em `js/telas/configuracoes.js` (tela Onde ficam os meus dados; menu "Ver o app com um exemplo"), faixa laranja `avisoExemplo()` em `js/telas/inicio.js`, botão "Ver um exemplo primeiro" no passo `nome` do assistente.
+
+**Depende de:** [dados](dados.md), [orcamento](orcamento.md), [cobranca-parceiro](cobranca-parceiro.md), [recebimentos](recebimentos.md).
+
+## Regras em vigor
+- Tudo o que o exemplo cria tem `exemplo: true` (recibo de exemplo: `reciboId` começa com `exemplo-`). Apagar tira só isso.
+- Antes de carregar, copia perfil, config e `meta.assistente` em `meta.exemplo`; apagar devolve essas cópias (mudanças feitas nesse meio tempo em perfil/preços se perdem — o aviso diz isso).
+- Conteúdo: 6 clientes, parceiro "Carlos (exemplo)", orçamentos 901–906 (rascunho, enviado, recusado, aprovado com dias do parceiro, em andamento com etapa cobrada a receber, concluído com notas), um recibo de parceiro a receber e serviços sem orçamento no ano até a barra ficar em ~74% (amarela). Datas relativas ao dia em que carrega.
+- MEI do exemplo: aberto em 02/05/2024 (para a barra aparecer).
+
+## Decisões e mudanças (mais nova primeiro)
+- D14 (v0.3.0, 18/12/2026): criado para o usuário ver todas as funções no celular sem digitar.

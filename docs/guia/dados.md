@@ -25,7 +25,8 @@
 | `orcamentos` | `id, numero, criadoEm, alteradoEm, enviadoEm, clienteId, situacao (rascunho/enviado/aprovado/andamento/concluido/recusado), validadeDias, km, deslocamentoModo (embutido/linha/nao), entrada{valor, recebimentoId}, etapas[], materiais[{nome, quantidade}], observacoes` |
 | etapa (dentro do orçamento) | `id, nome, itens[{id, tipo 'm2'/'diaria'/'empreitada', descricao, quantidade, unidade, precoUnit, servicoId, calc{medidas, descontos}}], diasEstimados, deslocamento, parceiroId, diasParceiroEstimados, diasParceiro['AAAA-MM-DD'], situacao 'aberta'/'cobrada', divisao (foto de dividirEtapa + parceiroNome), cobradaEm, recebimentoId, reciboEnviado` |
 | `recebimentos` | `id, criadoEm, orcamentoId, etapaId ('entrada' para entrada), descricao, valor, situacao 'a-receber'/'recebido', data, forma, notaEmitida, numeroNota, tomador{nome, cpf}, origem 'proprio'/'recibo-parceiro', reciboId, detalhe` |
-| `meta` extra | `contador{orcamento}` (número do orçamento) |
+| `meta` extra | `contador{orcamento}` (número do orçamento), `exemplo{carregado, em, perfil, config, assistente}` (cópias para tirar o exemplo) |
+| marcas | `exemplo: true` em registros do exemplo; `parcial: true` em parte de pagamento |
 | `checklist` | criado vazio; modelo vem na fase 4 |
 
 ## Em aberto / não testado

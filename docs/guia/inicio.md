@@ -17,5 +17,6 @@
 - Fases seguintes: aviso de backup (> 7 dias), badge "X notas para emitir", avisos do DAS/DASN.
 
 ## Decisões e mudanças (mais nova primeiro)
+- D14 (v0.3.0, 18/12/2026): faixa laranja `avisoExemplo()` com "Tirar o exemplo" quando os dados de exemplo estão ligados.
 - D12 (v0.2.0, 18/12/2026): botões ligados às telas novas; limite conta só o que foi recebido; aviso do que falta receber.
 - D6 (v0.1.0, 18/12/2026): barra do limite já ligada ao store `recebimentos` (vazio até a fase 3).

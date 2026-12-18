@@ -4,7 +4,7 @@
 // Só a parte do responsável vira recebimento neste celular; a do parceiro vai por "recibo" para o app dele.
 import { h, botao, montarTela, confirmar, recado, ir } from '../ui.js';
 import {
-  lerPerfil, lerCliente, lerParceiro, salvarOrcamento, novoRecebimento, salvarRecebimento, lerRecebimento, apagarRecebimento
+  lerPerfil, lerCliente, lerParceiro, salvarOrcamento, novoRecebimento, salvarRecebimento, listarRecebimentos, apagarRecebimento
 } from '../dados.js';
 import { valorEtapa, ratearEntrada, dividirEtapa } from '../calculos.js';
 import { brl, dataBR } from '../formato.js';
@@ -142,15 +142,16 @@ export async function mostrar([orcId, etapaId]) {
 
   corpo.push(h('h3', {}, 'Errou alguma coisa?'),
     botao('🔓', 'Destravar para corrigir', async () => {
-      const rec = etapa.recebimentoId ? await lerRecebimento(etapa.recebimentoId) : null;
-      if (rec && rec.situacao === 'recebido') {
+      // todos os recebimentos desta etapa (pode ter sido pago em partes)
+      const daEtapa = (await listarRecebimentos()).filter(x => x.orcamentoId === orc.id && x.etapaId === etapa.id);
+      if (daEtapa.some(x => x.situacao === 'recebido')) {
         recado('Você já marcou que recebeu o dinheiro desta etapa. Primeiro desfaça em "Dinheiro recebido".', 5000);
         return;
       }
       let msg = `Destravar a etapa "${etapa.nome}" para corrigir os dias ou valores? A cobrança vai ser feita de novo.`;
       if (etapa.reciboEnviado) msg += ` O recibo já foi mandado para ${parc?.nome || 'o parceiro'}: avise ele para apagar esse recebimento no app dele e mande o recibo novo depois.`;
       if (!await confirmar(msg, { sim: 'Sim, destravar', icoSim: '🔓', perigo: true })) return;
-      if (rec) await apagarRecebimento(rec.id);
+      for (const x of daEtapa) await apagarRecebimento(x.id);
       etapa.situacao = 'aberta';
       etapa.divisao = null; etapa.cobradaEm = null; etapa.reciboEnviado = false; etapa.recebimentoId = null;
       orc.situacao = 'andamento';

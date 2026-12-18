@@ -1,7 +1,7 @@
 // documentos.js — monta o PDF do orçamento, o PDF e a mensagem de cobrança da etapa e o recibo para o parceiro.
 // Nada de divisão interna no PDF do orçamento: só etapas, serviços com quantidade e valores das etapas.
 import { DocPDF, LARGURA, MARGEM } from './pdf.js';
-import { brl, dataBR, hojeISO } from './formato.js';
+import { brl, dataBR, hojeISO, nomeMes } from './formato.js';
 import { valorEtapa, totalOrcamento } from './calculos.js';
 
 const fmtNum = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
@@ -230,4 +230,109 @@ export function lerRecibo(texto) {
     if (r && r.tipo === 'coelho-recibo-etapa' && r.reciboId && Number.isInteger(r.valor) && r.valor > 0) return r;
   } catch { /* não é JSON */ }
   return null;
+}
+
+/**
+ * Relatório Mensal das Receitas Brutas do MEI (modelo do Simples Nacional).
+ * O pedreiro só presta serviço: comércio e indústria ficam zerados.
+ * rel = relatorioMensal(...). Na 2ª parte, lista os recebimentos do mês (ajuda a conferir).
+ */
+export function pdfRelatorioMensal({ perfil, rel, nomesClientes = {} }) {
+  const doc = new DocPDF();
+  const [ano, mes] = rel.mes.split('-').map(Number);
+  const periodo = `${nomeMes(mes)} de ${ano}`;
+  const larg = LARGURA - 2 * MARGEM;
+  const xValor = LARGURA - MARGEM - 8;
+
+  doc.y += 14;
+  doc.texto(LARGURA / 2, doc.y, 'RELATÓRIO MENSAL DAS RECEITAS BRUTAS', { tam: 14, negrito: true, alinhar: 'centro' });
+  doc.y += 18;
+  const campo = (rot, v) => {
+    doc.espaco(24);
+    doc.y += 20;
+    doc.texto(MARGEM, doc.y, rot, { tam: 9, negrito: true, cinza: 0.35 });
+    doc.texto(MARGEM + 150, doc.y, v || '', { tam: 11, negrito: true });
+    doc.linha(MARGEM, doc.y + 5, LARGURA - MARGEM, doc.y + 5, { esp: 0.4, cinza: 0.7 });
+  };
+  campo('CNPJ', perfil.cnpj);
+  campo('EMPREENDEDOR INDIVIDUAL', perfil.nome);
+  campo('PERÍODO DE APURAÇÃO', periodo.charAt(0).toUpperCase() + periodo.slice(1));
+  doc.y += 10;
+
+  const bloco = (tituloBloco, linhas) => {
+    doc.espaco(26 + linhas.length * 30);
+    doc.y += 8;
+    doc.retangulo(MARGEM, doc.y, larg, 22, { cinza: 0.82 });
+    doc.texto(MARGEM + 8, doc.y + 15, tituloBloco, { tam: 10, negrito: true });
+    doc.y += 22;
+    for (const [rot, v, negrito] of linhas) {
+      const partes = rot.length > 78 ? [rot.slice(0, rot.lastIndexOf(' ', 78)), rot.slice(rot.lastIndexOf(' ', 78) + 1)] : [rot];
+      const alt = partes.length > 1 ? 30 : 20;
+      partes.forEach((t, i) => doc.texto(MARGEM + 8, doc.y + 14 + i * 12, t, { tam: 9.5, negrito }));
+      doc.texto(xValor, doc.y + 14, brl(v), { tam: 10.5, negrito, alinhar: 'dir' });
+      doc.y += alt;
+      doc.linha(MARGEM, doc.y, LARGURA - MARGEM, doc.y, { esp: 0.4, cinza: 0.7 });
+    }
+  };
+  bloco('RECEITA BRUTA MENSAL – REVENDA DE MERCADORIAS (COMÉRCIO)', [
+    ['I – Revenda de mercadorias com dispensa de emissão de documento fiscal', 0],
+    ['II – Revenda de mercadorias com documento fiscal emitido', 0],
+    ['III – Total das receitas com revenda de mercadorias (I + II)', 0, true]]);
+  bloco('RECEITA BRUTA MENSAL – VENDA DE PRODUTOS INDUSTRIALIZADOS (INDÚSTRIA)', [
+    ['IV – Venda de produtos industrializados com dispensa de emissão de documento fiscal', 0],
+    ['V – Venda de produtos industrializados com documento fiscal emitido', 0],
+    ['VI – Total das receitas com venda de produtos industrializados (IV + V)', 0, true]]);
+  bloco('RECEITA BRUTA MENSAL – PRESTAÇÃO DE SERVIÇOS', [
+    ['VII – Receita com prestação de serviços com dispensa de emissão de documento fiscal', rel.semNota],
+    ['VIII – Receita com prestação de serviços com documento fiscal emitido', rel.comNota],
+    ['IX – Total das receitas com prestação de serviços (VII + VIII)', rel.total, true]]);
+  doc.espaco(30);
+  doc.y += 8;
+  doc.retangulo(MARGEM, doc.y, larg, 24, { cinza: 0.82 });
+  doc.texto(MARGEM + 8, doc.y + 16, 'X – Total geral das receitas brutas no mês (III + VI + IX)', { tam: 10.5, negrito: true });
+  doc.texto(xValor, doc.y + 16, brl(rel.total), { tam: 11, negrito: true, alinhar: 'dir' });
+  doc.y += 30;
+
+  doc.espaco(90);
+  doc.y += 30;
+  doc.texto(MARGEM, doc.y, `LOCAL E DATA: ${perfil.cidade || '______________________'}, ____/____/________`, { tam: 10 });
+  doc.y += 40;
+  doc.linha(MARGEM, doc.y, MARGEM + 260, doc.y, { esp: 0.6 });
+  doc.y += 12;
+  doc.texto(MARGEM, doc.y, 'ASSINATURA DO EMPRESÁRIO', { tam: 9, negrito: true });
+  doc.y += 18;
+  doc.paragrafo('ENCONTRAM-SE ANEXADOS A ESTE RELATÓRIO: os documentos fiscais comprobatórios das entradas de mercadorias e serviços tomados referentes ao período; as notas fiscais relativas às operações ou prestações realizadas eventualmente emitidas.', { tam: 8.5, cinza: 0.3 });
+
+  // anexo: lista dos recebimentos do mês
+  doc.novaPagina();
+  doc.paragrafo(`Recebimentos de ${periodo} (para conferência)`, { tam: 12, negrito: true });
+  doc.y += 6;
+  const cab = () => {
+    doc.retangulo(MARGEM, doc.y, larg, 18, { cinza: 0.88 });
+    doc.texto(MARGEM + 6, doc.y + 12.5, 'Data', { tam: 9, negrito: true });
+    doc.texto(MARGEM + 70, doc.y + 12.5, 'Descrição / cliente', { tam: 9, negrito: true });
+    doc.texto(MARGEM + 370, doc.y + 12.5, 'Nota fiscal', { tam: 9, negrito: true });
+    doc.texto(xValor, doc.y + 12.5, 'Valor', { tam: 9, negrito: true, alinhar: 'dir' });
+    doc.y += 18;
+  };
+  cab();
+  if (!rel.itens.length) doc.paragrafo('Nenhum recebimento neste mês.', { tam: 10 });
+  for (const r of rel.itens) {
+    if (doc.y + 30 > 841.89 - MARGEM) { doc.novaPagina(); cab(); }
+    const cliente = r.tomador?.nome || nomesClientes[r.orcamentoId] || '';
+    let desc = r.descricao || '';
+    while (desc.length > 4 && desc.length * 4.6 > 290) desc = desc.slice(0, -2);
+    if (desc !== (r.descricao || '')) desc = desc.trim() + '…';
+    doc.texto(MARGEM + 6, doc.y + 12, dataBR(r.data), { tam: 9 });
+    doc.texto(MARGEM + 70, doc.y + 12, desc, { tam: 9 });
+    if (cliente) doc.texto(MARGEM + 70, doc.y + 23, cliente, { tam: 8, cinza: 0.4 });
+    doc.texto(MARGEM + 370, doc.y + 12, r.notaEmitida ? `Nº ${r.numeroNota || '—'}` : 'sem nota', { tam: 9 });
+    doc.texto(xValor, doc.y + 12, brl(r.valor), { tam: 9.5, alinhar: 'dir' });
+    doc.y += cliente ? 28 : 18;
+    doc.linha(MARGEM, doc.y, LARGURA - MARGEM, doc.y, { esp: 0.3, cinza: 0.75 });
+  }
+  doc.y += 16;
+  doc.texto(xValor, doc.y, `Total: ${brl(rel.total)}`, { tam: 11, negrito: true, alinhar: 'dir' });
+
+  return { blob: doc.gerar(), nome: `Relatorio_mensal_${rel.mes}.pdf` };
 }

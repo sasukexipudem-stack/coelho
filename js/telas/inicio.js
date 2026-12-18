@@ -1,5 +1,6 @@
 // inicio.js — tela inicial: barra do teto do MEI, avisos e os 4 botões grandes.
-import { h, botao, montarTela, ir } from '../ui.js';
+import { h, botao, montarTela, ir, confirmar, recado } from '../ui.js';
+import { temExemplo, apagarExemplo } from '../exemplo.js';
 import { lerPerfil, lerConfig, regras } from '../dados.js';
 import { todos } from '../db.js';
 import { tetoDoAno, tetoComTolerancia, faixaTeto, projecaoAnual } from '../calculos.js';
@@ -81,6 +82,19 @@ async function avisosDinheiro() {
     botao('💰', 'Ver o que falta receber', () => ir('recebimentos')))];
 }
 
+/** Faixa laranja quando os dados de exemplo estão carregados (para ninguém achar que é de verdade). */
+async function avisoExemplo() {
+  if (!await temExemplo()) return null;
+  return h('div', { class: 'aviso aviso-exemplo' },
+    h('p', { 'data-falar': '' }, '🧪 Você está vendo dados de exemplo. Os nomes e valores não são de verdade.'),
+    botao('🧹', 'Tirar o exemplo', async () => {
+      if (!await confirmar('Tirar todos os dados de exemplo? Os orçamentos e recebimentos que você fez de verdade continuam. Seus dados e preços voltam a ser como eram antes do exemplo.', { sim: 'Sim, tirar', icoSim: '🧹' })) return;
+      await apagarExemplo();
+      recado('Exemplo apagado', 3000);
+      mostrar();
+    }));
+}
+
 export async function mostrar() {
   const hoje = hojeISO();
   const [perfil, config] = await Promise.all([lerPerfil(), lerConfig()]);
@@ -91,6 +105,7 @@ export async function mostrar() {
     titulo: `Olá, ${perfil.nome.split(' ')[0] || ''}!`,
     ajuda: 'inicio',
     corpo: [
+      await avisoExemplo(),
       cartaoTeto(perfil, recebido, hoje),
       ...avisos(perfil, config, r),
       ...(await avisosDinheiro()),

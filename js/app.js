@@ -14,6 +14,8 @@ import * as orcamentos from './telas/orcamentos.js';
 import * as dias from './telas/dias.js';
 import * as cobrar from './telas/cobrar.js';
 import * as recebimentos from './telas/recebimentos.js';
+import * as recebimento from './telas/recebimento.js';
+import * as relatorio from './telas/relatorio.js';
 
 // Para uma tela nova: crie js/telas/<nome>.js com export async function mostrar(parametros),
 // importe aqui, ponha em ROTAS e acrescente o arquivo em sw.js (ARQUIVOS).
@@ -33,7 +35,9 @@ const ROTAS = {
   'orc-ver': orcamentos.mostrarDetalhe, // #/orc-ver/<id>
   dias: dias.mostrar,               // #/dias/<orcId>/<etapaId>[/<AAAA-MM>]
   cobrar: cobrar.mostrar,           // #/cobrar/<orcId>/<etapaId>
-  recebimentos: recebimentos.mostrar,
+  recebimentos: recebimentos.mostrar,   // #/recebimentos[/<ano>]
+  recebimento: recebimento.mostrar,     // #/recebimento/<id> ou /novo
+  relatorio: relatorio.mostrar,         // #/relatorio/<AAAA-MM>
   'em-breve': emBreve.mostrar
 };
 

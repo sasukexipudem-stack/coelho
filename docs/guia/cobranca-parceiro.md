@@ -18,11 +18,12 @@
 - Confirmar: grava `etapa.divisao` (foto dos valores), `situacao 'cobrada'`, `cobradaEm`, e cria recebimento `a-receber` **só da parte do responsável** (com o cliente como tomador). Orçamento vira `andamento` ou `concluido`.
 - O cliente paga dois Pix: um para cada. Cada um emite a sua nota.
 - Recibo para o parceiro: `.txt` (o Chrome não compartilha `.json`). `reciboId = etapaId@cobradaEm` evita lançar duas vezes.
-- Destravar: só se o recebimento ainda não foi marcado como recebido; apaga o recebimento a receber; avisa se o recibo já foi mandado.
+- Destravar: só se nenhum recebimento da etapa (pode ter partes) foi marcado como recebido; apaga todos os da etapa; avisa se o recibo já foi mandado.
 - Calendário: não deixa marcar dia futuro; avisa se o dia já está em outra etapa da mesma obra; travado depois de cobrada.
 
 ## Em aberto / não testado
 - Envio real pelo WhatsApp (Web Share com arquivo) só no celular.
 
 ## Decisões e mudanças (mais nova primeiro)
+- D13 (v0.3.0, 18/12/2026): destravar procura todos os recebimentos da etapa (pagamento em partes).
 - D11 (v0.2.0, 18/12/2026): exportar o orçamento inteiro entre parceiros (antigo 5.8) saiu; no lugar, recibo por etapa. Store `parceiros` (banco v2).

@@ -206,3 +206,18 @@ textarea { width: 100%; font: inherit; padding: 10px; border: 2px solid var(--bo
 .calendario .dia.marcado { background: var(--verde); border-color: var(--verde); color: #fff; }
 .calendario .dia:disabled { color: #bbb; background: var(--fundo-claro); border-color: #eee; }
 [hidden] { display: none !important; }
+
+/* ---------- Fase 3: recebimentos e relatório ---------- */
+.cartao-botao.sem-borda { border: 0; padding: 0; margin: 0; background: none; }
+.mes-titulo { margin-top: 18px; border-bottom: 2px solid var(--texto); font-size: 1.05rem; }
+.rotulo { font-weight: 700; margin: 14px 0 6px; }
+.meses { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.btn-mes { min-height: 56px; border: 2px solid #ccc; border-radius: 10px; background: #fff; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--texto); }
+.btn-mes span { font-size: 0.85rem; color: var(--cinza); }
+.btn-mes strong { font-size: 0.85rem; }
+.btn-mes.atual { border-color: var(--azul); background: #e8f0fb; }
+.aviso-exemplo { background: #fff4e5; border: 2px dashed var(--laranja); }
+.grade-opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.grade-opcoes .btn { margin: 0; }
+.cal-mes > strong, .cal-mes > h2 { flex: 1; text-align: center; margin: 0; }
+.linha-valor .destaque { font-size: 1.15rem; }

@@ -201,3 +201,34 @@ export function projecaoAnual(recebido, hojeISO, dataAbertura) {
     poucosDados: decorridos < 30
   };
 }
+
+// ---------- Recebimentos e relatório mensal (fase 3) ----------
+
+/** Só o que já foi recebido conta (faturamento = dia em que o dinheiro entrou). */
+function recebidosDe(recebimentos, prefixo) {
+  return recebimentos.filter(r => r.situacao === 'recebido' && (r.data || '').startsWith(prefixo));
+}
+
+/**
+ * Relatório Mensal das Receitas Brutas (prestação de serviços).
+ * mes = 'AAAA-MM'. semNota = linha VII (dispensa de documento fiscal), comNota = linha VIII.
+ */
+export function relatorioMensal(recebimentos, mes) {
+  const itens = recebidosDe(recebimentos, mes).sort((a, b) => a.data.localeCompare(b.data));
+  const comNota = itens.filter(r => r.notaEmitida).reduce((s, r) => s + r.valor, 0);
+  const total = itens.reduce((s, r) => s + r.valor, 0);
+  return { mes, itens, comNota, semNota: total - comNota, total };
+}
+
+/** Total recebido em cada mês do ano: [jan, …, dez] em centavos. */
+export function recebidoPorMes(recebimentos, ano) {
+  const meses = Array(12).fill(0);
+  for (const r of recebidosDe(recebimentos, `${ano}-`)) meses[Number(r.data.slice(5, 7)) - 1] += r.valor;
+  return meses;
+}
+
+/** Cliente pagou só uma parte: { recebido, resta } ou null se a parte não faz sentido. */
+export function separarParcela(valor, parte) {
+  if (!(parte > 0) || parte >= valor) return null;
+  return { recebido: parte, resta: valor - parte };
+}
