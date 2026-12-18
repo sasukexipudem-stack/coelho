@@ -1,0 +1,22 @@
+# Testes, servidor local e publicação
+
+**Abra esta página para:** rodar testes, testar no computador, publicar versão nova no GitHub Pages.
+
+## Arquivos e funções
+- `tests/calculos.test.js`, `tests/formato.test.js` (`node:test`) → `npm test`.
+- `tools/servidor.mjs` → `npm run servidor` (http://localhost:8090). Também em `.claude/launch.json` (nome `coelho`).
+- `tools/gerar-icones.mjs` → `npm run icones`.
+
+**Depende de:** [pwa](pwa.md) (VERSAO do `sw.js`).
+
+## Regras em vigor
+- Repositório: `github.com/sasukexipudem-stack/coelho` (público, exigência do Pages grátis). Pages publica a branch `main`, pasta raiz. Link do app: `https://sasukexipudem-stack.github.io/coelho/`.
+- `.nojekyll` na raiz (o Pages entrega os arquivos como estão).
+- Publicar: `npm test` → subir `VERSAO` no `sw.js` → commit → `git push`. Em ~1 min o Pages atualiza; no celular aparece a faixa azul "Nova versão" ao reabrir o app.
+- Funções de conta novas: sempre com teste.
+
+## Em aberto / não testado
+- Teste offline real no celular (modo avião) — roteiro no README.
+
+## Decisões e mudanças (mais nova primeiro)
+- D8 (v0.1.0, 18/12/2026): primeira publicação.

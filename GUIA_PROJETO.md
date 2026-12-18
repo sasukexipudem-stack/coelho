@@ -1,0 +1,55 @@
+# Guia do projeto Coelho — ÍNDICE (para novas sessões)
+
+Estado em 18/12/2026: **v0.1.0 — Fase 1 de 6** publicada no GitHub Pages. Tem: PWA offline, banco no celular, assistente de primeiro uso, tela inicial com a barra do limite do MEI, "Meus dados e preços". Ainda **não** tem: orçamento, PDF, recebimentos, nota fiscal, checklists, backup (os 4 botões grandes abrem a tela "Chega na próxima atualização").
+
+App de orçamentos e controle do MEI para um pedreiro autônomo **muito leigo** (Android, Chrome). Sem backend: tudo fica no IndexedDB do celular. Pedido original completo: [PROMPT.md](PROMPT.md) (leia só a seção da fase que vai fazer).
+
+## Como ler (IMPORTANTE)
+1. **Não leia o projeto inteiro.** Leia este índice.
+2. Na tabela "Áreas" abaixo, abra **só a página da área** que vai mudar.
+3. Nela, leia as regras e as funções citadas (ache com `grep -n "function nome" js/**/*.js`). Abra outra página só se estiver em **Depende de** e for relevante.
+
+## Depois de qualquer mudança
+- Na página da área: corrija "Regras em vigor" e ponha a decisão nova **no topo** de "Decisões e mudanças" (uma linha: `- Dxx (vX.Y.Z, data): o que mudou, funções`).
+- Arquivo novo: acrescente em `ARQUIVOS` no `sw.js`. **Toda publicação: suba `VERSAO` no `sw.js`** (senão o celular fica com a versão velha).
+- Área nova: crie `docs/guia/<área>.md` no mesmo formato e acrescente na tabela abaixo.
+- Atualize a linha "Estado em" deste índice.
+
+## 1. Regras (sempre)
+- Usuário fala português (Brasil). Responda sem jargão.
+- Fases do [PROMPT.md](PROMPT.md) §7: **ao fim de cada fase, pare, diga como testar no celular e espere o ok.**
+- UX para leigo é requisito: letra ≥ 18px, botão ≥ 56px, ícone + texto em todo botão, uma decisão por tela, "?" e "Ouvir" em toda tela, confirmar antes de excluir, nada de gesto escondido (detalhes em [ui](docs/guia/ui.md)).
+- Dinheiro sempre em **centavos (inteiro)**. Datas `AAAA-MM-DD`.
+- Sem CDN e sem build: tudo dentro do projeto, ES modules nativos.
+- Valor fiscal novo ou duvidoso: põe em `config-fiscal.js` com `// CONFERIR`.
+
+## 2. Áreas (abra só a que vai mudar)
+| Quero mexer em… | Página | Arquivos principais |
+|---|---|---|
+| instalar, offline, service worker, rotas, aviso de nova versão, ícones | [pwa](docs/guia/pwa.md) | `index.html`, `sw.js`, `manifest.webmanifest`, `js/app.js` |
+| banco (IndexedDB), stores, modelo de dados, valores padrão | [dados](docs/guia/dados.md) | `js/db.js`, `js/dados.js` |
+| regras do MEI, DAS, teto, projeção, rateio dos custos | [fiscal](docs/guia/fiscal.md) | `config-fiscal.js`, `js/calculos.js` |
+| botões, campos (dinheiro, contador), janela, "?", "Ouvir", CSS, máscaras | [ui](docs/guia/ui.md) | `js/ui.js`, `js/ajuda.js`, `js/formato.js`, `css/app.css` |
+| assistente de primeiro uso (nome → MEI → … → gastos) | [primeiro-uso](docs/guia/primeiro-uso.md) | `js/telas/assistente.js` |
+| tela inicial, barra do limite, avisos | [inicio](docs/guia/inicio.md) | `js/telas/inicio.js` |
+| Meus dados, preços, gastos do mês, onde ficam os dados | [configuracoes](docs/guia/configuracoes.md) | `js/telas/configuracoes.js`, `js/telas/precos.js` |
+| testes, servidor local, publicar no GitHub Pages | [testes-publicar](docs/guia/testes-publicar.md) | `tests/`, `tools/`, `package.json` |
+
+A criar nas próximas fases (crie a página quando começar): orçamento + calculadora de área (fase 2), PDF/compartilhar (fase 2), recebimentos + relatório mensal (fase 3), nota fiscal + checklists (fase 4), parceiro + backup (fase 5).
+
+## 3. Arquivos-base
+| Caminho | O que é |
+|---|---|
+| `index.html` | casca: topo (título, Ouvir, Ajuda), `#app`, `#rodape` (Voltar/Próximo), `<dialog id="janela">`, `#recado` |
+| `js/app.js` | início do app e tabela `ROTAS` (`#/nome/parametro`) |
+| `config-fiscal.js` | regras por ano (`FISCAL[ano]`) |
+| `PROMPT.md` | pedido original com todas as fases |
+| `README.md` | como publicar e instalar no celular (para humanos) |
+| `.claude/launch.json` | servidor local `coelho` (porta 8090) para o painel do navegador |
+
+## 4. Como fazer uma mudança
+1. Abra a página da área e só os arquivos dela.
+2. Mude o código. Função de conta nova vai em `js/calculos.js` (pura) com teste em `tests/`.
+3. `npm test` (tem que passar tudo).
+4. Teste no navegador (`preview_start` com `coelho`, tamanho mobile). No localhost o service worker busca primeiro na rede, então não precisa limpar cache.
+5. Suba `VERSAO` no `sw.js`, atualize a página da área e este índice, faça commit e `git push` (o GitHub Pages publica sozinho em ~1 min). Ver [testes-publicar](docs/guia/testes-publicar.md).

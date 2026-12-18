@@ -1,0 +1,11 @@
+{
+  "name": "coelho",
+  "private": true,
+  "type": "module",
+  "description": "App de orçamentos e controle do MEI para pedreiro (PWA offline, sem build)",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "servidor": "node tools/servidor.mjs",
+    "icones": "node tools/gerar-icones.mjs"
+  }
+}

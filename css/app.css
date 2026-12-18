@@ -1,0 +1,160 @@
+/* app.css — letra grande, botões grandes, alto contraste (pessoa leiga). */
+:root {
+  --laranja: #c2410c;
+  --laranja-escuro: #9a3412;
+  --azul: #0b4f9c;
+  --texto: #111;
+  --cinza: #555;
+  --borda: #888;
+  --fundo: #fff;
+  --fundo-claro: #f3f4f6;
+  --verde: #1b7f3a;
+  --amarelo: #f2c200;
+  --vermelho: #c62828;
+  --altura-btn: 60px;
+}
+
+* { box-sizing: border-box; }
+html { font-size: 19px; }
+body {
+  margin: 0;
+  font-family: system-ui, Roboto, "Segoe UI", sans-serif;
+  color: var(--texto);
+  background: var(--fundo);
+  line-height: 1.45;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* ---------- topo ---------- */
+#topo {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 10px;
+  background: var(--laranja); color: #fff;
+}
+#titulo { flex: 1; margin: 0; font-size: 1.15rem; line-height: 1.2; }
+.btn-topo {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 64px; min-height: 56px; padding: 2px 6px;
+  border: 2px solid #fff; border-radius: 10px;
+  background: transparent; color: #fff; font-size: 1.3rem; line-height: 1;
+}
+.btn-topo span { font-size: 0.7rem; font-weight: 700; margin-top: 3px; }
+.btn-topo.ativo { background: #fff; color: var(--laranja); }
+
+#aviso-atualizar button {
+  width: 100%; min-height: var(--altura-btn); border: 0;
+  background: var(--azul); color: #fff; font-size: 1rem; font-weight: 700;
+}
+
+/* ---------- conteúdo ---------- */
+main { padding: 16px 14px 120px; max-width: 640px; margin: 0 auto; }
+h2 { font-size: 1.35rem; margin: 0.2em 0 0.5em; }
+h3 { font-size: 1.1rem; margin: 1.2em 0 0.4em; }
+p { margin: 0.5em 0; }
+.instrucao { font-size: 1.1rem; }
+.pequeno { font-size: 0.9rem; color: var(--cinza); }
+.carregando { text-align: center; color: var(--cinza); margin-top: 3em; }
+a { color: var(--azul); font-weight: 700; }
+
+/* ---------- botões ---------- */
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; min-height: var(--altura-btn); padding: 10px 16px; margin: 10px 0;
+  border: 2px solid var(--azul); border-radius: 12px;
+  background: #fff; color: var(--azul);
+  font-size: 1.05rem; font-weight: 700; text-align: center; text-decoration: none;
+}
+.btn .ico { font-size: 1.4rem; line-height: 1; }
+.btn-principal { background: var(--azul); color: #fff; }
+.btn-perigo { border-color: var(--vermelho); color: var(--vermelho); }
+.btn:disabled { opacity: 0.45; }
+.btn:active { transform: scale(0.98); }
+
+.escolhas .btn { min-height: 76px; font-size: 1.15rem; justify-content: flex-start; padding-left: 20px; }
+.escolhas .btn .ico { font-size: 1.8rem; }
+
+/* 4 botões grandes da tela inicial */
+.grade { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+.grade .btn {
+  flex-direction: column; min-height: 130px; margin: 0;
+  background: var(--azul); color: #fff; font-size: 1.05rem; line-height: 1.2;
+}
+.grade .btn .ico { font-size: 2.4rem; }
+
+/* ---------- rodapé com Voltar / Próximo (sempre no mesmo lugar) ---------- */
+#rodape {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  display: flex; gap: 10px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  background: #fff; border-top: 2px solid #ddd;
+}
+#rodape:empty { display: none; }
+#rodape .btn { margin: 0; flex: 1; }
+#rodape .btn-voltar { flex: 0 0 38%; }
+
+/* ---------- campos ---------- */
+label.campo { display: block; margin: 14px 0; font-weight: 700; }
+label.campo .dica { display: block; font-weight: 400; font-size: 0.9rem; color: var(--cinza); }
+input, select, textarea {
+  display: block; width: 100%; min-height: var(--altura-btn); margin-top: 6px; padding: 8px 12px;
+  border: 2px solid var(--borda); border-radius: 10px;
+  font: inherit; font-size: 1.2rem; color: var(--texto); background: #fff;
+}
+input:focus, select:focus, textarea:focus { outline: 3px solid var(--azul); border-color: var(--azul); }
+input.invalido { border-color: var(--vermelho); }
+.erro { color: var(--vermelho); font-weight: 700; }
+
+.contador { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.contador input { text-align: center; margin: 0; font-size: 1.6rem; font-weight: 700; }
+.contador .btn { width: var(--altura-btn); flex: 0 0 var(--altura-btn); margin: 0; font-size: 1.8rem; padding: 0; }
+
+/* lista de serviços */
+.servico { border: 2px solid #ddd; border-radius: 12px; padding: 10px 12px; margin: 12px 0; }
+.servico .linha { display: flex; gap: 8px; align-items: flex-end; }
+.servico .linha > * { flex: 1; }
+.servico .linha select { flex: 0 0 96px; }
+.servico label.campo { margin: 6px 0; }
+.servico .btn-perigo { min-height: 48px; margin: 6px 0 0; font-size: 0.95rem; }
+
+/* ---------- cartões e avisos ---------- */
+.cartao { border: 2px solid #ddd; border-radius: 14px; padding: 12px 14px; margin: 12px 0; background: #fff; }
+.cartao h3 { margin-top: 0; }
+.aviso { border-left: 8px solid var(--amarelo); background: #fff8db; padding: 10px 12px; border-radius: 8px; margin: 10px 0; }
+.aviso.ruim { border-color: var(--vermelho); background: #fdecea; }
+.aviso.bom { border-color: var(--verde); background: #e8f5ec; }
+.aviso .btn { margin-bottom: 0; }
+.destaque { font-size: 1.35rem; font-weight: 800; }
+
+/* barra do teto do MEI */
+.barra { height: 30px; border: 2px solid var(--texto); border-radius: 15px; overflow: hidden; background: var(--fundo-claro); margin: 8px 0; }
+.barra > div { height: 100%; min-width: 2px; }
+.barra .verde { background: var(--verde); }
+.barra .amarelo { background: var(--amarelo); }
+.barra .vermelho, .barra .passou, .barra .grave { background: var(--vermelho); }
+
+.linha-valor { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid #eee; }
+.linha-valor strong { white-space: nowrap; }
+
+/* passos numerados */
+ol.passos { padding-left: 1.4em; }
+ol.passos li { margin: 0.6em 0; }
+
+/* ---------- janela (ajuda / confirmar) ---------- */
+dialog {
+  width: min(92vw, 560px); max-height: 85vh; padding: 18px; border: 0; border-radius: 16px;
+  font-size: 1.05rem;
+}
+dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+#janela-corpo h2 { margin-top: 0; }
+#janela-botoes .btn { margin: 8px 0 0; }
+
+/* recado rápido ("Salvo!") */
+#recado {
+  position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%);
+  max-width: 90vw; padding: 12px 20px; border-radius: 30px;
+  background: #222; color: #fff; font-weight: 700; text-align: center;
+  opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 30;
+}
+#recado.visivel { opacity: 1; }
+
+.logo-previa { max-width: 140px; max-height: 140px; border: 2px solid #ddd; border-radius: 10px; display: block; margin: 8px 0; }

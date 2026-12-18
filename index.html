@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#c2410c">
+  <meta name="description" content="Orçamentos de obra e controle do MEI">
+  <title>Orçamentos</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header id="topo">
+    <h1 id="titulo">Orçamentos</h1>
+    <button id="btn-ouvir" class="btn-topo" type="button" aria-label="Ouvir em voz alta">🔊<span>Ouvir</span></button>
+    <button id="btn-ajuda" class="btn-topo" type="button" aria-label="Ajuda">❓<span>Ajuda</span></button>
+  </header>
+
+  <div id="aviso-atualizar" hidden>
+    <button type="button" id="btn-atualizar">🔄 Nova versão do app. Toque aqui para atualizar.</button>
+  </div>
+
+  <main id="app">
+    <p class="carregando">Abrindo…</p>
+  </main>
+
+  <footer id="rodape"></footer>
+
+  <dialog id="janela">
+    <div id="janela-corpo"></div>
+    <div id="janela-botoes"></div>
+  </dialog>
+
+  <div id="recado" role="status" aria-live="polite"></div>
+
+  <noscript>Este app precisa do Chrome com JavaScript ligado.</noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
