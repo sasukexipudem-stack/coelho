@@ -116,6 +116,21 @@ input.invalido { border-color: var(--vermelho); }
 .servico label.campo { margin: 6px 0; }
 .servico .btn-perigo { min-height: 48px; margin: 6px 0 0; font-size: 0.95rem; }
 
+/* lista de ferramentas e EPI: tocar marca/desmarca */
+.item { border: 2px solid #ddd; border-radius: 12px; margin: 10px 0; overflow: hidden; }
+.item-marcar {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 12px;
+  border: 0; background: #fff; color: var(--texto); font: inherit; text-align: left;
+}
+.item-marcar .ico { font-size: 1.6rem; line-height: 1; }
+.item-marcar[aria-pressed="false"] { background: var(--fundo-claro); }
+.item-marcar[aria-pressed="false"] .item-nome { color: var(--cinza); text-decoration: line-through; }
+.item-texto { display: flex; flex-direction: column; }
+.item-nome { font-weight: 700; }
+.item .btn-pequeno { min-height: 48px; margin: 0; border-width: 0; border-top: 2px solid #ddd; border-radius: 0; font-size: 0.95rem; }
+.item-editor { padding: 0 12px 10px; border-top: 2px solid #ddd; }
+.total-fixo { position: sticky; top: 72px; z-index: 5; border-color: var(--azul); }
+
 /* ---------- cartões e avisos ---------- */
 .cartao { border: 2px solid #ddd; border-radius: 14px; padding: 12px 14px; margin: 12px 0; background: #fff; }
 .cartao h3 { margin-top: 0; }

@@ -1,15 +1,18 @@
 # Configurações: Meus dados, preços e gastos
 
-**Abra esta página para:** mudar o menu "Meus dados e preços", o perfil (nome, CNPJ, CPF, Pix, logo), a tabela de serviços, a diária, os gastos do mês, o rateio ou a tela "Onde ficam os seus dados".
+**Abra esta página para:** mudar o menu "Meus dados e preços", o perfil (nome, CNPJ, CPF, Pix, logo), a tabela de serviços, a diária, os gastos do mês, a lista de ferramentas/EPI, o transporte até a obra, o rateio ou a tela "Onde ficam os seus dados".
 
 ## Arquivos e funções
 - `js/telas/configuracoes.js`: `mostrar([sub])` (menu), `mostrarPerfil`, `mostrarDados`, `reduzirImagem`.
-- `js/telas/precos.js`: `salvadorAutomatico`, `blocoServicos`, `blocoCustos`, `cartaoRateio`, `mostrarPrecos`, `mostrarCustos`.
+- `js/telas/precos.js`: `salvadorAutomatico`, `blocoServicos`, `blocoCustos`, `cartaoRateio`, `blocoEquipamentos`, `botoesTransporte`, `camposTransporte`, `mostrarPrecos`, `mostrarCustos`, `mostrarFerramentas`, `mostrarTransporte`.
 
 **Depende de:** [dados](dados.md), [fiscal](fiscal.md) (DAS e rateio), [ui](ui.md), [primeiro-uso](primeiro-uso.md) (`passosAbrirMEI`).
 
 ## Regras em vigor
-- Rotas: `#/config`, `#/config/perfil`, `#/config/dados`, `#/precos`, `#/custos`.
+- Rotas: `#/config`, `#/config/perfil`, `#/config/dados`, `#/precos`, `#/custos`, `#/ferramentas`, `#/transporte`.
+- Gastos do mês = DAS (automático) + Ferramentas e EPI (da lista, automático) + Outros (opcional). Não pede transporte nem ferramentas em R$/mês: o pedreiro não sabe esses valores.
+- Ferramentas e EPI: lista agrupada (Ferramentas, Máquinas e discos, EPI, Outros itens) com total fixo no topo. Tocar no item marca/desmarca; "Mudar preço" abre preço e duração em meses (1 = gasto de todo mês). Item próprio vai em "Outros itens" (só esses têm nome editável e botão Tirar). "Voltar para a lista original" pede confirmação.
+- Transporte: 4 botões (carro, moto, ônibus, carona/a pé). Carro/moto: preço da gasolina + km por litro (trocar de modo põe o padrão 10/35). Ônibus: passagem por dia. Mostra exemplo "30 km, 5 dias".
 - Tudo salva sozinho 600 ms depois da última mudança e mostra "✔ Salvo" (sem botão Salvar).
 - Logo: foto reduzida para no máximo 400px, JPEG 85%, fundo branco; tirar pede confirmação.
 - Tirar serviço pede confirmação. Serviço tem unidade m², m ou un.
@@ -20,4 +23,5 @@
 - Upload de logo não testado no celular.
 
 ## Decisões e mudanças (mais nova primeiro)
+- D9 (v0.1.1, 18/12/2026): telas "Ferramentas e EPI" e "Transporte até a obra"; Gastos do mês ficou só com DAS + ferramentas/EPI + outros.
 - D7 (v0.1.0, 18/12/2026): salvar automático em vez de botão Salvar (leigo não perde o que digitou).

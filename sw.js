@@ -2,7 +2,7 @@
 // A CADA PUBLICAÇÃO: suba VERSAO (senão o celular continua com os arquivos antigos)
 // e, se criou arquivo novo, acrescente em ARQUIVOS.
 
-const VERSAO = 'v0.1.0';
+const VERSAO = 'v0.1.1';
 const CACHE = `coelho-${VERSAO}`;
 
 const ARQUIVOS = [

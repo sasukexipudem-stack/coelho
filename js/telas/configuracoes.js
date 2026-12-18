@@ -17,7 +17,9 @@ export async function mostrar([sub]) {
       h('div', { class: 'escolhas' },
         botao('👤', 'Meus dados (nome, CNPJ, telefone)', () => ir('config/perfil')),
         botao('💵', 'Meus preços (diária e m²)', () => ir('precos')),
+        botao('🚗', 'Transporte até a obra', () => ir('transporte')),
         botao('🧮', 'Gastos do mês', () => ir('custos')),
+        botao('🔨', 'Ferramentas e EPI', () => ir('ferramentas')),
         botao('🔒', 'Onde ficam os meus dados', () => ir('config/dados')))
     ],
     voltar: { acao: () => ir('inicio') }

@@ -4,10 +4,10 @@ import { h, botao, botaoLink, montarTela, campoTexto, campoDinheiro, campoContad
 import { lerPerfil, salvarPerfil, lerConfig, salvarConfig, salvarMeta, regras } from '../dados.js';
 import { tetoDoAno } from '../calculos.js';
 import { brl, mascaraCNPJ, validaCNPJ, mascaraTelefone, hojeISO, dataBR } from '../formato.js';
-import { blocoServicos, blocoCustos, cartaoRateio } from './precos.js';
+import { blocoServicos, blocoCustos, cartaoRateio, botoesTransporte, camposTransporte } from './precos.js';
 
 const ORDEM = ['nome', 'mei', 'abrir-mei', 'cnpj', 'abertura', 'telefone', 'cidade',
-  'diaria', 'dias', 'servicos', 'custos', 'pronto'];
+  'diaria', 'dias', 'servicos', 'transporte', 'veiculo', 'custos', 'pronto'];
 
 /** Passo a passo para abrir/reabrir o MEI (usado aqui e em "Meus dados"). */
 export function passosAbrirMEI() {
@@ -25,16 +25,17 @@ export function passosAbrirMEI() {
   ];
 }
 
-function passosValidos(perfil) {
+function passosValidos(perfil, config) {
   return ORDEM.filter((p) => {
     if (p === 'abrir-mei') return perfil.temMEI === false;
     if (p === 'cnpj' || p === 'abertura') return perfil.temMEI === true;
+    if (p === 'veiculo') return ['carro', 'moto', 'onibus'].includes(config.transporte.modo);
     return true;
   });
 }
 
-function vizinho(passo, perfil, delta) {
-  const lista = passosValidos(perfil);
+function vizinho(passo, perfil, config, delta) {
+  const lista = passosValidos(perfil, config);
   const i = lista.indexOf(passo);
   return lista[i + delta];
 }
@@ -45,9 +46,9 @@ export async function mostrar([passo = 'nome']) {
   const config = await lerConfig();
   await salvarMeta('assistente', { passo });
 
-  const lista = passosValidos(perfil);
+  const lista = passosValidos(perfil, config);
   const numero = Math.max(1, lista.indexOf(passo) + 1);
-  const anterior = vizinho(passo, perfil, -1);
+  const anterior = vizinho(passo, perfil, config, -1);
 
   /** Salva e vai para o próximo passo. validar() devolve mensagem de erro ou nada. */
   const seguir = async (validar) => {
@@ -55,7 +56,7 @@ export async function mostrar([passo = 'nome']) {
     if (erro) { mostrarErro(erro); return; }
     await salvarPerfil(perfil);
     await salvarConfig(config);
-    ir('assistente/' + vizinho(passo, perfil, +1));
+    ir('assistente/' + vizinho(passo, perfil, config, +1));
   };
 
   const erroEl = h('p', { class: 'erro', role: 'alert' });
@@ -87,7 +88,7 @@ export async function mostrar([passo = 'nome']) {
       const escolher = async (tem) => {
         perfil.temMEI = tem;
         await salvarPerfil(perfil);
-        ir('assistente/' + vizinho('mei', perfil, +1));
+        ir('assistente/' + vizinho('mei', perfil, config, +1));
       };
       return {
         titulo: 'Seu MEI',
@@ -250,13 +251,43 @@ export async function mostrar([passo = 'nome']) {
       };
     },
 
+    transporte() {
+      return {
+        titulo: 'Transporte',
+        corpo: [
+          h('h2', {}, 'Como você vai para a obra?'),
+          h('p', { class: 'instrucao' }, 'Em cada orçamento o app vai perguntar a distância da obra e calcular o gasto de ida e volta.'),
+          botoesTransporte(config, async () => {
+            await salvarConfig(config);
+            ir('assistente/' + vizinho('transporte', perfil, config, +1));
+          })
+        ],
+        proximo: config.transporte.modo ? { acao: () => seguir() } : null
+      };
+    },
+
+    veiculo() {
+      const modo = config.transporte.modo;
+      return {
+        titulo: modo === 'onibus' ? 'Passagem' : 'Gasolina',
+        corpo: [
+          h('h2', {}, modo === 'onibus' ? 'Quanto você gasta de ônibus por dia?' : 'Quanto custa a gasolina?'),
+          h('p', { class: 'instrucao' }, modo === 'onibus'
+            ? 'Some a ida e a volta de um dia de trabalho.'
+            : 'Coloque o preço do litro no posto. O outro número, se não souber, deixe como está.'),
+          camposTransporte(config, () => {})
+        ],
+        proximo: { acao: () => seguir() }
+      };
+    },
+
     custos() {
       return {
         titulo: 'Gastos do mês',
         corpo: [
-          h('h2', {}, 'Quais são os seus gastos fixos por mês?'),
-          h('p', { class: 'instrucao' }, 'Gastos que você tem todo mês, trabalhando ou não. Se não souber, deixe em branco e arrume depois.'),
-          blocoCustos(config, () => {})
+          h('h2', {}, 'Seus gastos fixos por mês'),
+          h('p', { class: 'instrucao' }, 'O app já calculou o boleto do MEI e as ferramentas. Se tiver outro gasto todo mês, coloque embaixo. Se não, só toque em Próximo.'),
+          blocoCustos(config, () => {}, { noAssistente: true })
         ],
         proximo: { acao: () => seguir() }
       };

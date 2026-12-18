@@ -61,11 +61,23 @@ const AJUDA = {
     texto: 'Metro quadrado (m²) é a medida da área: largura vezes comprimento.\n' +
       'Coloque quanto você cobra por metro quadrado de cada serviço. Pode deixar em branco o que não faz e preencher depois.'
   },
+  'assistente-transporte': {
+    titulo: 'Transporte',
+    texto: 'Escolha como você costuma ir para a obra.\n' +
+      'O app não pede um valor fixo por mês: em cada orçamento ele pergunta a distância da obra e calcula o gasto de ida e volta. Obra longe sai mais cara, obra perto não.'
+  },
+  'assistente-veiculo': {
+    titulo: 'Gasto com o transporte',
+    texto: 'Coloque o preço do litro da gasolina, que você vê no posto.\n' +
+      'Quilômetros por litro é quanto o carro ou a moto anda com um litro. Se não souber, deixe o número que já está.\n' +
+      'De ônibus: quanto gasta de passagem num dia, ida e volta.'
+  },
   'assistente-custos': {
     titulo: 'Gastos do mês',
     texto: 'São os gastos que você tem todo mês, trabalhando ou não.\n' +
       'O DAS é o boleto mensal do MEI. O app já calcula o valor sozinho.\n' +
-      'Coloque também quanto gasta de transporte (gasolina, ônibus), ferramentas que gastam ou quebram, e outros gastos.'
+      'Ferramentas e EPI o app também calcula sozinho, com uma lista de ferramentas comuns de pedreiro. Você não precisa saber esse valor.\n' +
+      'Outros gastos é opcional: deixe em branco se não tiver.'
   },
   'assistente-pronto': {
     titulo: 'Pronto',
@@ -88,7 +100,21 @@ const AJUDA = {
   custos: {
     titulo: 'Gastos do mês',
     texto: 'DAS é o boleto mensal do MEI, que vence no dia 20.\n' +
-      'O app soma os seus gastos do mês e divide pelos dias de trabalho. Assim você sabe quanto cada dia precisa render a mais para pagar esses gastos.'
+      'Ferramentas e EPI: o app pega uma lista de ferramentas comuns e divide o preço de cada uma pelos meses que ela dura.\n' +
+      'O app soma os gastos do mês e divide pelos dias de trabalho. Assim você sabe quanto cada dia precisa render a mais para pagar esses gastos.\n' +
+      'O transporte não entra aqui: ele é calculado em cada orçamento, pela distância da obra.'
+  },
+  ferramentas: {
+    titulo: 'Ferramentas e EPI',
+    texto: 'EPI é o equipamento de proteção: botina, luva, óculos, máscara.\n' +
+      'Toda ferramenta gasta ou quebra um dia. O app divide o preço de cada uma pelos meses que ela dura. Exemplo: uma botina de 120 reais que dura 6 meses custa 20 reais por mês.\n' +
+      'Toque no nome para marcar ou desmarcar. Os preços são aproximados; se souber o preço certo, toque em Mudar preço.'
+  },
+  transporte: {
+    titulo: 'Transporte até a obra',
+    texto: 'Escolha como você vai para a obra.\n' +
+      'Em cada orçamento o app pergunta quantos quilômetros a obra fica da sua casa e calcula o gasto de ida e volta em todos os dias de serviço.\n' +
+      'Quilômetros por litro é quanto o carro ou a moto anda com um litro de gasolina.'
   },
   dados: {
     titulo: 'Onde ficam os seus dados',

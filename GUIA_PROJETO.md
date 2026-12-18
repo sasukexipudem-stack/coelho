@@ -1,6 +1,6 @@
 # Guia do projeto Coelho — ÍNDICE (para novas sessões)
 
-Estado em 18/12/2026: **v0.1.0 — Fase 1 de 6** publicada no GitHub Pages. Tem: PWA offline, banco no celular, assistente de primeiro uso, tela inicial com a barra do limite do MEI, "Meus dados e preços". Ainda **não** tem: orçamento, PDF, recebimentos, nota fiscal, checklists, backup (os 4 botões grandes abrem a tela "Chega na próxima atualização").
+Estado em 18/12/2026: **v0.1.1 — Fase 1 de 6** publicada no GitHub Pages. Tem: PWA offline, banco no celular, assistente de primeiro uso, tela inicial com a barra do limite do MEI, "Meus dados e preços" (com lista de ferramentas/EPI e transporte por distância). Ainda **não** tem: orçamento, PDF, recebimentos, nota fiscal, checklists, backup (os 4 botões grandes abrem a tela "Chega na próxima atualização").
 
 App de orçamentos e controle do MEI para um pedreiro autônomo **muito leigo** (Android, Chrome). Sem backend: tudo fica no IndexedDB do celular. Pedido original completo: [PROMPT.md](PROMPT.md) (leia só a seção da fase que vai fazer).
 
@@ -32,10 +32,10 @@ App de orçamentos e controle do MEI para um pedreiro autônomo **muito leigo** 
 | botões, campos (dinheiro, contador), janela, "?", "Ouvir", CSS, máscaras | [ui](docs/guia/ui.md) | `js/ui.js`, `js/ajuda.js`, `js/formato.js`, `css/app.css` |
 | assistente de primeiro uso (nome → MEI → … → gastos) | [primeiro-uso](docs/guia/primeiro-uso.md) | `js/telas/assistente.js` |
 | tela inicial, barra do limite, avisos | [inicio](docs/guia/inicio.md) | `js/telas/inicio.js` |
-| Meus dados, preços, gastos do mês, onde ficam os dados | [configuracoes](docs/guia/configuracoes.md) | `js/telas/configuracoes.js`, `js/telas/precos.js` |
+| Meus dados, preços, gastos do mês, ferramentas/EPI, transporte até a obra, onde ficam os dados | [configuracoes](docs/guia/configuracoes.md) | `js/telas/configuracoes.js`, `js/telas/precos.js` |
 | testes, servidor local, publicar no GitHub Pages | [testes-publicar](docs/guia/testes-publicar.md) | `tests/`, `tools/`, `package.json` |
 
-A criar nas próximas fases (crie a página quando começar): orçamento + calculadora de área (fase 2), PDF/compartilhar (fase 2), recebimentos + relatório mensal (fase 3), nota fiscal + checklists (fase 4), parceiro + backup (fase 5).
+A criar nas próximas fases (crie a página quando começar): orçamento + calculadora de área + pergunta da distância da obra com `custoDeslocamento` (fase 2), PDF/compartilhar (fase 2), recebimentos + relatório mensal (fase 3), nota fiscal + checklists (fase 4), parceiro + backup (fase 5).
 
 ## 3. Arquivos-base
 | Caminho | O que é |

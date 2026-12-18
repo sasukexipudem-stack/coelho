@@ -16,6 +16,56 @@ export const SERVICOS_SUGERIDOS = [
 
 export const UNIDADES = ['m²', 'm', 'un'];
 
+// Ferramentas e EPI comuns de pedreiro: preço aproximado (centavos) e quantos meses dura.
+// Preços de loja variam: são só um ponto de partida, ele pode corrigir na tela "Ferramentas e EPI".
+// Itens "por mês" (discos, luvas, máscaras) são gasto de consumo: meses = 1.
+export const EQUIPAMENTOS_SUGERIDOS = [
+  ['ferramentas', 'Colher de pedreiro', 45_00, 12],
+  ['ferramentas', 'Desempenadeiras (aço e plástico)', 50_00, 12],
+  ['ferramentas', 'Nível', 60_00, 24],
+  ['ferramentas', 'Prumo', 35_00, 36],
+  ['ferramentas', 'Trena', 35_00, 12],
+  ['ferramentas', 'Esquadro', 40_00, 36],
+  ['ferramentas', 'Martelo e marreta', 90_00, 36],
+  ['ferramentas', 'Talhadeira e ponteiro', 40_00, 12],
+  ['ferramentas', 'Linha e mangueira de nível', 30_00, 6],
+  ['ferramentas', 'Balde e broxa', 40_00, 6],
+  ['ferramentas', 'Régua de alumínio', 80_00, 24],
+  ['ferramentas', 'Pá e enxada', 120_00, 24],
+  ['ferramentas', 'Carrinho de mão', 300_00, 36],
+  ['ferramentas', 'Cortador de piso', 250_00, 36],
+  ['maquinas', 'Serra mármore (makita)', 450_00, 24],
+  ['maquinas', 'Martelete / furadeira', 600_00, 36],
+  ['maquinas', 'Extensão elétrica', 100_00, 24],
+  ['maquinas', 'Discos de corte (gasto por mês)', 40_00, 1],
+  ['epi', 'Botina', 120_00, 6],
+  ['epi', 'Luvas (gasto por mês)', 20_00, 1],
+  ['epi', 'Máscaras contra pó (gasto por mês)', 30_00, 1],
+  ['epi', 'Óculos de proteção', 20_00, 6],
+  ['epi', 'Protetor de ouvido', 15_00, 6],
+  ['epi', 'Capacete', 40_00, 24]
+];
+
+export const GRUPOS_EQUIPAMENTO = {
+  ferramentas: '🔨 Ferramentas',
+  maquinas: '🔌 Máquinas e discos',
+  epi: '🦺 Proteção (EPI)',
+  outros: '➕ Outros itens'
+};
+
+// Como vai para a obra. kmPorLitro é o padrão de cada um (ele pode mudar).
+export const MODOS_TRANSPORTE = {
+  carro: { ico: '🚗', nome: 'Carro', kmPorLitro: 10 },
+  moto: { ico: '🏍️', nome: 'Moto', kmPorLitro: 35 },
+  onibus: { ico: '🚌', nome: 'Ônibus', kmPorLitro: 0 },
+  nenhum: { ico: '🤝', nome: 'Carona ou a pé (sem gasto)', kmPorLitro: 0 }
+};
+
+function equipamentosPadrao() {
+  return EQUIPAMENTOS_SUGERIDOS.map(([grupo, nome, preco, meses]) =>
+    ({ id: novoId(), grupo, nome, preco, meses, usa: true }));
+}
+
 function perfilPadrao() {
   return {
     id: UNICO, nome: '', cpf: '', temMEI: null, cnpj: '', dataAbertura: '',
@@ -29,7 +79,8 @@ function configPadrao() {
     diaria: 0,
     diasPorMes: 22,
     servicos: SERVICOS_SUGERIDOS.map(nome => ({ id: novoId(), nome, unidade: 'm²', preco: 0 })),
-    custos: { transporte: 0, ferramentas: 0, outros: 0 }
+    custos: { equipamentos: equipamentosPadrao(), outros: 0 },
+    transporte: { modo: null, precoCombustivel: 6_30, kmPorLitro: 10, passagemDia: 0 }
   };
 }
 
@@ -39,8 +90,15 @@ export async function salvarPerfil(p) { await gravar('perfil', { ...p, id: UNICO
 export async function lerConfig() {
   const salvo = await ler('config', UNICO);
   if (!salvo) return configPadrao();
-  const c = { ...configPadrao(), ...salvo };
-  c.custos = { ...configPadrao().custos, ...(salvo.custos || {}) };
+  const padrao = configPadrao();
+  const c = { ...padrao, ...salvo };
+  // v0.1.0 tinha custos.transporte e custos.ferramentas em R$/mês: saíram (transporte agora é por obra).
+  const antigos = salvo.custos || {};
+  c.custos = {
+    equipamentos: antigos.equipamentos || padrao.custos.equipamentos,
+    outros: antigos.outros || 0
+  };
+  c.transporte = { ...padrao.transporte, ...(salvo.transporte || {}) };
   return c;
 }
 export async function salvarConfig(c) { await gravar('config', { ...c, id: UNICO }); }

@@ -16,6 +16,8 @@ const ROTAS = {
   config: configuracoes.mostrar,
   precos: precos.mostrarPrecos,
   custos: precos.mostrarCustos,
+  ferramentas: precos.mostrarFerramentas,
+  transporte: precos.mostrarTransporte,
   'em-breve': emBreve.mostrar
 };
 

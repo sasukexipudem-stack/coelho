@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FISCAL } from '../config-fiscal.js';
 import {
-  regrasDoAno, dasMensal, custoFixoMensal, custoPorDia,
+  regrasDoAno, dasMensal, custoFixoMensal, custoPorDia, equipamentoMensal, custoDeslocamento,
   tetoDoAno, tetoComTolerancia, faixaTeto, projecaoAnual
 } from '../js/calculos.js';
 
@@ -26,12 +26,38 @@ test('DAS do mês', () => {
   assert.equal(dasMensal(r26), 81_05 + 5_00);        // R$ 86,05
 });
 
+test('ferramentas e EPI por mês', () => {
+  const lista = [
+    { preco: 120_00, meses: 6, usa: true },   // botina: 20,00/mês
+    { preco: 45_00, meses: 12, usa: true },   // colher: 3,75/mês
+    { preco: 450_00, meses: 24, usa: false }, // não usa: não conta
+    { preco: 10_00, meses: 0, usa: true }     // meses inválido: não conta
+  ];
+  assert.equal(equipamentoMensal(lista), 23_75);
+  assert.equal(equipamentoMensal([]), 0);
+  assert.equal(equipamentoMensal(undefined), 0);
+  // soma antes de arredondar: 3 × (10,00 / 3) = 10,00
+  assert.equal(equipamentoMensal([1, 2, 3].map(() => ({ preco: 10_00, meses: 3, usa: true }))), 10_00);
+});
+
 test('rateio: custo fixo mensal e custo por dia', () => {
-  const custos = { transporte: 300_00, ferramentas: 100_00, outros: 0 };
-  assert.equal(custoFixoMensal(custos, r27), 93_05 + 400_00);
+  const custos = { equipamentos: [{ preco: 120_00, meses: 6, usa: true }], outros: 380_00 };
+  assert.equal(custoFixoMensal(custos, r27), 93_05 + 20_00 + 380_00);
   assert.equal(custoPorDia(custos, r27, 22), Math.ceil(49305 / 22)); // 2242
   assert.equal(custoPorDia(custos, r27, 0), 0);
   assert.equal(custoFixoMensal(undefined, r27), 93_05);
+});
+
+test('transporte até a obra', () => {
+  const carro = { modo: 'carro', precoCombustivel: 6_30, kmPorLitro: 10 };
+  // 30 km, ida e volta, 5 dias = 300 km ÷ 10 km/l × 6,30 = 189,00
+  assert.equal(custoDeslocamento(carro, 30, 5), 189_00);
+  const moto = { modo: 'moto', precoCombustivel: 6_30, kmPorLitro: 35 };
+  assert.equal(custoDeslocamento(moto, 30, 5), 54_00);
+  assert.equal(custoDeslocamento({ modo: 'onibus', passagemDia: 11_00 }, 30, 5), 55_00);
+  assert.equal(custoDeslocamento({ modo: 'nenhum' }, 30, 5), 0);
+  assert.equal(custoDeslocamento(carro, 30, 0), 0);
+  assert.equal(custoDeslocamento(carro, 0, 5), 0);
 });
 
 test('teto proporcional', () => {

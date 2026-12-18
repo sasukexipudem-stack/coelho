@@ -20,16 +20,43 @@ export function dasMensal(regras) {
 
 // ---------- Rateio dos custos fixos (o "repasse") ----------
 
-/** Custo fixo do mês = DAS + custos cadastrados (transporte, ferramentas, outros). */
+/**
+ * Ferramentas e EPI por mês: cada item marcado vale preço ÷ meses que dura.
+ * lista: [{ preco (centavos), meses, usa }]
+ */
+export function equipamentoMensal(lista) {
+  const soma = (lista || []).filter(i => i.usa && i.meses > 0).reduce((s, i) => s + i.preco / i.meses, 0);
+  return Math.round(soma);
+}
+
+/** Custo fixo do mês = DAS + ferramentas/EPI (lista) + outros. O transporte vai em cada orçamento. */
 export function custoFixoMensal(custos, regras) {
   const c = custos || {};
-  return dasMensal(regras) + (c.transporte || 0) + (c.ferramentas || 0) + (c.outros || 0);
+  return dasMensal(regras) + equipamentoMensal(c.equipamentos) + (c.outros || 0);
 }
 
 /** Quanto cada dia de trabalho precisa render a mais para pagar os custos fixos (arredonda para cima). */
 export function custoPorDia(custos, regras, diasPorMes) {
   if (!diasPorMes || diasPorMes <= 0) return 0;
   return Math.ceil(custoFixoMensal(custos, regras) / diasPorMes);
+}
+
+// ---------- Transporte até a obra (calculado por orçamento) ----------
+
+/**
+ * Gasto de ida e volta até a obra durante a obra toda, em centavos.
+ * transporte: { modo: 'carro'|'moto'|'onibus'|'nenhum', precoCombustivel (centavos/litro), kmPorLitro, passagemDia (centavos) }
+ * km = distância de casa até a obra (só ida). dias = dias de obra.
+ */
+export function custoDeslocamento(transporte, km, dias) {
+  const t = transporte || {};
+  if (!dias || dias <= 0) return 0;
+  if (t.modo === 'carro' || t.modo === 'moto') {
+    if (!km || !t.kmPorLitro) return 0;
+    return Math.round(km * 2 * dias * t.precoCombustivel / t.kmPorLitro);
+  }
+  if (t.modo === 'onibus') return (t.passagemDia || 0) * dias;
+  return 0;
 }
 
 // ---------- Teto do MEI ----------
