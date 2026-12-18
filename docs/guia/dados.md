@@ -9,7 +9,7 @@
 **Depende de:** [fiscal](fiscal.md) (`regras()` usa `regrasDoAno`).
 
 ## Regras em vigor
-- Banco `coelho`, versão 1. Todos os stores usam `keyPath: 'id'`. Store novo: acrescente em `STORES` e **suba `VERSAO`** do banco.
+- Banco `coelho`, versão 2 (v2 criou `parceiros`). Todos os stores usam `keyPath: 'id'`. Store novo: acrescente em `STORES` e **suba `VERSAO`** do banco.
 - Telas usam `dados.js`, não o `db.js` direto (exceção: `inicio.js` lê `todos('recebimentos')`).
 - Registro único (perfil e config) tem `id: 'principal'`. Ler sempre mistura com o padrão (`{...padrão, ...salvo}`), então campo novo não quebra dado antigo.
 - Dinheiro em centavos; datas `AAAA-MM-DD`; ids com `crypto.randomUUID()`.
@@ -20,12 +20,18 @@
 | `perfil` | `nome, cpf, temMEI (null/true/false), cnpj (com máscara), dataAbertura, telefone (com máscara), cidade, logo (dataURL JPEG ≤ 400px), pix` |
 | `config` | `diaria, diasPorMes (22), servicos[{id, nome, unidade 'm²'/'m'/'un', preco}], custos{equipamentos[{id, grupo 'ferramentas'/'maquinas'/'epi'/'outros', nome, preco, meses, usa}], outros}, transporte{modo null/'carro'/'moto'/'onibus'/'nenhum', precoCombustivel (6,30), kmPorLitro, passagemDia}` |
 | `meta` | `assistente{concluido, passo, concluidoEm}`, `persistencia{ok, pedidoEm}` |
-| `recebimentos` | (fase 3) hoje a tela inicial já soma `valor` dos que têm `data` no ano |
-| `clientes`, `orcamentos`, `checklist` | criados vazios; modelo vem nas fases 2–4 (ver PROMPT.md §4) |
+| `parceiros` | `id, nome, cnpj, pix, diaria, criadoEm` |
+| `clientes` | `id, nome, telefone, endereco, cpf` |
+| `orcamentos` | `id, numero, criadoEm, alteradoEm, enviadoEm, clienteId, situacao (rascunho/enviado/aprovado/andamento/concluido/recusado), validadeDias, km, deslocamentoModo (embutido/linha/nao), entrada{valor, recebimentoId}, etapas[], materiais[{nome, quantidade}], observacoes` |
+| etapa (dentro do orçamento) | `id, nome, itens[{id, tipo 'm2'/'diaria'/'empreitada', descricao, quantidade, unidade, precoUnit, servicoId, calc{medidas, descontos}}], diasEstimados, deslocamento, parceiroId, diasParceiroEstimados, diasParceiro['AAAA-MM-DD'], situacao 'aberta'/'cobrada', divisao (foto de dividirEtapa + parceiroNome), cobradaEm, recebimentoId, reciboEnviado` |
+| `recebimentos` | `id, criadoEm, orcamentoId, etapaId ('entrada' para entrada), descricao, valor, situacao 'a-receber'/'recebido', data, forma, notaEmitida, numeroNota, tomador{nome, cpf}, origem 'proprio'/'recibo-parceiro', reciboId, detalhe` |
+| `meta` extra | `contador{orcamento}` (número do orçamento) |
+| `checklist` | criado vazio; modelo vem na fase 4 |
 
 ## Em aberto / não testado
-- Recebimento: quando o orçamento tiver parte do parceiro, só a parte do dono do celular entra no faturamento (fase 3/5).
+- Sem migração de dados de orçamento ainda (modelo novo na v0.2.0).
 
 ## Decisões e mudanças (mais nova primeiro)
+- D11 (v0.2.0, 18/12/2026): banco v2 com store `parceiros`; funções de clientes, orçamentos, etapas e recebimentos em `dados.js`.
 - D9 (v0.1.1, 18/12/2026): `custos.transporte` e `custos.ferramentas` (R$/mês) saíram; `lerConfig` descarta os campos antigos e põe a lista padrão de equipamentos e `transporte` com valores padrão.
 - D2 (v0.1.0, 18/12/2026): wrapper próprio (sem Dexie), 7 stores criados de uma vez para não subir versão do banco a cada fase.

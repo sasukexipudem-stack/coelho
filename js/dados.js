@@ -1,5 +1,6 @@
-// dados.js — perfil, configurações de preço e meta (com valores padrão). Telas usam isto, não o db.js direto.
-import { ler, gravar, novoId } from './db.js';
+// dados.js — perfil, configurações, parceiros, clientes, orçamentos, recebimentos e meta.
+// Telas usam isto, não o db.js direto.
+import { ler, gravar, apagar, todos, novoId } from './db.js';
 import { FISCAL } from '../config-fiscal.js';
 import { regrasDoAno } from './calculos.js';
 
@@ -109,3 +110,86 @@ export async function salvarMeta(id, valores) { await gravar('meta', { ...(await
 
 /** Regras fiscais do ano (padrão: o ano do relógio do celular). */
 export function regras(ano = new Date().getFullYear()) { return regrasDoAno(ano, FISCAL); }
+
+// ---------- parceiros (quem trabalha junto e recebe por diária) ----------
+
+export async function listarParceiros() { return (await todos('parceiros')).sort((a, b) => (a.criadoEm || '').localeCompare(b.criadoEm || '')); }
+export async function lerParceiro(id) { return id ? ler('parceiros', id) : null; }
+export async function salvarParceiro(p) { await gravar('parceiros', p); }
+export async function apagarParceiro(id) { await apagar('parceiros', id); }
+export function novoParceiro() {
+  return { id: novoId(), nome: '', cnpj: '', pix: '', diaria: 0, criadoEm: new Date().toISOString() };
+}
+
+// ---------- clientes ----------
+
+export async function listarClientes() { return (await todos('clientes')).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')); }
+export async function lerCliente(id) { return id ? ler('clientes', id) : null; }
+export async function salvarCliente(c) { await gravar('clientes', c); }
+export function novoCliente() { return { id: novoId(), nome: '', telefone: '', endereco: '', cpf: '' }; }
+
+// ---------- orçamentos ----------
+
+export const SITUACOES_ORCAMENTO = {
+  rascunho: { ico: '✏️', nome: 'Rascunho' },
+  enviado: { ico: '📤', nome: 'Enviado ao cliente' },
+  aprovado: { ico: '👍', nome: 'Aprovado' },
+  andamento: { ico: '🧱', nome: 'Em andamento' },
+  concluido: { ico: '✅', nome: 'Concluído' },
+  recusado: { ico: '❌', nome: 'Recusado' }
+};
+
+export const ETAPAS_SUGERIDAS = ['Alvenaria', 'Chapisco e reboco', 'Contrapiso', 'Piso', 'Azulejo', 'Acabamento', 'Telhado', 'Demolição'];
+
+export async function listarOrcamentos() {
+  return (await todos('orcamentos')).sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''));
+}
+export async function lerOrcamento(id) { return ler('orcamentos', id); }
+export async function salvarOrcamento(o) { o.alteradoEm = new Date().toISOString(); await gravar('orcamentos', o); }
+export async function apagarOrcamento(id) { await apagar('orcamentos', id); }
+
+/** Orçamento novo (rascunho), já com o número seguinte deste celular. */
+export async function novoOrcamento() {
+  const cont = await lerMeta('contador');
+  const numero = (cont.orcamento || 0) + 1;
+  await salvarMeta('contador', { orcamento: numero });
+  const config = await lerConfig();
+  return {
+    id: novoId(), numero, criadoEm: new Date().toISOString(),
+    clienteId: null, situacao: 'rascunho', validadeDias: 15,
+    km: null, deslocamentoModo: config.transporte.modo && config.transporte.modo !== 'nenhum' ? 'embutido' : 'nao',
+    entrada: { valor: 0, recebimentoId: null },
+    etapas: [], materiais: [], observacoes: ''
+  };
+}
+
+export function novaEtapa(nome) {
+  return {
+    id: novoId(), nome, itens: [], diasEstimados: 0, deslocamento: 0,
+    parceiroId: null, diasParceiroEstimados: 0, diasParceiro: [],
+    situacao: 'aberta', divisao: null, cobradaEm: null, reciboEnviado: false
+  };
+}
+
+// ---------- recebimentos (só a parte do dono deste celular) ----------
+
+export const FORMAS_PAGAMENTO = {
+  pix: '📱 Pix', dinheiro: '💵 Dinheiro', cartao: '💳 Cartão', transferencia: '🏦 Transferência'
+};
+
+export async function listarRecebimentos() {
+  return (await todos('recebimentos')).sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''));
+}
+export async function lerRecebimento(id) { return ler('recebimentos', id); }
+export async function salvarRecebimento(r) { await gravar('recebimentos', r); }
+export async function apagarRecebimento(id) { await apagar('recebimentos', id); }
+export function novoRecebimento(campos) {
+  return {
+    id: novoId(), criadoEm: new Date().toISOString(),
+    orcamentoId: null, etapaId: null, descricao: '', valor: 0,
+    situacao: 'a-receber', data: null, forma: null,
+    notaEmitida: false, numeroNota: '', tomador: { nome: '', cpf: '' },
+    origem: 'proprio', reciboId: null,
+    ...campos
+  };
+}

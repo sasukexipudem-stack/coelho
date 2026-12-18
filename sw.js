@@ -2,7 +2,7 @@
 // A CADA PUBLICAÇÃO: suba VERSAO (senão o celular continua com os arquivos antigos)
 // e, se criou arquivo novo, acrescente em ARQUIVOS.
 
-const VERSAO = 'v0.1.1';
+const VERSAO = 'v0.2.0';
 const CACHE = `coelho-${VERSAO}`;
 
 const ARQUIVOS = [
@@ -18,11 +18,21 @@ const ARQUIVOS = [
   'js/formato.js',
   'js/ui.js',
   'js/ajuda.js',
+  'js/pdf.js',
+  'js/documentos.js',
+  'js/compartilhar.js',
   'js/telas/inicio.js',
   'js/telas/assistente.js',
   'js/telas/configuracoes.js',
   'js/telas/precos.js',
   'js/telas/em-breve.js',
+  'js/telas/parceiro.js',
+  'js/telas/orcamento.js',
+  'js/telas/etapa.js',
+  'js/telas/orcamentos.js',
+  'js/telas/dias.js',
+  'js/telas/cobrar.js',
+  'js/telas/recebimentos.js',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png'

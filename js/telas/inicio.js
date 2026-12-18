@@ -16,7 +16,7 @@ const TEXTO_FAIXA = {
 /** Soma o que foi recebido no ano (só o que conta no faturamento de quem usa este celular). */
 async function recebidoNoAno(ano) {
   const lista = await todos('recebimentos');
-  return lista.filter(r => (r.data || '').startsWith(String(ano))).reduce((s, r) => s + (r.valor || 0), 0);
+  return lista.filter(r => r.situacao === 'recebido' && (r.data || '').startsWith(String(ano))).reduce((s, r) => s + (r.valor || 0), 0);
 }
 
 function cartaoTeto(perfil, recebido, hoje) {
@@ -71,6 +71,16 @@ function avisos(perfil, config, r) {
   return lista;
 }
 
+/** Avisos de dinheiro: cobranças a receber. */
+async function avisosDinheiro() {
+  const aReceber = (await todos('recebimentos')).filter(x => x.situacao === 'a-receber');
+  if (!aReceber.length) return [];
+  const soma = aReceber.reduce((s, x) => s + x.valor, 0);
+  return [h('div', { class: 'aviso' },
+    h('p', { 'data-falar': '' }, `Falta receber ${brl(soma)} (${aReceber.length} ${aReceber.length === 1 ? 'cobrança' : 'cobranças'}).`),
+    botao('💰', 'Ver o que falta receber', () => ir('recebimentos')))];
+}
+
 export async function mostrar() {
   const hoje = hojeISO();
   const [perfil, config] = await Promise.all([lerPerfil(), lerConfig()]);
@@ -83,10 +93,11 @@ export async function mostrar() {
     corpo: [
       cartaoTeto(perfil, recebido, hoje),
       ...avisos(perfil, config, r),
+      ...(await avisosDinheiro()),
       h('div', { class: 'grade' },
-        botao('📝', 'Novo orçamento', () => ir('em-breve/orcamento')),
-        botao('📂', 'Meus orçamentos', () => ir('em-breve/orcamentos')),
-        botao('💰', 'Dinheiro recebido', () => ir('em-breve/recebimentos')),
+        botao('📝', 'Novo orçamento', () => ir('novo-orcamento')),
+        botao('📂', 'Meus orçamentos', () => ir('orcs')),
+        botao('💰', 'Dinheiro recebido', () => ir('recebimentos')),
         botao('📅', 'Obrigações do mês', () => ir('em-breve/obrigacoes'))),
       botao('⚙️', 'Meus dados e preços', () => ir('config'))
     ]

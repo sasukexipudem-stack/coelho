@@ -17,6 +17,7 @@ export async function mostrar([sub]) {
       h('div', { class: 'escolhas' },
         botao('👤', 'Meus dados (nome, CNPJ, telefone)', () => ir('config/perfil')),
         botao('💵', 'Meus preços (diária e m²)', () => ir('precos')),
+        botao('🤝', 'Meu parceiro', () => ir('parceiro')),
         botao('🚗', 'Transporte até a obra', () => ir('transporte')),
         botao('🧮', 'Gastos do mês', () => ir('custos')),
         botao('🔨', 'Ferramentas e EPI', () => ir('ferramentas')),
@@ -118,7 +119,7 @@ async function mostrarPerfil() {
         rotulo: 'CPF', dica: 'Opcional', teclado: 'numeric', valor: mascaraCPF(perfil.cpf), placeholder: '000.000.000-00',
         aoMudar: (v, input) => { input.value = mascaraCPF(v); perfil.cpf = input.value; salvar(); }
       }),
-      campoTexto({ rotulo: 'Chave Pix', dica: 'Opcional. Para o cliente pagar você.', valor: perfil.pix, aoMudar: (v) => { perfil.pix = v.trim(); salvar(); } }),
+      campoTexto({ rotulo: 'Chave Pix', dica: 'Vai na mensagem de cobrança para o cliente pagar você.', valor: perfil.pix, aoMudar: (v) => { perfil.pix = v.trim(); salvar(); } }),
       h('label', { class: 'campo' }, 'Logo', h('span', { class: 'dica' }, 'Opcional. Aparece no alto do orçamento.')),
       previaLogo,
       arquivoLogo,

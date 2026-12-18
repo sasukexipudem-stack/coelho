@@ -23,5 +23,6 @@
 - Upload de logo não testado no celular.
 
 ## Decisões e mudanças (mais nova primeiro)
+- D11 (v0.2.0, 18/12/2026): botão "Meu parceiro" no menu (tela em [cobranca-parceiro](cobranca-parceiro.md)); dica do Pix diz que vai na cobrança.
 - D9 (v0.1.1, 18/12/2026): telas "Ferramentas e EPI" e "Transporte até a obra"; Gastos do mês ficou só com DAS + ferramentas/EPI + outros.
 - D7 (v0.1.0, 18/12/2026): salvar automático em vez de botão Salvar (leigo não perde o que digitou).

@@ -2,8 +2,8 @@
 // Para criar um store novo: acrescente o nome em STORES e suba VERSAO (o onupgradeneeded cria o que faltar).
 
 const NOME = 'coelho';
-const VERSAO = 1;
-export const STORES = ['perfil', 'config', 'clientes', 'orcamentos', 'recebimentos', 'checklist', 'meta'];
+const VERSAO = 2;
+export const STORES = ['perfil', 'config', 'clientes', 'orcamentos', 'recebimentos', 'checklist', 'meta', 'parceiros'];
 
 let conexao = null;
 
@@ -17,7 +17,12 @@ function abrir() {
         if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: 'id' });
       }
     };
-    req.onsuccess = () => ok(req.result);
+    req.onsuccess = () => {
+      const db = req.result;
+      // outra aba/versão do app quer atualizar o banco: solta esta conexão para não travar
+      db.onversionchange = () => { db.close(); conexao = null; };
+      ok(db);
+    };
     req.onerror = () => erro(req.error);
   });
   return conexao;

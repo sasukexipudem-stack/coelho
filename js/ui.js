@@ -120,6 +120,33 @@ export function campoContador({ rotulo, dica, valor = 0, min = 0, max = 99, aoMu
   return label;
 }
 
+/** Lê "3,5" ou "3.5" como número (null se vazio). */
+export function lerDecimal(texto) {
+  const t = String(texto || '').replace(/\s/g, '').replace(',', '.').replace(/[^0-9.]/g, '');
+  if (!t) return null;
+  const v = parseFloat(t);
+  return isNaN(v) ? null : v;
+}
+
+/** Número com vírgula (metros, área). aoMudar(numero|null). */
+export function campoDecimal({ rotulo, dica, valor, aoMudar, placeholder = '0', sufixo }) {
+  const input = h('input', {
+    type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder,
+    value: valor || valor === 0 ? String(valor).replace('.', ',') : ''
+  });
+  input.addEventListener('input', () => {
+    input.value = input.value.replace(/[^0-9,.]/g, '').replace('.', ',');
+    if (aoMudar) aoMudar(lerDecimal(input.value));
+  });
+  const caixa = sufixo ? h('div', { class: 'com-sufixo' }, input, h('span', {}, sufixo)) : input;
+  const label = h('label', { class: 'campo' }, rotulo, dica && h('span', { class: 'dica' }, dica), caixa);
+  label.input = input;
+  return label;
+}
+
+/** Selo pequeno (ex.: situação do orçamento). */
+export function selo(texto, classe = '') { return h('span', { class: `selo ${classe}` }, texto); }
+
 // ---------- janela (ajuda e confirmação) ----------
 
 function abrirJanela(conteudo, botoes) {
@@ -163,6 +190,20 @@ export function confirmar(pergunta, { sim = 'Sim', nao = 'Não', icoSim = '✔',
       botao('✖', nao, () => { fecharJanela(); resolver(false); })
     ]);
     dlg.addEventListener('cancel', () => resolver(false), { once: true });
+  });
+}
+
+/**
+ * Pergunta com várias opções em botões grandes. opcoes: [{ ico, texto, valor }].
+ * Devolve o valor escolhido, ou null se fechou.
+ */
+export function perguntarOpcoes(pergunta, opcoes, extra = []) {
+  return new Promise((resolver) => {
+    const dlg = abrirJanela([h('p', { class: 'instrucao' }, pergunta), ...extra], [
+      ...opcoes.map(o => botao(o.ico, o.texto, () => { fecharJanela(); resolver(o.valor); }, o.classe || '')),
+      botao('✖', 'Cancelar', () => { fecharJanela(); resolver(null); })
+    ]);
+    dlg.addEventListener('cancel', () => resolver(null), { once: true });
   });
 }
 

@@ -1,6 +1,6 @@
 # Guia do projeto Coelho — ÍNDICE (para novas sessões)
 
-Estado em 18/12/2026: **v0.1.1 — Fase 1 de 6** publicada no GitHub Pages. Tem: PWA offline, banco no celular, assistente de primeiro uso, tela inicial com a barra do limite do MEI, "Meus dados e preços" (com lista de ferramentas/EPI e transporte por distância). Ainda **não** tem: orçamento, PDF, recebimentos, nota fiscal, checklists, backup (os 4 botões grandes abrem a tela "Chega na próxima atualização").
+Estado em 18/12/2026: **v0.2.0 — Fase 2 de 6** publicada no GitHub Pages. Tem: PWA offline, banco no celular, assistente de primeiro uso, tela inicial com a barra do limite do MEI, "Meus dados e preços", **orçamento por etapas** (calculadora de área, distância da obra, PDF, WhatsApp), **parceiro** (calendário de dias, divisão por etapa, cobrança, recibo para o app dele) e uma tela mínima de **dinheiro recebido**. Ainda **não** tem: relatório mensal, nota fiscal, checklists/obrigações, backup.
 
 App de orçamentos e controle do MEI para um pedreiro autônomo **muito leigo** (Android, Chrome). Sem backend: tudo fica no IndexedDB do celular. Pedido original completo: [PROMPT.md](PROMPT.md) (leia só a seção da fase que vai fazer).
 
@@ -33,9 +33,12 @@ App de orçamentos e controle do MEI para um pedreiro autônomo **muito leigo** 
 | assistente de primeiro uso (nome → MEI → … → gastos) | [primeiro-uso](docs/guia/primeiro-uso.md) | `js/telas/assistente.js` |
 | tela inicial, barra do limite, avisos | [inicio](docs/guia/inicio.md) | `js/telas/inicio.js` |
 | Meus dados, preços, gastos do mês, ferramentas/EPI, transporte até a obra, onde ficam os dados | [configuracoes](docs/guia/configuracoes.md) | `js/telas/configuracoes.js`, `js/telas/precos.js` |
+| novo orçamento, etapas, calculadora de área, lista/detalhe de orçamentos, PDF do orçamento | [orcamento](docs/guia/orcamento.md) | `js/telas/orcamento.js`, `etapa.js`, `orcamentos.js`, `js/documentos.js`, `js/pdf.js`, `js/compartilhar.js` |
+| parceiro, dias do parceiro, cobrar etapa, divisão, recibo para o parceiro | [cobranca-parceiro](docs/guia/cobranca-parceiro.md) | `js/telas/parceiro.js`, `dias.js`, `cobrar.js` |
+| dinheiro recebido, "Recebi", importar recibo do parceiro | [recebimentos](docs/guia/recebimentos.md) | `js/telas/recebimentos.js` |
 | testes, servidor local, publicar no GitHub Pages | [testes-publicar](docs/guia/testes-publicar.md) | `tests/`, `tools/`, `package.json` |
 
-A criar nas próximas fases (crie a página quando começar): orçamento + calculadora de área + pergunta da distância da obra com `custoDeslocamento` (fase 2), PDF/compartilhar (fase 2), recebimentos + relatório mensal (fase 3), nota fiscal + checklists (fase 4), parceiro + backup (fase 5).
+A criar nas próximas fases (crie a página quando começar): relatório mensal e edição de recebimentos (fase 3, na página [recebimentos](docs/guia/recebimentos.md)), nota fiscal + checklists (fase 4), backup (fase 5).
 
 ## 3. Arquivos-base
 | Caminho | O que é |

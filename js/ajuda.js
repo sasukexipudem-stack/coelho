@@ -121,6 +121,114 @@ const AJUDA = {
     texto: 'Tudo o que você coloca no app fica só neste celular. Não vai para a internet.\n' +
       'Se perder o celular sem ter feito cópia (backup), perde tudo. A cópia de segurança chega numa próxima atualização do app.'
   },
+  parceiro: {
+    titulo: 'Meu parceiro',
+    texto: 'Parceiro é quem trabalha com você em algumas obras, por diária (por exemplo, o seu irmão).\n' +
+      'Ele também precisa ter MEI. Coloque o nome, o CNPJ, a chave Pix e quanto ele cobra por dia.\n' +
+      'O cliente paga a parte dele direto no Pix dele. Assim cada um emite a sua nota e o dinheiro dele não conta no seu limite do MEI.'
+  },
+  'orc-cliente': {
+    titulo: 'Cliente',
+    texto: 'Escolha para quem é o orçamento, ou toque em Cliente novo.\n' +
+      'O telefone serve para mandar o orçamento e a cobrança pelo WhatsApp. O CPF só é preciso para a nota fiscal.'
+  },
+  'orc-distancia': {
+    titulo: 'Distância da obra',
+    texto: 'Diga mais ou menos quantos quilômetros a obra fica da sua casa, só a ida.\n' +
+      'O app calcula o gasto de ida e volta em todos os dias de serviço. Se não souber, escolha Perto, Médio ou Longe.'
+  },
+  'orc-deslocamento': {
+    titulo: 'Gasto de transporte',
+    texto: 'Somar no preço: o gasto de ida e volta entra no valor de cada etapa e o cliente não vê separado.\n' +
+      'Mostrar separado: aparece uma linha "Deslocamento" no orçamento.\n' +
+      'Não cobrar: o gasto sai do seu bolso.'
+  },
+  'orc-etapas': {
+    titulo: 'Etapas da obra',
+    texto: 'Divida a obra em partes, por exemplo: Fundação, Alvenaria, Reboco.\n' +
+      'O cliente paga no fim de cada etapa. Assim você não espera a obra inteira acabar para receber.\n' +
+      'Uma obra pequena pode ter uma etapa só.'
+  },
+  'orc-entrada': {
+    titulo: 'Entrada',
+    texto: 'Entrada é um dinheiro que o cliente paga antes de começar.\n' +
+      'Ela é descontada aos poucos de cada etapa, de forma proporcional. Quem recebe a entrada é você.'
+  },
+  'orc-material': {
+    titulo: 'Material',
+    texto: 'Coloque o material que o cliente vai comprar. Vai no orçamento como lista de compras, sem preço.\n' +
+      'Se o cliente já tem o material, só toque em Próximo.'
+  },
+  'orc-finalizar': {
+    titulo: 'Validade e observações',
+    texto: 'Validade é por quantos dias o preço vale. Depois disso você pode mudar o preço.\n' +
+      'Nas observações escreva combinados, como "água e luz por conta do cliente".'
+  },
+  'orc-resumo': {
+    titulo: 'Resumo do orçamento',
+    texto: 'Confira os valores e toque em Enviar PDF pelo WhatsApp. Escolha o WhatsApp e o contato do cliente.\n' +
+      'O PDF mostra só as etapas e o valor de cada uma. A parte do parceiro não aparece.'
+  },
+  'etapa-nome': {
+    titulo: 'Nome da etapa',
+    texto: 'Escreva um nome curto que o cliente entenda, por exemplo "Reboco da garagem".'
+  },
+  'etapa-itens': {
+    titulo: 'Serviços da etapa',
+    texto: 'Por metro quadrado: para piso, reboco, contrapiso. O app ajuda a medir.\n' +
+      'Por dia: quando cobra pelas diárias.\n' +
+      'Preço fechado: um valor só para o serviço todo (empreitada).\n' +
+      'Pode misturar os três na mesma etapa.'
+  },
+  'etapa-item': {
+    titulo: 'Serviço',
+    texto: 'Para medir a área, toque em Calcular a área. No piso, meça a largura e o comprimento de cada cômodo. Na parede, o comprimento e a altura.\n' +
+      'Portas e janelas podem ser descontadas.\n' +
+      'No preço fechado, o app mostra quantas diárias suas aquele valor paga.'
+  },
+  'etapa-dias': {
+    titulo: 'Dias da etapa',
+    texto: 'Quantos dias você acha que vai levar. Não precisa ser exato.\n' +
+      'O app usa isso para calcular o transporte e para ver se o preço paga a sua diária.'
+  },
+  'etapa-parceiro': {
+    titulo: 'Parceiro na etapa',
+    texto: 'Se o parceiro vai trabalhar nesta etapa, escolha ele e diga mais ou menos quantos dias.\n' +
+      'Os dias de verdade você marca no calendário durante a obra. No fim, o app divide: a parte dele é os dias vezes a diária dele, o resto é seu.'
+  },
+  'etapa-resumo': {
+    titulo: 'Resumo da etapa',
+    texto: 'Em cima está o valor que o cliente vai ver.\n' +
+      'Embaixo está a conta só sua: tirando o parceiro e o transporte, quanto sobra por dia para você. Se ficar vermelho, o preço está baixo.'
+  },
+  orcamentos: {
+    titulo: 'Meus orçamentos',
+    texto: 'Aqui ficam todos os orçamentos, separados em: em andamento, esperando o cliente e terminados.\n' +
+      'Toque em um orçamento para ver, mudar, mandar de novo ou cobrar uma etapa.'
+  },
+  'orc-ver': {
+    titulo: 'Orçamento',
+    texto: 'Quando o cliente responder, toque em Cliente aprovou ou Cliente não quis.\n' +
+      'Com a obra andando: marque os dias do parceiro e, quando a etapa terminar, toque em Etapa terminou: cobrar.'
+  },
+  dias: {
+    titulo: 'Dias do parceiro',
+    texto: 'Toque nos dias em que o parceiro trabalhou nesta etapa. Toque de novo para desmarcar.\n' +
+      'O botão grande marca o dia de hoje. Dá para ver os meses anteriores nas setas.\n' +
+      'No fim da etapa, a parte dele é os dias marcados vezes a diária dele.'
+  },
+  cobrar: {
+    titulo: 'Cobrar etapa',
+    texto: 'O app mostra quanto o cliente paga para você e quanto paga direto para o parceiro.\n' +
+      'Confira os dias e toque em Confirmar cobrança. Depois mande a mensagem ou o PDF para o cliente pelo WhatsApp e o recibo para o parceiro.\n' +
+      'Cada um emite a sua própria nota fiscal. Se errou, toque em Destravar para corrigir.'
+  },
+  recebimentos: {
+    titulo: 'Dinheiro recebido',
+    texto: 'Em A receber ficam as etapas cobradas. Quando o dinheiro cair, toque em Recebi este dinheiro.\n' +
+      'Só o que você marcou como recebido conta no limite do MEI.\n' +
+      'Se você trabalhou na obra de outra pessoa, ela manda um arquivo de recibo pelo WhatsApp. Toque em Receber recibo do parceiro e escolha o arquivo.'
+  },
   'em-breve': {
     titulo: 'Em breve',
     texto: 'Esta parte do app ainda está sendo feita e chega numa próxima atualização.'

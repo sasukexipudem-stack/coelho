@@ -1,0 +1,163 @@
+// cobrar.js — conclusão da etapa: divide entre responsável e parceiro, trava e manda a cobrança.
+// Rota: #/cobrar/<orcId>/<etapaId>
+// Regra: parteParceiro = dias marcados × diária; parteResponsavel = valor a cobrar − parteParceiro.
+// Só a parte do responsável vira recebimento neste celular; a do parceiro vai por "recibo" para o app dele.
+import { h, botao, montarTela, confirmar, recado, ir } from '../ui.js';
+import {
+  lerPerfil, lerCliente, lerParceiro, salvarOrcamento, novoRecebimento, salvarRecebimento, lerRecebimento, apagarRecebimento
+} from '../dados.js';
+import { valorEtapa, ratearEntrada, dividirEtapa } from '../calculos.js';
+import { brl, dataBR } from '../formato.js';
+import { textoCobranca, pdfCobranca, reciboEtapa } from '../documentos.js';
+import { compartilharArquivo, abrirWhatsApp } from '../compartilhar.js';
+import { carregarOrc } from './orcamento.js';
+
+function linha(rot, valor, forte = false) {
+  return h('div', { class: 'linha-valor' }, forte ? h('strong', {}, rot) : h('span', {}, rot), h('strong', { class: forte ? 'destaque' : '' }, valor));
+}
+
+export async function mostrar([orcId, etapaId]) {
+  const orc = await carregarOrc(orcId);
+  if (!orc) return;
+  const etapa = orc.etapas.find(e => e.id === etapaId);
+  if (!etapa) { ir('orc-ver/' + orc.id); return; }
+  const [perfil, cliente, parceiro] = await Promise.all([lerPerfil(), lerCliente(orc.clienteId), lerParceiro(etapa.parceiroId)]);
+  const recarregar = () => mostrar([orc.id, etapa.id]);
+  const corpo = [h('h2', {}, `Etapa: ${etapa.nome}`)];
+
+  if (etapa.situacao === 'aberta') {
+    const valores = orc.etapas.map(e => valorEtapa(e, orc.deslocamentoModo));
+    const desconto = ratearEntrada(orc.entrada?.valor || 0, valores)[orc.etapas.indexOf(etapa)];
+    const temParceiro = !!etapa.parceiroId;
+    const div = dividirEtapa({
+      valorEtapa: valores[orc.etapas.indexOf(etapa)],
+      descontoEntrada: desconto,
+      dias: temParceiro ? etapa.diasParceiro.length : 0,
+      diariaParceiro: temParceiro && parceiro ? parceiro.diaria : 0
+    });
+
+    corpo.push(h('div', { class: 'cartao' },
+      linha('Valor da etapa', brl(div.valorEtapa)),
+      div.descontoEntrada ? linha('Parte da entrada (já paga)', '− ' + brl(div.descontoEntrada)) : null,
+      linha('O cliente paga agora', brl(div.aCobrar), true)));
+    if (div.descontoEntrada && !orc.entrada.recebimentoId) {
+      corpo.push(h('div', { class: 'aviso' }, h('p', { 'data-falar': '' }, `A entrada ainda não foi marcada como recebida. Se o cliente já pagou, marque no orçamento ("Recebi a entrada").`)));
+    }
+
+    if (temParceiro) {
+      if (!parceiro) {
+        corpo.push(h('div', { class: 'aviso ruim' }, h('p', {}, 'O parceiro desta etapa foi tirado da lista. Ele não vai entrar na divisão.')));
+      } else {
+        corpo.push(h('h3', {}, `🤝 ${parceiro.nome}`),
+          h('div', { class: 'cartao' },
+            linha(`${div.dias} ${div.dias === 1 ? 'dia' : 'dias'} × ${brl(parceiro.diaria)}`, brl(div.parteParceiro))),
+          botao('📅', 'Corrigir os dias', () => ir(`dias/${orc.id}/${etapa.id}`)));
+        if (!div.dias) corpo.push(h('div', { class: 'aviso' }, h('p', { 'data-falar': '' }, `Nenhum dia marcado: ${parceiro.nome} não recebe nada nesta etapa. Se ele trabalhou, toque em "Corrigir os dias".`)));
+        if (!parceiro.pix) corpo.push(h('div', { class: 'aviso' }, h('p', {}, `Falta a chave Pix de ${parceiro.nome}.`), botao('🤝', 'Colocar o Pix dele', () => ir('parceiro'))));
+      }
+    }
+
+    corpo.push(h('h3', {}, '💰 Quem recebe o quê'),
+      h('div', { class: div.bloqueio ? 'aviso ruim' : 'aviso bom' },
+        linha(`${perfil.nome || 'Você'} (você)`, brl(div.parteResponsavel), true),
+        div.parteParceiro ? linha(parceiro.nome, brl(div.parteParceiro), true) : null,
+        div.descontoEntrada ? h('p', { class: 'pequeno' }, `Você já recebeu ${brl(div.descontoEntrada)} desta etapa na entrada. No total fica com ${brl(div.descontoEntrada + div.parteResponsavel)}.`) : null));
+
+    if (div.bloqueio === 'prejuizo') {
+      corpo.push(h('div', { class: 'aviso ruim' }, h('p', { class: 'erro', 'data-falar': '' },
+        `⚠️ Etapa no prejuízo: as diárias de ${parceiro.nome} (${brl(div.parteParceiro)}) passam do valor da etapa (${brl(div.valorEtapa)}). Confira os dias marcados. Não dá para cobrar assim.`)));
+    } else if (div.bloqueio === 'entrada') {
+      corpo.push(h('div', { class: 'aviso ruim' }, h('p', { class: 'erro', 'data-falar': '' },
+        `⚠️ O que falta o cliente pagar (${brl(div.aCobrar)}) não cobre as diárias de ${parceiro.nome} (${brl(div.parteParceiro)}), porque parte já foi paga na entrada. Como o dinheiro dele não passa por você, não dá para cobrar assim. Confira os dias.`)));
+    }
+    if (!perfil.pix) corpo.push(h('div', { class: 'aviso' }, h('p', {}, 'Falta a sua chave Pix (vai na mensagem para o cliente).'), botao('👤', 'Colocar meu Pix', () => ir('config/perfil'))));
+
+    montarTela({
+      titulo: 'Cobrar etapa', ajuda: 'cobrar', corpo,
+      voltar: { acao: () => ir('orc-ver/' + orc.id) },
+      proximo: div.bloqueio ? null : {
+        ico: '✔', texto: 'Confirmar cobrança',
+        acao: async () => {
+          const ok = await confirmar(`Confirmar a cobrança da etapa "${etapa.nome}"? Você recebe ${brl(div.parteResponsavel)}${div.parteParceiro ? ` e ${parceiro.nome} ${brl(div.parteParceiro)}` : ''}. Depois a etapa fica travada.`, { sim: 'Sim, confirmar' });
+          if (!ok) return;
+          const { bloqueio, ...guardar } = div;
+          etapa.divisao = { ...guardar, parceiroNome: parceiro?.nome || null };
+          etapa.situacao = 'cobrada';
+          etapa.cobradaEm = new Date().toISOString();
+          etapa.reciboEnviado = false;
+          if (div.parteResponsavel > 0) {
+            const rec = novoRecebimento({
+              orcamentoId: orc.id, etapaId: etapa.id,
+              descricao: `Orçamento Nº ${orc.numero} — etapa ${etapa.nome}`,
+              valor: div.parteResponsavel,
+              tomador: { nome: cliente?.nome || '', cpf: cliente?.cpf || '' }
+            });
+            await salvarRecebimento(rec);
+            etapa.recebimentoId = rec.id;
+          }
+          orc.situacao = orc.etapas.every(e => e.situacao !== 'aberta') ? 'concluido' : 'andamento';
+          await salvarOrcamento(orc);
+          recado('✔ Etapa cobrada');
+          recarregar();
+        }
+      }
+    });
+    return;
+  }
+
+  // ---------- etapa já cobrada (travada) ----------
+  const div = etapa.divisao;
+  const parc = div.parteParceiro ? (parceiro || { nome: div.parceiroNome || 'Parceiro', cnpj: '', pix: '' }) : null;
+  const dados = { perfil, parceiro: parc, cliente, orc, etapa, divisao: div };
+
+  corpo.push(h('p', {}, '🔒 ', h('strong', {}, `Cobrada em ${dataBR(etapa.cobradaEm.slice(0, 10))}`)),
+    h('div', { class: 'cartao' },
+      linha('Valor da etapa', brl(div.valorEtapa)),
+      div.descontoEntrada ? linha('Parte da entrada', '− ' + brl(div.descontoEntrada)) : null,
+      linha('O cliente paga agora', brl(div.aCobrar), true),
+      linha(`${perfil.nome || 'Você'} (você)`, brl(div.parteResponsavel)),
+      parc ? linha(`${parc.nome} (${div.dias} dias)`, brl(div.parteParceiro)) : null),
+    h('h3', {}, '1. Mandar para o cliente'),
+    botao('💬', 'Mandar mensagem no WhatsApp do cliente', () => abrirWhatsApp(cliente?.telefone, textoCobranca(dados)), 'btn-principal'),
+    botao('📄', 'Mandar PDF da cobrança', async () => {
+      const { blob, nome } = pdfCobranca(dados);
+      const r = await compartilharArquivo(blob, nome);
+      if (r === 'baixado') recado('📄 PDF salvo na pasta Downloads', 3000);
+    }));
+
+  if (parc) {
+    corpo.push(h('h3', {}, `2. Mandar o recibo para ${parc.nome}`),
+      h('p', {}, `É um arquivo para o app de ${parc.nome}: lá ele lança os ${brl(div.parteParceiro)} e a nota fiscal dele. Mande pelo WhatsApp para ele.`),
+      etapa.reciboEnviado ? h('p', { class: 'pequeno' }, '✔ Recibo já mandado.') : null,
+      botao('🤝', etapa.reciboEnviado ? 'Mandar o recibo de novo' : 'Mandar recibo para o parceiro', async () => {
+        const { blob, nome } = reciboEtapa(dados);
+        const r = await compartilharArquivo(blob, nome, `Recibo da etapa ${etapa.nome}: abra no app em Dinheiro recebido → Receber recibo do parceiro.`);
+        if (r === 'cancelado') return;
+        if (r === 'baixado') recado('Arquivo salvo na pasta Downloads. Mande ele pelo WhatsApp.', 4000);
+        etapa.reciboEnviado = true;
+        await salvarOrcamento(orc);
+        recarregar();
+      }, etapa.reciboEnviado ? '' : 'btn-principal'));
+  }
+
+  corpo.push(h('h3', {}, 'Errou alguma coisa?'),
+    botao('🔓', 'Destravar para corrigir', async () => {
+      const rec = etapa.recebimentoId ? await lerRecebimento(etapa.recebimentoId) : null;
+      if (rec && rec.situacao === 'recebido') {
+        recado('Você já marcou que recebeu o dinheiro desta etapa. Primeiro desfaça em "Dinheiro recebido".', 5000);
+        return;
+      }
+      let msg = `Destravar a etapa "${etapa.nome}" para corrigir os dias ou valores? A cobrança vai ser feita de novo.`;
+      if (etapa.reciboEnviado) msg += ` O recibo já foi mandado para ${parc?.nome || 'o parceiro'}: avise ele para apagar esse recebimento no app dele e mande o recibo novo depois.`;
+      if (!await confirmar(msg, { sim: 'Sim, destravar', icoSim: '🔓', perigo: true })) return;
+      if (rec) await apagarRecebimento(rec.id);
+      etapa.situacao = 'aberta';
+      etapa.divisao = null; etapa.cobradaEm = null; etapa.reciboEnviado = false; etapa.recebimentoId = null;
+      orc.situacao = 'andamento';
+      await salvarOrcamento(orc);
+      recado('🔓 Etapa destravada');
+      recarregar();
+    }, 'btn-perigo'));
+
+  montarTela({ titulo: 'Cobrança da etapa', ajuda: 'cobrar', corpo, voltar: { acao: () => ir('orc-ver/' + orc.id) } });
+}

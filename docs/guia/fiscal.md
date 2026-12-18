@@ -23,5 +23,6 @@
 - Todos os `// CONFERIR` do `config-fiscal.js` com contador/Sebrae.
 
 ## Decisões e mudanças (mais nova primeiro)
+- D10 (v0.2.0, 18/12/2026): contas de orçamento e divisão em `calculos.js` (ver [orcamento](orcamento.md) e [cobranca-parceiro](cobranca-parceiro.md)). Só a parte do responsável entra no faturamento dele.
 - D9 (v0.1.1, 18/12/2026): transporte saiu do custo fixo mensal (depende da distância de cada obra) → `custoDeslocamento` por orçamento; ferramentas/EPI viraram lista com preço e duração → `equipamentoMensal`. Motivo: o pedreiro não sabe dizer esses valores por mês.
 - D3 (v0.1.0, 18/12/2026): bloco 2026 acrescentado (o MEI pode reabrir ainda em 2026); `nfse.codigoServico` no config.

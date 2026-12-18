@@ -7,6 +7,13 @@ import * as assistente from './telas/assistente.js';
 import * as configuracoes from './telas/configuracoes.js';
 import * as precos from './telas/precos.js';
 import * as emBreve from './telas/em-breve.js';
+import * as parceiro from './telas/parceiro.js';
+import * as orcamento from './telas/orcamento.js';
+import * as etapa from './telas/etapa.js';
+import * as orcamentos from './telas/orcamentos.js';
+import * as dias from './telas/dias.js';
+import * as cobrar from './telas/cobrar.js';
+import * as recebimentos from './telas/recebimentos.js';
 
 // Para uma tela nova: crie js/telas/<nome>.js com export async function mostrar(parametros),
 // importe aqui, ponha em ROTAS e acrescente o arquivo em sw.js (ARQUIVOS).
@@ -18,6 +25,15 @@ const ROTAS = {
   custos: precos.mostrarCustos,
   ferramentas: precos.mostrarFerramentas,
   transporte: precos.mostrarTransporte,
+  parceiro: parceiro.mostrar,
+  'novo-orcamento': orcamento.novo,
+  orc: orcamento.mostrar,           // #/orc/<id>/<passo>
+  etapa: etapa.mostrar,             // #/etapa/<orcId>/<etapaId>/<passo>[/<itemId>]
+  orcs: orcamentos.mostrarLista,
+  'orc-ver': orcamentos.mostrarDetalhe, // #/orc-ver/<id>
+  dias: dias.mostrar,               // #/dias/<orcId>/<etapaId>[/<AAAA-MM>]
+  cobrar: cobrar.mostrar,           // #/cobrar/<orcId>/<etapaId>
+  recebimentos: recebimentos.mostrar,
   'em-breve': emBreve.mostrar
 };
 

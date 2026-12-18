@@ -59,6 +59,88 @@ export function custoDeslocamento(transporte, km, dias) {
   return 0;
 }
 
+// ---------- Orçamento: área, itens, etapas ----------
+
+export function arredonda2(n) { return Math.round(n * 100) / 100; }
+
+/** Área em m²: soma das medidas (a × b) menos os descontos (portas, janelas). Nunca negativa. */
+export function areaTotal(medidas, descontos) {
+  const soma = (l) => (l || []).reduce((s, m) => s + (m.a || 0) * (m.b || 0), 0);
+  return Math.max(0, arredonda2(soma(medidas) - soma(descontos)));
+}
+
+/** Total de um item: quantidade × preço (empreitada: quantidade 1). */
+export function totalItem(item) {
+  return Math.round((item.quantidade || 0) * (item.precoUnit || 0));
+}
+
+export function totalItens(itens) {
+  return (itens || []).reduce((s, i) => s + totalItem(i), 0);
+}
+
+/** Valor da etapa para o cliente = serviços + deslocamento (se o orçamento cobra deslocamento). */
+export function valorEtapa(etapa, modoDeslocamento) {
+  const desloc = modoDeslocamento === 'nao' ? 0 : (etapa.deslocamento || 0);
+  return totalItens(etapa.itens) + desloc;
+}
+
+export function totalOrcamento(orc) {
+  return (orc.etapas || []).reduce((s, e) => s + valorEtapa(e, orc.deslocamentoModo), 0);
+}
+
+/** "Isso equivale a X diárias" (1 casa decimal). */
+export function equivalenteDiarias(valor, diaria) {
+  if (!diaria) return 0;
+  return Math.round(valor / diaria * 10) / 10;
+}
+
+/**
+ * Confere se a etapa paga a diária do responsável + o custo fixo do dia + as diárias do parceiro + o deslocamento.
+ * Devolve { minimo, sobra, porDia, abaixo }: sobra = o que fica para o responsável; porDia = sobra ÷ dias.
+ */
+export function conferirEtapa({ valor, dias, diaria, custoDia, diasParceiro = 0, diariaParceiro = 0, deslocamento = 0 }) {
+  const minimo = (dias || 0) * ((diaria || 0) + (custoDia || 0)) + diasParceiro * diariaParceiro + deslocamento;
+  const sobra = valor - diasParceiro * diariaParceiro - deslocamento;
+  const porDia = dias ? Math.round(sobra / dias) : 0;
+  return { minimo, sobra, porDia, abaixo: valor < minimo };
+}
+
+// ---------- Entrada e divisão da etapa com o parceiro ----------
+
+/**
+ * Divide a entrada entre as etapas na proporção do valor de cada uma.
+ * A última etapa fica com a sobra dos centavos, para a soma fechar exato. Entrada maior que o total é limitada ao total.
+ */
+export function ratearEntrada(entrada, valores) {
+  const total = valores.reduce((s, v) => s + v, 0);
+  if (!entrada || !total) return valores.map(() => 0);
+  const e = Math.min(entrada, total);
+  let usado = 0;
+  return valores.map((v, i) => {
+    if (i === valores.length - 1) return e - usado;
+    const d = Math.round(e * v / total);
+    usado += d;
+    return d;
+  });
+}
+
+/**
+ * Divisão na conclusão da etapa (o cliente paga cada um direto, por Pix).
+ * parteParceiro = dias × diária do parceiro; parteResponsavel = valor a cobrar − parteParceiro.
+ * (parteResponsavel é a "parte do pai" quando o pai é o responsável pela obra.)
+ * bloqueio: 'prejuizo' se a parte do parceiro ≥ valor da etapa;
+ *           'entrada' se a parte do parceiro > valor a cobrar (a entrada já levou parte do valor e o parceiro teria que receber pelo responsável).
+ */
+export function dividirEtapa({ valorEtapa, descontoEntrada = 0, dias = 0, diariaParceiro = 0 }) {
+  const aCobrar = valorEtapa - descontoEntrada;
+  const parteParceiro = dias * diariaParceiro;
+  const parteResponsavel = aCobrar - parteParceiro;
+  let bloqueio = null;
+  if (parteParceiro > 0 && parteParceiro >= valorEtapa) bloqueio = 'prejuizo';
+  else if (parteParceiro > aCobrar) bloqueio = 'entrada';
+  return { valorEtapa, descontoEntrada, aCobrar, dias, diariaParceiro, parteParceiro, parteResponsavel, bloqueio };
+}
+
 // ---------- Teto do MEI ----------
 
 /**

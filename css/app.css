@@ -173,3 +173,36 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 #recado.visivel { opacity: 1; }
 
 .logo-previa { max-width: 140px; max-height: 140px; border: 2px solid #ddd; border-radius: 10px; display: block; margin: 8px 0; }
+
+/* ---------- Fase 2: orçamento, etapas, cobrança ---------- */
+.selo { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--fundo-claro); border: 1px solid #ccc; font-size: 0.85rem; white-space: nowrap; }
+.sit-aprovado, .sit-andamento, .nota-ok, .et-cobrada { background: #e6f4ea; border-color: var(--verde); }
+.sit-recusado, .nota-falta { background: #fdecea; border-color: var(--vermelho); }
+.sit-enviado { background: #e8f0fb; border-color: var(--azul); }
+.com-sufixo { display: flex; align-items: center; gap: 6px; }
+.com-sufixo input { flex: 1; min-width: 0; }
+.com-sufixo span { color: var(--cinza); font-weight: 600; }
+.linha-acoes { display: flex; gap: 8px; }
+.linha-acoes > .btn { flex: 1; }
+.cartao-botao { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.cartao-botao:active { background: var(--fundo-claro); }
+.rapidos { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+.btn-rapido { min-height: 48px; padding: 0 14px; border: 2px solid var(--borda); border-radius: 999px; background: #fff; font: inherit; font-size: 0.95rem; }
+.calculadora { background: var(--fundo-claro); }
+.medida { display: flex; gap: 6px; align-items: flex-end; }
+.medida .campo { flex: 1; min-width: 0; margin: 6px 0; }
+.medida .vezes { padding-bottom: 18px; font-weight: 700; }
+.btn-x { flex: 0 0 52px; min-height: 52px; padding: 0; margin: 6px 0; justify-content: center; }
+textarea { width: 100%; font: inherit; padding: 10px; border: 2px solid var(--borda); border-radius: 10px; }
+.btn-hoje { min-height: 84px; font-size: 1.1rem; background: #fff; border: 3px solid var(--verde); color: var(--texto); }
+.btn-hoje.marcado { background: var(--verde); color: #fff; }
+.cal-mes { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 6px; }
+.cal-mes .btn { width: auto; flex: 0 0 auto; margin: 0; padding: 0 12px; }
+.calendario { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-semana { text-align: center; font-weight: 700; color: var(--cinza); padding: 4px 0; }
+.calendario .dia { min-height: 48px; border: 2px solid #ccc; border-radius: 10px; background: #fff; font: inherit; font-weight: 600; color: var(--texto); }
+.calendario .dia.hoje { border-color: var(--azul); }
+.calendario .dia.outra { border: 2px dashed var(--verde); }
+.calendario .dia.marcado { background: var(--verde); border-color: var(--verde); color: #fff; }
+.calendario .dia:disabled { color: #bbb; background: var(--fundo-claro); border-color: #eee; }
+[hidden] { display: none !important; }
