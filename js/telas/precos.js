@@ -23,7 +23,7 @@ export function blocoServicos(config, aoMudar) {
   const lista = h('div');
 
   const desenhar = () => {
-    lista.replaceChildren(...config.servicos.map((s) => {
+    lista.replaceChildren(...[...config.servicos.map((s) => {
       const nome = campoTexto({ rotulo: 'Serviço', valor: s.nome, aoMudar: (v) => { s.nome = v; aoMudar(); } });
       const unidade = h('select', { 'aria-label': 'Unidade', onChange: (e) => { s.unidade = e.target.value; aoMudar(); } },
         ...UNIDADES.map(u => h('option', { value: u, selected: u === s.unidade }, u)));
@@ -39,7 +39,7 @@ export function blocoServicos(config, aoMudar) {
             aoMudar(); desenhar();
           }
         }, 'btn-perigo'));
-    }));
+    })].filter(Boolean));
   };
   desenhar();
 
@@ -104,7 +104,7 @@ export function cartaoRateio(config, aoSomar) {
         filhos.push(h('p', { class: 'pequeno' }, 'É só uma sugestão. Você decide se soma ou não. Se a sua diária já cobre esses gastos, não precisa somar de novo.'));
       }
     }
-    el.replaceChildren(...filhos);
+    el.replaceChildren(...[...filhos].filter(Boolean));
   };
   atualizar();
   return { el, atualizar };
@@ -119,10 +119,10 @@ function blocoEquipamentos(config, aoMudar) {
   const abertos = new Set();
 
   const atualizarTotal = () => {
-    total.replaceChildren(
+    total.replaceChildren(...[
       h('div', { class: 'linha-valor' },
-        h('span', { 'data-falar': '' }, 'Ferramentas e EPI por mês'),
-        h('strong', { class: 'destaque' }, brl(equipamentoMensal(config.custos.equipamentos)))));
+        h('span', {}, 'Ferramentas e EPI por mês'),
+        h('strong', { class: 'destaque' }, brl(equipamentoMensal(config.custos.equipamentos))))].filter(Boolean));
   };
 
   const linhaPreco = (i) => i.meses === 1
@@ -178,7 +178,7 @@ function blocoEquipamentos(config, aoMudar) {
         filhos.push(h('div', { class: 'item' }, marcar, abrir, editor));
       }
     }
-    lista.replaceChildren(...filhos);
+    lista.replaceChildren(...[...filhos].filter(Boolean));
   };
 
   atualizarTotal();
@@ -225,9 +225,9 @@ export function camposTransporte(config, aoMudar) {
   const exemplo = h('div', { class: 'aviso bom' });
   const atualizarExemplo = () => {
     const valor = custoDeslocamento(t, 30, 5);
-    exemplo.replaceChildren(h('p', { 'data-falar': '' },
+    exemplo.replaceChildren(...[h('p', {},
       'Exemplo: obra a 30 km da sua casa, 5 dias de serviço. Ida e volta dá ',
-      h('strong', {}, brl(valor)), t.modo === 'onibus' ? ' de passagem.' : ' de combustível.'));
+      h('strong', {}, brl(valor)), t.modo === 'onibus' ? ' de passagem.' : ' de combustível.')].filter(Boolean));
   };
   const mudou = () => { atualizarExemplo(); aoMudar(); };
 
@@ -319,9 +319,9 @@ export async function mostrarTransporte() {
   const config = await lerConfig();
   const salvar = salvadorAutomatico(() => salvarConfig(config));
   const area = h('div');
-  const desenhar = () => area.replaceChildren(
+  const desenhar = () => area.replaceChildren(...[
     botoesTransporte(config, () => { salvar(); desenhar(); }),
-    camposTransporte(config, salvar));
+    camposTransporte(config, salvar)].filter(Boolean));
   desenhar();
   montarTela({
     titulo: 'Transporte até a obra',

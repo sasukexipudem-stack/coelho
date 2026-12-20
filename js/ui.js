@@ -1,4 +1,4 @@
-// ui.js — peças de tela reaproveitadas: montar tela, campos, janela de ajuda/confirmar, recado, voz.
+// ui.js — peças de tela reaproveitadas: montar tela (topo, menu de baixo), campos, janela de ajuda/confirmar, recado.
 import { brl, digitosParaCentavos } from './formato.js';
 import { textoAjuda } from './ajuda.js';
 
@@ -38,23 +38,47 @@ export function ir(rota) { location.hash = '#/' + rota; }
 
 let ajudaAtual = 'geral';
 
+/** Em que aba do menu de baixo cada rota fica. Rota que não está aqui não acende nenhuma. */
+const ABA_DA_ROTA = {
+  inicio: 'inicio',
+  orcs: 'orcamentos', 'novo-orcamento': 'orcamentos', orc: 'orcamentos', etapa: 'orcamentos', 'orc-ver': 'orcamentos', dias: 'orcamentos', cobrar: 'orcamentos',
+  recebimentos: 'recebidos', recebimento: 'recebidos', relatorio: 'recebidos', notas: 'recebidos', nota: 'recebidos',
+  financas: 'financas', movimento: 'financas', movimentos: 'financas', contas: 'financas', conta: 'financas', dividas: 'financas', divida: 'financas', retirada: 'financas', plano: 'financas',
+  impostos: 'impostos', obrigacoes: 'impostos', das: 'impostos', dasn: 'impostos', ir: 'impostos', aprender: 'impostos'
+};
+/** Telas de topo (as do menu de baixo): sem seta de voltar. */
+const TELAS_DE_TOPO = ['inicio', 'orcs', 'recebimentos', 'financas', 'impostos'];
+
+let acaoVoltar = null;
+/** Seta do topo: chamada por app.js. */
+export function voltarTopo() { if (acaoVoltar) acaoVoltar(); else history.back(); }
+
 /**
  * Desenha uma tela.
  * titulo: texto do topo · ajuda: chave em ajuda.js · corpo: elementos
- * voltar: { texto?, acao } · proximo: { texto, ico?, acao, classe? } (botões sempre no mesmo lugar)
+ * voltar: { acao } → seta "←" no topo · proximo: { texto, ico?, acao, classe? } → botão fixo embaixo
  */
 export function montarTela({ titulo, ajuda = 'geral', corpo = [], voltar, proximo }) {
-  pararFala();
   document.getElementById('recado').classList.remove('visivel');
   document.getElementById('titulo').textContent = titulo;
   document.title = titulo + ' — Orçamentos';
   ajudaAtual = ajuda;
+  const rota = (location.hash.replace(/^#\/?/, '') || 'inicio').split('/')[0];
+  const aba = ABA_DA_ROTA[rota];
+  document.querySelectorAll('#abas a').forEach(a => a.classList.toggle('ativa', a.dataset.aba === aba));
+  document.body.classList.toggle('sem-abas', rota === 'assistente');
+  document.getElementById('btn-config').classList.toggle('ativa', ['config', 'precos', 'custos', 'ferramentas', 'transporte', 'parceiro', 'backup'].includes(rota));
+  acaoVoltar = voltar ? voltar.acao : null;
+  document.getElementById('btn-voltar').hidden = !voltar || TELAS_DE_TOPO.includes(rota);
   const app = document.getElementById('app');
-  app.replaceChildren(...corpo.flat().filter(Boolean));
+  app.replaceChildren(...[...corpo.flat().filter(Boolean)].filter(Boolean));
   const rodape = document.getElementById('rodape');
   rodape.replaceChildren();
-  if (voltar) rodape.append(botao(voltar.ico || '◀', voltar.texto || 'Voltar', voltar.acao, 'btn-voltar'));
-  if (proximo) rodape.append(botao(proximo.ico || '▶', proximo.texto || 'Próximo', proximo.acao, proximo.classe || 'btn-principal'));
+  if (proximo) {
+    if (voltar && rota === 'assistente') rodape.append(botao('←', voltar.texto || 'Voltar', voltar.acao, 'btn-voltar'));
+    rodape.append(botao(proximo.ico || '→', proximo.texto || 'Próximo', proximo.acao, proximo.classe || 'btn-principal'));
+  }
+  document.body.classList.toggle('com-rodape', !!proximo);
   window.scrollTo(0, 0);
 }
 
@@ -151,35 +175,28 @@ export function selo(texto, classe = '') { return h('span', { class: `selo ${cla
 
 function abrirJanela(conteudo, botoes) {
   const dlg = document.getElementById('janela');
-  document.getElementById('janela-corpo').replaceChildren(...conteudo);
-  document.getElementById('janela-botoes').replaceChildren(...botoes);
+  document.getElementById('janela-corpo').replaceChildren(...[...conteudo].filter(Boolean));
+  document.getElementById('janela-botoes').replaceChildren(...[...botoes].filter(Boolean));
   if (!dlg.open) dlg.showModal();
   return dlg;
 }
 
 export function fecharJanela() {
-  pararFala();
   const dlg = document.getElementById('janela');
   if (dlg.open) dlg.close();
 }
 
-/** Janela com título, conteúdo e botão "Entendi" (o Ouvir lê o texto da janela). */
+/** Janela com título, conteúdo e botão "Entendi". */
 export function mostrarJanela(titulo, conteudo) {
   const corpo = [h('h2', {}, titulo), ...conteudo];
-  abrirJanela(corpo, [
-    botao('🔊', 'Ouvir', () => falar(document.getElementById('janela-corpo').textContent)),
-    botao('✔', 'Entendi', fecharJanela, 'btn-principal')
-  ]);
+  abrirJanela(corpo, [botao('✔', 'Entendi', fecharJanela, 'btn-principal')]);
 }
 
 /** Mostra a ajuda "?" da tela atual (ou de uma chave). */
 export function mostrarAjuda(chave = ajudaAtual) {
   const { titulo, texto } = textoAjuda(chave);
   const paragrafos = texto.split('\n').filter(Boolean).map(t => h('p', {}, t));
-  abrirJanela([h('h2', {}, '❓ ' + titulo), ...paragrafos], [
-    botao('🔊', 'Ouvir', () => falar(titulo + '. ' + texto)),
-    botao('✔', 'Entendi', fecharJanela, 'btn-principal')
-  ]);
+  abrirJanela([h('h2', {}, titulo), ...paragrafos], [botao('✔', 'Entendi', fecharJanela, 'btn-principal')]);
 }
 
 /** Pergunta antes de fazer algo (ex.: excluir). Devolve true se a pessoa confirmou. */
@@ -217,38 +234,6 @@ export function recado(texto, ms = 2200) {
   timerRecado = setTimeout(() => el.classList.remove('visivel'), ms);
 }
 
-// ---------- leitura em voz alta ----------
-
-export function falar(texto) {
-  const btn = document.getElementById('btn-ouvir');
-  if (!('speechSynthesis' in window)) { recado('Este celular não tem leitura em voz alta.'); return; }
-  speechSynthesis.cancel();
-  const limpo = texto.replace(/\p{Extended_Pictographic}|\uFE0F/gu, '').replace(/\s+/g, ' ').trim();
-  const fala = new SpeechSynthesisUtterance(limpo);
-  fala.lang = 'pt-BR';
-  fala.rate = 0.95;
-  const voz = speechSynthesis.getVoices().find(v => v.lang.replace('_', '-').toLowerCase() === 'pt-br');
-  if (voz) fala.voice = voz;
-  fala.onend = fala.onerror = () => btn.classList.remove('ativo');
-  btn.classList.add('ativo');
-  speechSynthesis.speak(fala);
-}
-
-export function pararFala() {
-  if ('speechSynthesis' in window) speechSynthesis.cancel();
-  document.getElementById('btn-ouvir')?.classList.remove('ativo');
-}
-
-/** Botão "Ouvir" do topo: lê o título e as instruções da tela (ou para, se já estiver falando). */
-export function ouvirTela() {
-  const btn = document.getElementById('btn-ouvir');
-  if (btn.classList.contains('ativo')) { pararFala(); return; }
-  const partes = [document.getElementById('titulo').textContent];
-  document.querySelectorAll('#app h2, #app .instrucao, #app [data-falar]').forEach(el => partes.push(el.textContent));
-  if (partes.length === 1) partes.push(textoAjuda(ajudaAtual).texto);
-  falar(partes.join('. '));
-}
-
 // ---------- copiar (guias da nota, DAS e DASN) ----------
 
 /** Copia um texto. Usa a área de transferência; se não der, o jeito antigo (selecionar e copiar). */
@@ -278,4 +263,88 @@ export function campoCopiar(rotulo, valor, { mostrar } = {}) {
   return h('div', { class: 'copiar' },
     h('div', { class: 'copiar-texto' }, h('span', { class: 'dica' }, rotulo), h('strong', {}, mostrar ?? (valor || '—'))),
     valor ? btn : null);
+}
+
+// ---------- peças do visual novo (fase 6) ----------
+
+/** Botões de escolha em forma de "pílula". opcoes: [{ valor, texto, ico? }]. Devolve a div; div.valor() = escolhido. */
+export function escolha(opcoes, atual, aoEscolher) {
+  let valor = atual;
+  const caixa = h('div', { class: 'rapidos', role: 'group' });
+  const desenhar = () => caixa.replaceChildren(...[...opcoes.map(o =>
+    h('button', {
+      type: 'button', class: 'btn-rapido', 'aria-pressed': String(o.valor === valor),
+      onClick: () => { valor = o.valor; desenhar(); if (aoEscolher) aoEscolher(valor); }
+    }, o.ico ? `${o.ico} ${o.texto}` : o.texto))].filter(Boolean));
+  desenhar();
+  caixa.valor = () => valor;
+  caixa.mudar = (v) => { valor = v; desenhar(); };
+  return caixa;
+}
+
+/** Duas ou três opções lado a lado (ex.: PF / PJ). */
+export function segmento(opcoes, atual, aoMudar) {
+  let valor = atual;
+  const caixa = h('div', { class: 'segmento', role: 'group' });
+  const desenhar = () => caixa.replaceChildren(...[...opcoes.map(o =>
+    h('button', { type: 'button', class: o.valor === valor ? 'ativo' : '', 'aria-pressed': String(o.valor === valor), onClick: () => { valor = o.valor; desenhar(); if (aoMudar) aoMudar(valor); } }, o.texto))].filter(Boolean));
+  desenhar();
+  caixa.valor = () => valor;
+  return caixa;
+}
+
+/** Linha de lista clicável: ícone, título, subtítulo, valor à direita. */
+export function itemLista({ ico, titulo, sub, valor, valorSub, classeValor = '', acao }) {
+  return h(acao ? 'button' : 'div', { type: acao ? 'button' : undefined, class: 'lista-item', onClick: acao },
+    ico ? h('span', { class: 'ico', 'aria-hidden': 'true' }, ico) : null,
+    h('span', { class: 'meio' }, h('strong', {}, titulo), sub ? h('span', {}, sub) : null),
+    valor !== undefined && valor !== null ? h('span', { class: 'valor ' + classeValor }, valor, valorSub ? h('span', {}, valorSub) : null) : null);
+}
+
+/** Caixa de lista (com texto quando vazia). */
+export function lista(itens, vazio = 'Nada por aqui ainda.') {
+  return h('div', { class: 'lista' }, ...(itens.length ? itens : [h('div', { class: 'lista-vazia' }, vazio)]));
+}
+
+/** Título de seção com link opcional à direita. */
+export function secao(titulo, link) {
+  return h('div', { class: 'secao' }, h('h2', {}, titulo), link ? h('button', { type: 'button', onClick: link.acao }, link.texto) : null);
+}
+
+/** Número em destaque (painel). */
+export function kpi(rotulo, valor, { sub, classe = '', acao } = {}) {
+  return h('div', { class: `kpi ${classe} ${acao ? 'kpi-link' : ''}`, onClick: acao, role: acao ? 'button' : undefined },
+    h('small', {}, rotulo), h('strong', {}, valor), sub ? h('span', {}, sub) : null);
+}
+
+/** Campo de data (calendário do celular). */
+export function campoData({ rotulo, valor, aoMudar }) {
+  const input = h('input', { type: 'date', value: valor });
+  input.addEventListener('change', () => aoMudar && aoMudar(input.value));
+  const label = h('label', { class: 'campo' }, rotulo, input);
+  label.input = input;
+  return label;
+}
+
+/** Navegação de mês: ← Novembro 2026 → */
+export function navMes(mes, ir) {
+  const [a, m] = mes.split('-').map(Number);
+  const mover = (n) => { const d = new Date(Date.UTC(a, m - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+  const NOMES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  return h('div', { class: 'cal-mes' },
+    botao('←', '', () => ir(mover(-1)), 'btn-pequeno'),
+    h('strong', {}, `${NOMES[m - 1]} ${a}`),
+    botao('→', '', () => ir(mover(1)), 'btn-pequeno'));
+}
+
+/** Passos clicáveis (orçamento e etapa): pula direto para qualquer passo. passos: [{ id, nome }]. */
+export function trilha(passos, atual, aoIr) {
+  const i = passos.findIndex(p => p.id === atual);
+  const el = h('nav', { class: 'trilha', 'aria-label': 'Passos' },
+    ...passos.map((p, n) => h('button', {
+      type: 'button', class: n === i ? 'atual' : n < i ? 'feito' : '', 'aria-current': n === i ? 'step' : undefined,
+      onClick: () => { if (n !== i) aoIr(p.id); }
+    }, `${n + 1}. ${p.nome}`)));
+  setTimeout(() => el.querySelector('.atual')?.scrollIntoView({ inline: 'center', block: 'nearest' }), 0);
+  return el;
 }

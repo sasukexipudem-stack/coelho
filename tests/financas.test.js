@@ -1,0 +1,96 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { resumoMes, mesesParaQuitar, ordenarDividas, planoQuitacao, sugestaoRetirada, planoDoMes, estimativaIR, mediaDiaADia } from '../js/financas.js';
+
+const IR = { presuncaoServicos: 0.32, isencaoAnual: 60000_00, reducaoAte: 88200_00, limiteDeclaracao: 35584_00 };
+
+test('resumo do mês separa PJ e PF; retirada sai da PJ e entra na PF', () => {
+  const r = resumoMes({
+    mes: '2026-12',
+    recebimentos: [{ situacao: 'recebido', data: '2026-12-05', valor: 3000_00 }, { situacao: 'a-receber', data: '2026-12-06', valor: 999_00 }, { situacao: 'recebido', data: '2026-11-30', valor: 1_00 }],
+    movimentos: [
+      { tipo: 'saida', conta: 'pj', categoria: 'das', valor: 86_05, data: '2026-12-18' },
+      { tipo: 'retirada', valor: 2000_00, data: '2026-12-06' },
+      { tipo: 'saida', conta: 'pf', categoria: 'mercado', valor: 600_00, data: '2026-12-07' },
+      { tipo: 'entrada', conta: 'pf', categoria: 'bico', valor: 150_00, data: '2026-12-10' }
+    ]
+  });
+  assert.deepEqual(r.pj, { entrou: 3000_00, saiu: 86_05, retirado: 2000_00, sobra: 913_95 });
+  assert.deepEqual(r.pf, { entrou: 2150_00, saiu: 600_00, sobra: 1550_00 });
+  assert.equal(r.porCategoria.mercado, 600_00);
+});
+
+test('meses para quitar com juros; pagamento menor que os juros nunca acaba', () => {
+  assert.deepEqual(mesesParaQuitar(1000_00, 0, 250_00), { meses: 4, juros: 0 });
+  const r = mesesParaQuitar(1000_00, 10, 200_00);
+  assert.ok(r.meses > 5 && r.meses < 10);
+  assert.ok(r.juros > 0);
+  assert.equal(mesesParaQuitar(1000_00, 10, 100_00).meses, Infinity);
+});
+
+test('ordem das dívidas: avalanche por juros, bola de neve pela menor', () => {
+  const d = [
+    { id: 'a', saldo: 5000_00, jurosMes: 2 },
+    { id: 'b', saldo: 800_00, jurosMes: 6 },
+    { id: 'c', saldo: 3000_00, jurosMes: 14 },
+    { id: 'z', saldo: 0, jurosMes: 20 }
+  ];
+  assert.deepEqual(ordenarDividas(d, 'avalanche').map(x => x.id), ['c', 'b', 'a']);
+  assert.deepEqual(ordenarDividas(d, 'bola-de-neve').map(x => x.id), ['b', 'c', 'a']);
+});
+
+test('plano de quitação: extra acelera e a parcela da que acabou vai para a próxima', () => {
+  const d = [
+    { id: 'cartao', saldo: 2000_00, jurosMes: 10, parcela: 300_00 },
+    { id: 'loja', saldo: 1000_00, jurosMes: 3, parcela: 150_00 }
+  ];
+  const sem = planoQuitacao(d, 0);
+  const com = planoQuitacao(d, 200_00);
+  assert.ok(com.meses < sem.meses);
+  assert.ok(com.jurosTotal < sem.jurosTotal);
+  assert.equal(com.quitadas[0].id, 'cartao');
+  // avalanche paga menos juros que bola de neve
+  assert.ok(planoQuitacao(d, 200_00, 'avalanche').jurosTotal <= planoQuitacao(d, 200_00, 'bola-de-neve').jurosTotal);
+  // sem dinheiro para os juros: não acaba
+  assert.equal(planoQuitacao([{ id: 'x', saldo: 1000_00, jurosMes: 15, parcela: 100_00 }], 0).semFim, true);
+});
+
+test('sugestão de salário PJ → PF', () => {
+  const s = sugestaoRetirada({ recebidoPorMes: [5000_00, 0, 4000_00, 6000_00], gastosPJMes: 300_00, das: 86_05 });
+  assert.equal(s.media, 5000_00);
+  assert.equal(s.poucosDados, false);
+  assert.ok(s.valor > 3500_00 && s.valor < 4614_00);
+  assert.equal(s.valor % 1000, 0);
+  assert.equal(sugestaoRetirada({ recebidoPorMes: [] }).poucosDados, true);
+});
+
+test('plano do mês da casa', () => {
+  const p = planoDoMes({
+    rendaPF: 3000_00,
+    contas: [{ valor: 900_00, conta: 'pf' }, { valor: 100_00, essencial: false }, { valor: 50_00, conta: 'pj' }, { valor: 70_00, ativa: false }],
+    dividas: [{ saldo: 500_00, parcela: 300_00 }, { saldo: 100_00, parcela: 300_00 }, { saldo: 0, parcela: 99_00 }]
+  });
+  assert.deepEqual(p, { rendaPF: 3000_00, essenciais: 900_00, outrasContas: 100_00, parcelas: 400_00, diaADia: 0, sobra: 1600_00 });
+  assert.equal(planoDoMes({ rendaPF: 1000_00, diaADia: 300_00 }).sobra, 700_00);
+  const mov = [
+    { tipo: 'saida', conta: 'pf', categoria: 'mercado', valor: 600_00, data: '2026-10-03' },
+    { tipo: 'saida', conta: 'pf', categoria: 'mercado', valor: 400_00, data: '2026-11-03' },
+    { tipo: 'saida', conta: 'pf', categoria: 'moradia', valor: 900_00, data: '2026-11-10', contaId: 'x' },
+    { tipo: 'saida', conta: 'pf', categoria: 'dividas', valor: 300_00, data: '2026-11-12' },
+    { tipo: 'saida', conta: 'pj', categoria: 'combustivel', valor: 100_00, data: '2026-11-12' }
+  ];
+  assert.equal(mediaDiaADia(mov, ['2026-11', '2026-10', '2026-09']), 500_00);
+});
+
+test('IR do MEI: 32% isento; até R$ 60 mil tributável não paga', () => {
+  const a = estimativaIR({ faturamento: 80000_00, despesas: 10000_00, ir: IR });
+  assert.equal(a.lucro, 70000_00);
+  assert.equal(a.isento, 25600_00);
+  assert.equal(a.tributavel, 44400_00);
+  assert.equal(a.obrigaDeclarar, true);
+  assert.equal(a.situacao, 'isento');
+  // gastos altos: lucro menor que a parte isenta → tudo isento
+  const b = estimativaIR({ faturamento: 50000_00, despesas: 40000_00, ir: IR });
+  assert.deepEqual([b.isento, b.tributavel, b.obrigaDeclarar], [10000_00, 0, false]);
+  assert.equal(estimativaIR({ faturamento: 81000_00, despesas: 0, outrosRendimentos: 30000_00, ir: IR }).situacao, 'reducao');
+});

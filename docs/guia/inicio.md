@@ -19,6 +19,7 @@
 - Nada por enquanto.
 
 ## Decisões e mudanças (mais nova primeiro)
+- D17 (v0.6.0, 20/12/2026): virou painel: números do mês (recebido, a receber, conta pessoal, dívidas), limite compacto, atalhos, "Precisa de atenção" (obrigações, notas, contas da casa vencendo, backup), obras e o que falta receber.
 - D16 (v0.5.0, 19/12/2026): lembrete de backup.
 - D15 (v0.4.0, 19/12/2026): cartão das obrigações e notas; botão Obrigações ligado com contador. Tirar o exemplo recarrega o app.
 - D14 (v0.3.0, 18/12/2026): faixa laranja `avisoExemplo()` com "Tirar o exemplo" quando os dados de exemplo estão ligados.

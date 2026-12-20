@@ -23,6 +23,7 @@
 - Todos os `// CONFERIR` do `config-fiscal.js` com contador/Sebrae.
 
 ## Decisões e mudanças (mais nova primeiro)
+- D17 (v0.6.0, 20/12/2026): bloco `ir` por ano (Lei 15.270/2025), CONFERIR. Ver [impostos-ir](impostos-ir.md).
 - D15 (v0.4.0, 19/12/2026): link `dasn` (DASN-SIMEI) em `links`, CONFERIR. Prazos e passos em [obrigacoes](obrigacoes.md).
 - D10 (v0.2.0, 18/12/2026): contas de orçamento e divisão em `calculos.js` (ver [orcamento](orcamento.md) e [cobranca-parceiro](cobranca-parceiro.md)). Só a parte do responsável entra no faturamento dele.
 - D9 (v0.1.1, 18/12/2026): transporte saiu do custo fixo mensal (depende da distância de cada obra) → `custoDeslocamento` por orçamento; ferramentas/EPI viraram lista com preço e duração → `equipamentoMensal`. Motivo: o pedreiro não sabe dizer esses valores por mês.

@@ -25,7 +25,7 @@ export async function mostrarLista() {
         ? 'Cada dinheiro que você recebeu pede uma nota fiscal. Toque em um para ver o passo a passo.'
         : 'Todo dinheiro recebido já tem nota. Muito bem!'),
       !r.notaObrigatoriaPF
-        ? h('div', { class: 'aviso' }, h('p', { 'data-falar': '' }, `Em ${ano}, a nota para pessoa física (cliente com CPF) ainda não é obrigatória. Para empresa (CNPJ) é. A partir de 2027 vai ser obrigatória sempre.`))
+        ? h('div', { class: 'aviso' }, h('p', {}, `Em ${ano}, a nota para pessoa física (cliente com CPF) ainda não é obrigatória. Para empresa (CNPJ) é. A partir de 2027 vai ser obrigatória sempre.`))
         : null,
       ...lista.map(x => h('div', { class: 'cartao' },
         h('div', { class: 'linha-valor' }, h('span', {}, x.descricao), h('strong', {}, brl(x.valor))),
@@ -56,7 +56,7 @@ export async function mostrar([id]) {
       titulo: 'Nota fiscal',
       ajuda: 'nota',
       corpo: [
-        h('div', { class: 'aviso bom' }, h('p', { 'data-falar': '' }, `✔ A nota deste dinheiro já foi emitida${r.numeroNota ? ` (número ${r.numeroNota})` : ''}.`)),
+        h('div', { class: 'aviso bom' }, h('p', {}, `✔ A nota deste dinheiro já foi emitida${r.numeroNota ? ` (número ${r.numeroNota})` : ''}.`)),
         h('p', {}, `${r.descricao} — ${brl(r.valor)}`),
         botao('↩️', 'Errei: ainda não emiti', async () => {
           r.notaEmitida = false; r.numeroNota = '';

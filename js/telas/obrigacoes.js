@@ -40,7 +40,7 @@ async function cartaoLembrete(aoMudar) {
   };
   return h('div', { class: 'cartao' },
     h('h3', {}, '🔔 Lembrete no celular'),
-    h('p', { 'data-falar': '' }, textos[estado]),
+    h('p', {}, textos[estado]),
     estado === 'pode-pedir'
       ? botao('🔔', 'Ligar o lembrete', async () => {
         const r = await ligarLembretes();
@@ -60,7 +60,7 @@ export async function mostrar() {
 
   if (!perfil.temMEI || !perfil.dataAbertura) {
     corpo.push(h('div', { class: 'aviso' },
-      h('p', { 'data-falar': '' }, !perfil.temMEI
+      h('p', {}, !perfil.temMEI
         ? 'Você ainda não tem MEI. Quando abrir, coloque o CNPJ e a data de abertura em Meus dados: aí o app mostra o DAS, o relatório e a declaração.'
         : 'Falta a data de abertura do MEI em Meus dados. Sem ela, o app não sabe de quais meses é o DAS.'),
       botao('👤', 'Abrir Meus dados', () => ir('config/perfil'))));

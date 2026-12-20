@@ -60,13 +60,13 @@ async function mostrarPerfil() {
   const blocoMEI = h('div');
   const desenharMEI = () => {
     if (!perfil.temMEI) {
-      blocoMEI.replaceChildren(
+      blocoMEI.replaceChildren(...[
         h('p', {}, 'Você marcou que ainda não tem MEI.'),
         botao('📋', 'Ver como abrir o MEI', () => mostrarJanela('Como abrir ou reabrir o MEI', passosAbrirMEI())),
-        botao('✅', 'Já tenho MEI', () => { perfil.temMEI = true; salvar(); desenharMEI(); }, 'btn-principal'));
+        botao('✅', 'Já tenho MEI', () => { perfil.temMEI = true; salvar(); desenharMEI(); }, 'btn-principal')].filter(Boolean));
       return;
     }
-    blocoMEI.replaceChildren(
+    blocoMEI.replaceChildren(...[
       campoTexto({
         rotulo: 'CNPJ', valor: mascaraCNPJ(perfil.cnpj), teclado: 'text', maiusculas: true, placeholder: '00.000.000/0000-00',
         aoMudar: (v, input) => {
@@ -81,7 +81,7 @@ async function mostrarPerfil() {
         if (await confirmar('Marcar que você ainda não tem MEI? O CNPJ digitado fica guardado.', { sim: 'Sim, marcar' })) {
           perfil.temMEI = false; salvar(); desenharMEI();
         }
-      }));
+      })].filter(Boolean));
   };
   desenharMEI();
 
@@ -139,16 +139,16 @@ async function mostrarDados() {
   const persist = await lerMeta('persistencia');
   const situacao = h('div');
   const desenhar = (ok) => {
-    situacao.replaceChildren(ok
-      ? h('div', { class: 'aviso bom' }, h('p', { 'data-falar': '' }, '✔ O celular está guardando os dados do app de forma protegida.'))
+    situacao.replaceChildren(...[ok
+      ? h('div', { class: 'aviso bom' }, h('p', {}, '✔ O celular está guardando os dados do app de forma protegida.'))
       : h('div', { class: 'aviso' },
-        h('p', { 'data-falar': '' }, 'O celular ainda não protegeu os dados do app. Instale o app na tela inicial (veja o guia de instalação) que a proteção costuma ligar sozinha.'),
+        h('p', {}, 'O celular ainda não protegeu os dados do app. Instale o app na tela inicial (veja o guia de instalação) que a proteção costuma ligar sozinha.'),
         botao('🔒', 'Tentar proteger agora', async () => {
           const r = await pedirPersistencia().catch(() => false);
           await salvarMeta('persistencia', { ok: r, pedidoEm: new Date().toISOString() });
           desenhar(r);
           recado(r ? '✔ Protegido' : 'Ainda não deu. Instale o app e tente de novo.', 3000);
-        })));
+        }))].filter(Boolean));
   };
   desenhar(!!persist.ok);
 
@@ -174,7 +174,7 @@ export async function blocoExemplo() {
   const caixa = h('div', { class: 'cartao aviso-exemplo' });
   const desenhar = async () => {
     if (!await temExemplo()) {
-      caixa.replaceChildren(
+      caixa.replaceChildren(...[
         h('h3', {}, '🧪 Ver o app com um exemplo'),
         h('p', {}, 'Coloca orçamentos, clientes, um parceiro e dinheiro recebido de mentira, para você ver todas as telas funcionando. Depois é só tirar: o que é seu de verdade continua.'),
         botao('🧪', 'Colocar o exemplo', async () => {
@@ -182,10 +182,10 @@ export async function blocoExemplo() {
           await carregarExemplo();
           recado('🧪 Exemplo colocado. Veja a tela inicial.', 3000);
           ir('inicio');
-        }, 'btn-principal'));
+        }, 'btn-principal')].filter(Boolean));
       return;
     }
-    caixa.replaceChildren(
+    caixa.replaceChildren(...[
       h('h3', {}, '🧪 O exemplo está ligado'),
       h('p', {}, 'Para testar "Receber recibo do parceiro", baixe um recibo de exemplo e escolha ele em Dinheiro recebido.'),
       botao('📥', 'Baixar um recibo de exemplo', () => {
@@ -198,7 +198,7 @@ export async function blocoExemplo() {
         await apagarExemplo();
         location.replace('#/inicio');
         location.reload();
-      }, 'btn-perigo'));
+      }, 'btn-perigo')].filter(Boolean));
   };
   await desenhar();
   return caixa;

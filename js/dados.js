@@ -214,3 +214,74 @@ export async function obrigacoesDesde() {
   await salvarMeta('obrigacoes', { desde });
   return desde;
 }
+
+// ---------- finanças (fase 6): movimentos, contas fixas, dívidas ----------
+
+/** Categorias. conta: em qual conta costuma acontecer (pj = conta da empresa, pf = sua conta pessoal). */
+export const CATEGORIAS = {
+  saida: [
+    { id: 'moradia', ico: '🏠', nome: 'Moradia', conta: 'pf', essencial: true },
+    { id: 'agua-luz', ico: '💡', nome: 'Água, luz e gás', conta: 'pf', essencial: true },
+    { id: 'mercado', ico: '🛒', nome: 'Mercado', conta: 'pf', essencial: true },
+    { id: 'saude', ico: '💊', nome: 'Saúde e remédio', conta: 'pf', essencial: true },
+    { id: 'transporte', ico: '🚌', nome: 'Transporte', conta: 'pf', essencial: true },
+    { id: 'celular', ico: '📱', nome: 'Celular e internet', conta: 'pf', essencial: false },
+    { id: 'escola', ico: '🎒', nome: 'Escola e filhos', conta: 'pf', essencial: true },
+    { id: 'dividas', ico: '💳', nome: 'Dívida (parcela)', conta: 'pf', essencial: false },
+    { id: 'lazer', ico: '🎉', nome: 'Lazer', conta: 'pf', essencial: false },
+    { id: 'das', ico: '🧾', nome: 'DAS (MEI)', conta: 'pj', essencial: true },
+    { id: 'combustivel', ico: '⛽', nome: 'Combustível da obra', conta: 'pj', essencial: false },
+    { id: 'ferramentas', ico: '🔨', nome: 'Ferramentas e EPI', conta: 'pj', essencial: false },
+    { id: 'outros', ico: '📦', nome: 'Outros', conta: 'pf', essencial: false }
+  ],
+  entrada: [
+    { id: 'bico', ico: '🛠️', nome: 'Serviço extra', conta: 'pf' },
+    { id: 'beneficio', ico: '🏛️', nome: 'Benefício / aposentadoria', conta: 'pf' },
+    { id: 'familia', ico: '👨‍👩‍👧', nome: 'Ajuda da família', conta: 'pf' },
+    { id: 'venda', ico: '🏷️', nome: 'Venda de algo', conta: 'pf' },
+    { id: 'outros', ico: '📦', nome: 'Outros', conta: 'pf' }
+  ]
+};
+export function categoria(tipo, id) {
+  return (CATEGORIAS[tipo] || []).find(c => c.id === id) || { id, ico: '📦', nome: 'Outros', conta: 'pf' };
+}
+
+export const TIPOS_DIVIDA = {
+  cartao: { ico: '💳', nome: 'Cartão de crédito', juros: 14 },
+  cheque: { ico: '🏦', nome: 'Cheque especial', juros: 7.5 },
+  emprestimo: { ico: '💵', nome: 'Empréstimo pessoal', juros: 5 },
+  consignado: { ico: '📄', nome: 'Consignado', juros: 1.8 },
+  financiamento: { ico: '🚗', nome: 'Financiamento', juros: 2 },
+  crediario: { ico: '🛍️', nome: 'Crediário / carnê de loja', juros: 6 },
+  conta: { ico: '🧾', nome: 'Conta atrasada (luz, água…)', juros: 2 },
+  pessoa: { ico: '🤝', nome: 'Emprestado de alguém', juros: 0 },
+  outra: { ico: '📦', nome: 'Outra', juros: 3 }
+};
+
+/** Com o exemplo ligado, o que é criado agora é do exemplo (sai junto quando tirar o exemplo). */
+async function marcarSeExemplo(store, obj) {
+  if (obj.exemplo || !(await lerMeta('exemplo')).carregado) return obj;
+  return (await ler(store, obj.id)) ? obj : { ...obj, exemplo: true };
+}
+
+export async function listarMovimentos() { return (await todos('movimentos')).sort((a, b) => (b.data || '').localeCompare(a.data || '') || (b.criadoEm || '').localeCompare(a.criadoEm || '')); }
+export async function lerMovimento(id) { return ler('movimentos', id); }
+export async function salvarMovimento(m) { await gravar('movimentos', await marcarSeExemplo('movimentos', m)); }
+export async function apagarMovimento(id) { await apagar('movimentos', id); }
+export function novoMovimento(campos = {}) {
+  return { id: novoId(), tipo: 'saida', conta: 'pf', categoria: 'outros', valor: 0, data: hojeISO(), descricao: '', criadoEm: new Date().toISOString(), ...campos };
+}
+
+export async function listarContas() { return (await todos('contas')).sort((a, b) => (a.dia || 99) - (b.dia || 99)); }
+export async function lerConta(id) { return ler('contas', id); }
+export async function salvarConta(c) { await gravar('contas', await marcarSeExemplo('contas', c)); }
+export async function apagarConta(id) { await apagar('contas', id); }
+export function novaConta() { return { id: novoId(), nome: '', valor: 0, dia: 10, categoria: 'moradia', conta: 'pf', ativa: true }; }
+
+export async function listarDividas() { return todos('dividas'); }
+export async function lerDivida(id) { return ler('dividas', id); }
+export async function salvarDivida(d) { await gravar('dividas', await marcarSeExemplo('dividas', d)); }
+export async function apagarDivida(id) { await apagar('dividas', id); }
+export function novaDivida() {
+  return { id: novoId(), credor: '', tipo: 'cartao', saldo: 0, parcela: 0, jurosMes: TIPOS_DIVIDA.cartao.juros, dia: 10, atrasada: false, observacao: '', criadaEm: hojeISO() };
+}

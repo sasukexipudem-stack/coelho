@@ -13,9 +13,10 @@
 </head>
 <body>
   <header id="topo">
+    <button id="btn-voltar" class="btn-topo" type="button" aria-label="Voltar" hidden>←</button>
     <h1 id="titulo">Orçamentos</h1>
-    <button id="btn-ouvir" class="btn-topo" type="button" aria-label="Ouvir em voz alta">🔊<span>Ouvir</span></button>
-    <button id="btn-ajuda" class="btn-topo" type="button" aria-label="Ajuda">❓<span>Ajuda</span></button>
+    <button id="btn-ajuda" class="btn-topo" type="button" aria-label="Ajuda" title="Ajuda">?</button>
+    <a id="btn-config" class="btn-topo" href="#/config" aria-label="Meus dados e preços" title="Meus dados e preços">⚙</a>
   </header>
 
   <div id="aviso-atualizar" hidden>
@@ -27,6 +28,14 @@
   </main>
 
   <footer id="rodape"></footer>
+
+  <nav id="abas" aria-label="Menu">
+    <a href="#/inicio" data-aba="inicio"><span aria-hidden="true">🏠</span>Início</a>
+    <a href="#/orcs" data-aba="orcamentos"><span aria-hidden="true">📝</span>Orçamentos</a>
+    <a href="#/recebimentos" data-aba="recebidos"><span aria-hidden="true">💰</span>Recebidos</a>
+    <a href="#/financas" data-aba="financas"><span aria-hidden="true">📊</span>Finanças</a>
+    <a href="#/impostos" data-aba="impostos"><span aria-hidden="true">🧾</span>Impostos</a>
+  </nav>
 
   <dialog id="janela">
     <div id="janela-corpo"></div>

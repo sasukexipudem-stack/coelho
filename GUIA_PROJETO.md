@@ -1,8 +1,8 @@
 # Guia do projeto Coelho — ÍNDICE (para novas sessões)
 
-Estado em 19/12/2026: **v0.5.0 — Fase 5 de 6** publicada no GitHub Pages. Tem: PWA offline, banco no celular, assistente de primeiro uso, tela inicial com a barra do limite do MEI, "Meus dados e preços", **orçamento por etapas** (calculadora de área, distância da obra, PDF, WhatsApp), **parceiro** (calendário de dias, divisão por etapa, cobrança, recibo para o app dele) **dinheiro recebido** (pagamento em partes, serviço sem orçamento, editar, por mês), **relatório mensal** em PDF, **dados de exemplo**, **obrigações do mês** (DAS, relatório, DASN com passo a passo e lembrete) **guia da nota fiscal** (copiar e colar no Emissor Nacional) e **backup** (WhatsApp/Drive, trazer de volta, lembrete de 7 dias). Falta a fase 6: polimento, textos de ajuda e README.
+Estado em 20/12/2026: **v0.6.0 — Fase 6 de 6** publicada no GitHub Pages. Tem: PWA offline com menu de baixo e telas em painel, orçamento por etapas (com resumo central e passos clicáveis), parceiro, recebimentos, relatório, obrigações, nota fiscal, backup, **finanças** (conta PJ e PF, contas fixas, dívidas com simulador, salário) e **impostos** (estimativa do imposto de renda e guias explicativos). Sem voz (tirada na fase 6).
 
-App de orçamentos e controle do MEI para um pedreiro autônomo **muito leigo** (Android, Chrome). Sem backend: tudo fica no IndexedDB do celular. Pedido original completo: [PROMPT.md](PROMPT.md) (leia só a seção da fase que vai fazer).
+App de orçamentos, controle do MEI e finanças pessoais para um pedreiro autônomo **leigo em finanças e com dívidas** (Android, Chrome). Sem backend: tudo fica no IndexedDB do celular. Pedido original completo: [PROMPT.md](PROMPT.md) (leia só a seção da fase que vai fazer).
 
 ## Como ler (IMPORTANTE)
 1. **Não leia o projeto inteiro.** Leia este índice.
@@ -18,7 +18,7 @@ App de orçamentos e controle do MEI para um pedreiro autônomo **muito leigo** 
 ## 1. Regras (sempre)
 - Usuário fala português (Brasil). Responda sem jargão.
 - Fases do [PROMPT.md](PROMPT.md) §7: **ao fim de cada fase, pare, diga como testar no celular e espere o ok.**
-- UX para leigo é requisito: letra ≥ 18px, botão ≥ 56px, ícone + texto em todo botão, uma decisão por tela, "?" e "Ouvir" em toda tela, confirmar antes de excluir, nada de gesto escondido (detalhes em [ui](docs/guia/ui.md)).
+- UX (fase 6): letra normal, telas em painel com a informação junta, menu de baixo, seta ← no topo, ícone + texto nos botões, "?" em toda tela, confirmar antes de excluir. **As contas e explicações** é que devem ser simples. Sem voz. Detalhes em [ui](docs/guia/ui.md).
 - Dinheiro sempre em **centavos (inteiro)**. Datas `AAAA-MM-DD`.
 - Sem CDN e sem build: tudo dentro do projeto, ES modules nativos.
 - Valor fiscal novo ou duvidoso: põe em `config-fiscal.js` com `// CONFERIR`.
@@ -29,7 +29,7 @@ App de orçamentos e controle do MEI para um pedreiro autônomo **muito leigo** 
 | instalar, offline, service worker, rotas, aviso de nova versão, ícones | [pwa](docs/guia/pwa.md) | `index.html`, `sw.js`, `manifest.webmanifest`, `js/app.js` |
 | banco (IndexedDB), stores, modelo de dados, valores padrão | [dados](docs/guia/dados.md) | `js/db.js`, `js/dados.js` |
 | regras do MEI, DAS, teto, projeção, rateio dos custos | [fiscal](docs/guia/fiscal.md) | `config-fiscal.js`, `js/calculos.js` |
-| botões, campos (dinheiro, contador), janela, "?", "Ouvir", CSS, máscaras | [ui](docs/guia/ui.md) | `js/ui.js`, `js/ajuda.js`, `js/formato.js`, `css/app.css` |
+| botões, campos, menu de baixo, peças de painel, janela, "?", CSS, máscaras | [ui](docs/guia/ui.md) | `js/ui.js`, `js/ajuda.js`, `js/formato.js`, `css/app.css` |
 | assistente de primeiro uso (nome → MEI → … → gastos) | [primeiro-uso](docs/guia/primeiro-uso.md) | `js/telas/assistente.js` |
 | tela inicial, barra do limite, avisos | [inicio](docs/guia/inicio.md) | `js/telas/inicio.js` |
 | Meus dados, preços, gastos do mês, ferramentas/EPI, transporte até a obra, onde ficam os dados | [configuracoes](docs/guia/configuracoes.md) | `js/telas/configuracoes.js`, `js/telas/precos.js` |
@@ -39,6 +39,8 @@ App de orçamentos e controle do MEI para um pedreiro autônomo **muito leigo** 
 | obrigações do mês, DAS, DASN, lembrete no celular | [obrigacoes](docs/guia/obrigacoes.md) | `js/obrigacoes.js`, `js/lembretes.js`, `js/telas/obrigacoes.js`, `guias.js` |
 | notas para emitir, passo a passo da NFS-e, botão Copiar | [nota-fiscal](docs/guia/nota-fiscal.md) | `js/telas/nota.js` |
 | backup: fazer, trazer de volta, lembrete de 7 dias | [backup](docs/guia/backup.md) | `js/backup.js`, `js/telas/backup.js` |
+| finanças: gasto/entrada, PJ → PF, plano do mês, contas fixas, dívidas | [financas](docs/guia/financas.md) | `js/financas.js`, `js/telas/financas.js`, `contas.js`, `dividas.js` |
+| aba Impostos, imposto de renda, guias (aprender) | [impostos-ir](docs/guia/impostos-ir.md) | `js/telas/impostos.js`, `aprender.js` |
 | dados de exemplo (colocar/tirar) | [exemplo](docs/guia/exemplo.md) | `js/exemplo.js` |
 | testes, servidor local, publicar no GitHub Pages | [testes-publicar](docs/guia/testes-publicar.md) | `tests/`, `tools/`, `package.json` |
 
@@ -46,7 +48,7 @@ App de orçamentos e controle do MEI para um pedreiro autônomo **muito leigo** 
 ## 3. Arquivos-base
 | Caminho | O que é |
 |---|---|
-| `index.html` | casca: topo (título, Ouvir, Ajuda), `#app`, `#rodape` (Voltar/Próximo), `<dialog id="janela">`, `#recado` |
+| `index.html` | casca: topo (←, título, ?, ⚙), `#app`, `#rodape` (botão fixo), `#abas` (menu de baixo), `<dialog id="janela">`, `#recado` |
 | `js/app.js` | início do app e tabela `ROTAS` (`#/nome/parametro`) |
 | `config-fiscal.js` | regras por ano (`FISCAL[ano]`) |
 | `PROMPT.md` | pedido original com todas as fases |

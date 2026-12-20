@@ -1,6 +1,13 @@
 # Orçamentos — app do pedreiro MEI
 
-App para celular Android: orçamentos de obra (por m², diária ou preço fechado), controle do limite do MEI e passo a passo das obrigações (DAS, nota fiscal, declaração anual).
+App para celular Android para o pedreiro MEI:
+
+- **Orçamentos** de obra por etapas (m², diária ou preço fechado), com parceiro, PDF e WhatsApp.
+- **Recebidos** e limite do MEI no ano.
+- **Finanças**: conta da empresa (PJ) e conta pessoal (PF), salário fixo da empresa para você, contas da casa, dívidas com plano para sair delas.
+- **Impostos**: DAS, nota fiscal, declaração anual, estimativa do imposto de renda e guias explicando tudo (inclusive como pagar menos imposto do jeito certo).
+
+O menu de baixo leva às 5 partes. O **?** no alto explica cada tela.
 
 - Funciona **sem internet** depois de instalado.
 - **Sem servidor:** os dados ficam só no celular de quem usa. Cada pessoa (pai e tio) tem os seus dados no próprio celular.
@@ -29,7 +36,8 @@ Quando sair uma versão nova, ao abrir o app com internet aparece uma **faixa az
 
 ### Cuidados
 - **Não** use "Limpar dados" do Chrome nem desinstale o app: isso apaga tudo.
-- Os dados ficam só neste celular. Faça backup quando essa função chegar (fase 5).
+- Os dados ficam só neste celular. Faça **backup** (⚙ → Backup) pelo menos 1 vez por semana e mande para o seu WhatsApp ou Google Drive. O app lembra.
+- As contas de imposto são **estimativas**. Valores marcados `CONFERIR` em `config-fiscal.js` devem ser checados com um contador ou com o Sebrae (0800 570 0800, atende o MEI de graça).
 
 ---
 

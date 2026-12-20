@@ -1,7 +1,7 @@
 // app.js — liga tudo: service worker, rotas (#/nome/parametro), botões do topo, primeiro uso.
 import { pedirPersistencia } from './db.js';
 import { lerMeta, salvarMeta } from './dados.js';
-import { mostrarAjuda, ouvirTela, ir, fecharJanela } from './ui.js';
+import { mostrarAjuda, voltarTopo, ir, fecharJanela } from './ui.js';
 import * as inicio from './telas/inicio.js';
 import * as assistente from './telas/assistente.js';
 import * as configuracoes from './telas/configuracoes.js';
@@ -20,6 +20,11 @@ import * as obrigacoes from './telas/obrigacoes.js';
 import * as nota from './telas/nota.js';
 import * as guias from './telas/guias.js';
 import * as backup from './telas/backup.js';
+import * as financas from './telas/financas.js';
+import * as contas from './telas/contas.js';
+import * as dividas from './telas/dividas.js';
+import * as impostos from './telas/impostos.js';
+import * as aprender from './telas/aprender.js';
 
 // Para uma tela nova: crie js/telas/<nome>.js com export async function mostrar(parametros),
 // importe aqui, ponha em ROTAS e acrescente o arquivo em sw.js (ARQUIVOS).
@@ -48,6 +53,17 @@ const ROTAS = {
   das: guias.mostrarDAS,                // #/das/<AAAA-MM competência>
   dasn: guias.mostrarDASN,              // #/dasn/<ano>
   backup: backup.mostrar,
+  financas: financas.mostrar,           // #/financas[/<AAAA-MM>]
+  movimentos: financas.mostrarMovimentos, // #/movimentos/<AAAA-MM>[/<pf|pj|todos>]
+  movimento: financas.mostrarMovimento, // #/movimento/<id> ou /novo/<saida|entrada|retirada>
+  retirada: financas.mostrarRetirada,
+  contas: contas.mostrarLista,
+  conta: contas.mostrar,                // #/conta/<id> ou /nova
+  dividas: dividas.mostrarLista,
+  divida: dividas.mostrar,              // #/divida/<id> ou /nova
+  impostos: impostos.mostrar,
+  ir: impostos.mostrarIR,               // #/ir[/<ano>]
+  aprender: aprender.mostrar,           // #/aprender[/<tema>]
   'em-breve': emBreve.mostrar
 };
 
@@ -61,6 +77,9 @@ async function navegar() {
     await tela(parametros.map(decodeURIComponent));
   } catch (e) {
     console.error(e);
+    document.getElementById('rodape').replaceChildren();
+    document.body.classList.remove('com-rodape');
+    document.getElementById('titulo').textContent = 'Ops';
     document.getElementById('app').replaceChildren(
       Object.assign(document.createElement('p'), {
         className: 'aviso ruim',
@@ -96,7 +115,7 @@ function prepararAtualizacao() {
 
 async function iniciar() {
   document.getElementById('btn-ajuda').addEventListener('click', () => mostrarAjuda());
-  document.getElementById('btn-ouvir').addEventListener('click', ouvirTela);
+  document.getElementById('btn-voltar').addEventListener('click', voltarTopo);
   window.addEventListener('hashchange', navegar);
   prepararAtualizacao();
 

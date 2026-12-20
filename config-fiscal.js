@@ -24,6 +24,12 @@ export const FISCAL = {
       codigoServico: "07.02.01",
       descricaoCodigo: "Execução de obras de construção civil, por empreitada ou subempreitada"
     },
+    ir: {                             // imposto de renda da pessoa física (rendimentos do ano)
+      presuncaoServicos: 0.32,        // parte do faturamento de serviço que é lucro isento (LC 123, art. 14)
+      isencaoAnual: 60000_00,         // CONFERIR — Lei 15.270/2025: até R$ 5 mil/mês (R$ 60 mil/ano) não paga IR
+      reducaoAte: 88200_00,           // CONFERIR — entre R$ 60 mil e R$ 88,2 mil/ano o imposto é reduzido
+      limiteDeclaracao: 35584_00      // CONFERIR — rendimentos tributáveis que obrigam a declarar (valor do ano-base 2025)
+    },
     links: {                          // CONFERIR
       portalEmpreendedor: "https://www.gov.br/empresas-e-negocios/pt-br/empreendedor",
       emissorNFSe: "https://www.nfse.gov.br/EmissorNacional",
@@ -47,6 +53,12 @@ export const FISCAL = {
     nfse: {                           // CONFERIR — código de tributação nacional usado no Emissor Nacional
       codigoServico: "07.02.01",
       descricaoCodigo: "Execução de obras de construção civil, por empreitada ou subempreitada"
+    },
+    ir: {                             // imposto de renda da pessoa física (rendimentos do ano)
+      presuncaoServicos: 0.32,        // parte do faturamento de serviço que é lucro isento (LC 123, art. 14)
+      isencaoAnual: 60000_00,         // CONFERIR — Lei 15.270/2025: até R$ 5 mil/mês (R$ 60 mil/ano) não paga IR
+      reducaoAte: 88200_00,           // CONFERIR — entre R$ 60 mil e R$ 88,2 mil/ano o imposto é reduzido
+      limiteDeclaracao: 35584_00      // CONFERIR — rendimentos tributáveis que obrigam a declarar (valor do ano-base 2025)
     },
     links: {                          // CONFERIR
       portalEmpreendedor: "https://www.gov.br/empresas-e-negocios/pt-br/empreendedor",

@@ -17,7 +17,7 @@ async function botaoFeito(id, textoFazer, textoFeito, aoMudar) {
   const feito = feitos.has(id);
   return feito
     ? h('div', {},
-      h('div', { class: 'aviso bom' }, h('p', { 'data-falar': '' }, '✔ ' + textoFeito)),
+      h('div', { class: 'aviso bom' }, h('p', {}, '✔ ' + textoFeito)),
       botao('↩️', 'Errei: ainda não fiz', async () => { await marcarFeito(id, false); aoMudar(); }, 'btn-pequeno'))
     : botao('✅', textoFazer, async () => { await marcarFeito(id, true); recado('✔ Marcado como feito', 3000); ir('obrigacoes'); }, 'btn-principal');
 }
@@ -70,7 +70,7 @@ export async function mostrarDASN([anoTxt]) {
         h('div', { class: 'linha-valor' }, h('span', {}, 'Prazo'), h('strong', {}, `${dia}/${mes}/${ano + 1}`))),
       h('p', { class: 'instrucao' }, 'Uma vez por ano o MEI conta para o governo quanto recebeu no ano anterior. É rápido e de graça.'),
       incompleto
-        ? h('div', { class: 'aviso ruim' }, h('p', { 'data-falar': '' }, `Atenção: o app só tem o que você lançou desde ${nomeMes(Number(desde.slice(5, 7)))} de ${desde.slice(0, 4)}. Some o que recebeu antes disso.`))
+        ? h('div', { class: 'aviso ruim' }, h('p', {}, `Atenção: o app só tem o que você lançou desde ${nomeMes(Number(desde.slice(5, 7)))} de ${desde.slice(0, 4)}. Some o que recebeu antes disso.`))
         : null,
       passo(1, 'Abra o site da declaração', botaoLink('🌐', 'Abrir a DASN-SIMEI', r.links.dasn)),
       passo(2, 'Coloque o seu CNPJ', campoCopiar('CNPJ', (perfil.cnpj || '').replace(/[^0-9A-Za-z]/g, ''), { mostrar: perfil.cnpj }),

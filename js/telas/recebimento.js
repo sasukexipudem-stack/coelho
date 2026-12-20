@@ -18,16 +18,16 @@ export async function mostrar([id]) {
   data.input.max = hojeISO();
 
   const formas = h('div', { class: 'grade-opcoes' });
-  const desenharFormas = () => formas.replaceChildren(...Object.entries(FORMAS_PAGAMENTO).map(([v, t]) =>
-    botao(r.forma === v ? '✅' : t.split(' ')[0], t.split(' ').slice(1).join(' '), () => { r.forma = v; desenharFormas(); }, r.forma === v ? 'btn-principal' : '')));
+  const desenharFormas = () => formas.replaceChildren(...[...Object.entries(FORMAS_PAGAMENTO).map(([v, t]) =>
+    botao(r.forma === v ? '✅' : t.split(' ')[0], t.split(' ').slice(1).join(' '), () => { r.forma = v; desenharFormas(); }, r.forma === v ? 'btn-principal' : ''))].filter(Boolean));
   desenharFormas();
 
   const nota = h('div');
-  const desenharNota = () => nota.replaceChildren(
+  const desenharNota = () => nota.replaceChildren(...[
     h('div', { class: 'escolhas' },
       botao(r.notaEmitida ? '✅' : '🧾', 'Sim, já emiti', () => { r.notaEmitida = true; desenharNota(); nota.querySelector('input')?.focus(); }, r.notaEmitida ? 'btn-principal' : ''),
       botao(!r.notaEmitida ? '✅' : '⏳', 'Ainda não', () => { r.notaEmitida = false; desenharNota(); }, !r.notaEmitida ? 'btn-principal' : '')),
-    r.notaEmitida ? campoTexto({ rotulo: 'Número da nota', teclado: 'numeric', valor: r.numeroNota, aoMudar: (v) => { r.numeroNota = v.trim(); } }) : null);
+    r.notaEmitida ? campoTexto({ rotulo: 'Número da nota', teclado: 'numeric', valor: r.numeroNota, aoMudar: (v) => { r.numeroNota = v.trim(); } }) : null].filter(Boolean));
   desenharNota();
 
   const validar = () => {

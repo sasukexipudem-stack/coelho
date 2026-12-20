@@ -1,14 +1,15 @@
-// inicio.js — tela inicial: barra do teto do MEI, avisos e os 4 botões grandes.
-import { h, botao, montarTela, ir, confirmar } from '../ui.js';
+// inicio.js — tela inicial (painel): números do mês, limite do MEI, o que precisa de atenção, obras e atalhos.
+import { h, botao, montarTela, ir, confirmar, itemLista, lista, secao, kpi, selo } from '../ui.js';
 import { temExemplo, apagarExemplo } from '../exemplo.js';
 import { carregarObrigacoes } from '../lembretes.js';
 import { obrigacoesUrgentes } from '../obrigacoes.js';
 import { textoPrazo } from './obrigacoes.js';
 import { precisaLembrarBackup, diasSemBackup } from '../backup.js';
-import { lerPerfil, lerConfig, lerMeta, regras } from '../dados.js';
-import { todos } from '../db.js';
-import { tetoDoAno, tetoComTolerancia, faixaTeto, projecaoAnual } from '../calculos.js';
-import { brl, hojeISO } from '../formato.js';
+import { lerPerfil, lerConfig, lerMeta, regras, listarOrcamentos, listarClientes, listarRecebimentos, listarMovimentos, listarContas, listarDividas, SITUACOES_ORCAMENTO } from '../dados.js';
+import { tetoDoAno, tetoComTolerancia, faixaTeto, projecaoAnual, totalOrcamento } from '../calculos.js';
+import { resumoMes } from '../financas.js';
+import { situacaoConta } from './financas.js';
+import { brl, dataBR, hojeISO, nomeMes } from '../formato.js';
 
 const TEXTO_FAIXA = {
   verde: 'Tudo certo. Você está longe do limite.',
@@ -19,8 +20,7 @@ const TEXTO_FAIXA = {
 };
 
 /** Soma o que foi recebido no ano (só o que conta no faturamento de quem usa este celular). */
-async function recebidoNoAno(ano) {
-  const lista = await todos('recebimentos');
+function recebidoNoAno(lista, ano) {
   return lista.filter(r => r.situacao === 'recebido' && (r.data || '').startsWith(String(ano))).reduce((s, r) => s + (r.valor || 0), 0);
 }
 
@@ -30,135 +30,127 @@ function cartaoTeto(perfil, recebido, hoje) {
 
   if (!perfil.temMEI) {
     return h('div', { class: 'aviso' },
-      h('p', { 'data-falar': '' }, 'Você ainda não colocou o seu MEI no app.'),
+      h('p', {}, 'Você ainda não colocou o seu MEI no app.'),
       botao('🏢', 'Colocar ou abrir o MEI', () => ir('config/perfil')));
   }
   const teto = tetoDoAno(r, ano, perfil.dataAbertura);
   if (!teto) {
     return h('div', { class: 'cartao' },
       h('h3', {}, `Limite do MEI em ${ano}`),
-      h('p', { 'data-falar': '' }, `Seu MEI começa a contar em ${perfil.dataAbertura.slice(0, 4)}. A barra do limite aparece a partir daí.`));
+      h('p', {}, `Seu MEI começa a contar em ${perfil.dataAbertura.slice(0, 4)}. A barra do limite aparece a partir daí.`));
   }
   const { pct, faixa } = faixaTeto(recebido, teto, r.toleranciaExcesso);
   const proj = projecaoAnual(recebido, hoje, perfil.dataAbertura);
   return h('div', { class: 'cartao' },
-    h('h3', {}, `Limite do MEI em ${ano}`),
-    h('p', { 'data-falar': '' }, 'Recebido: ', h('strong', {}, brl(recebido)), ' de ', h('strong', {}, brl(teto)), ` (${Math.round(pct * 100)}%)`),
+    h('div', { class: 'linha-valor', style: 'border:0;padding:0' }, h('strong', {}, `Limite do MEI em ${ano}`), h('strong', { class: faixa === 'verde' ? 'valor-pos' : 'valor-neg' }, `${Math.round(pct * 100)}%`)),
     h('div', { class: 'barra', role: 'img', 'aria-label': `${Math.round(pct * 100)} por cento do limite` },
       h('div', { class: faixa, style: `width:${Math.min(100, pct * 100)}%` })),
-    h('p', { class: faixa === 'verde' ? '' : 'erro', 'data-falar': '' }, TEXTO_FAIXA[faixa]),
-    recebido > 0 && !proj.poucosDados
-      ? h('p', { 'data-falar': '' }, `No ritmo atual, você chega a ${brl(proj.valor)} no fim do ano.`)
-      : null,
+    h('p', { class: 'pequeno' }, `${brl(recebido)} de ${brl(teto)}` + (recebido > 0 && !proj.poucosDados ? ` · no ritmo atual, ${brl(proj.valor)} no fim do ano` : '')),
+    faixa === 'verde' ? null : h('p', { class: 'erro pequeno' }, TEXTO_FAIXA[faixa]),
     faixa === 'passou' || faixa === 'grave'
       ? h('p', { class: 'pequeno' }, `Limite com a margem de 20%: ${brl(tetoComTolerancia(r, teto))}.`)
       : null);
 }
 
-function avisos(perfil, config, r) {
-  const lista = [];
-  if (r.aproximado) {
-    lista.push(h('div', { class: 'aviso ruim' },
-      h('p', { 'data-falar': '' }, `As regras do MEI de ${new Date().getFullYear()} ainda não estão no app. Os valores podem estar errados. Peça para atualizar o app.`)));
-  }
-  if (!config.diaria) {
-    lista.push(h('div', { class: 'aviso' },
-      h('p', { 'data-falar': '' }, 'Falta colocar o valor da sua diária.'),
-      botao('💵', 'Colocar meus preços', () => ir('precos'))));
-  } else {
-    const semPreco = config.servicos.filter(s => !s.preco).length;
-    if (semPreco) {
-      lista.push(h('div', { class: 'aviso' },
-        h('p', { 'data-falar': '' }, semPreco === 1 ? '1 serviço está sem preço.' : `${semPreco} serviços estão sem preço.`),
-        botao('💵', 'Ver meus preços', () => ir('precos'))));
-    }
-  }
-  return lista;
-}
-
-/** Avisos de dinheiro: cobranças a receber. */
-async function avisosDinheiro() {
-  const aReceber = (await todos('recebimentos')).filter(x => x.situacao === 'a-receber');
-  if (!aReceber.length) return [];
-  const soma = aReceber.reduce((s, x) => s + x.valor, 0);
-  return [h('div', { class: 'aviso' },
-    h('p', { 'data-falar': '' }, `Falta receber ${brl(soma)} (${aReceber.length} ${aReceber.length === 1 ? 'cobrança' : 'cobranças'}).`),
-    botao('💰', 'Ver o que falta receber', () => ir('recebimentos')))];
-}
-
-/** Um cartão só com as obrigações atrasadas/chegando e as notas para emitir. Devolve também a contagem para o botão. */
-async function avisosObrigacoes() {
-  const { lista, notas, hoje } = await carregarObrigacoes();
-  const urgentes = obrigacoesUrgentes(lista);
-  if (!urgentes.length && !notas.length) return { avisos: [], contagem: 0 };
-  const atrasado = urgentes.some(o => o.situacao === 'atrasado');
-  const linhas = urgentes.slice(0, 3).map(o => h('li', {}, `${o.situacao === 'atrasado' ? '⚠️' : '⏰'} ${o.titulo}: ${textoPrazo(o, hoje)}`));
-  if (urgentes.length > 3) linhas.push(h('li', {}, `e mais ${urgentes.length - 3}`));
-  if (notas.length) linhas.push(h('li', {}, `🧾 ${notas.length} ${notas.length === 1 ? 'nota fiscal para emitir' : 'notas fiscais para emitir'}`));
-  return {
-    contagem: urgentes.length + notas.length,
-    avisos: [h('div', { class: 'aviso' + (atrasado ? ' ruim' : '') },
-      h('p', { 'data-falar': '' }, h('strong', {}, atrasado ? 'Tem obrigação atrasada' : 'Obrigações do MEI')),
-      h('ul', { class: 'lista-avisos', 'data-falar': '' }, ...linhas),
-      botao('📅', 'Ver o que fazer', () => ir('obrigacoes')))]
-  };
-}
-
-/** Lembrete de backup: só quando já tem algo de verdade para perder e faz mais de 7 dias. */
-async function avisoBackup() {
-  const meta = await lerMeta('backup');
-  const hoje = hojeISO();
-  const deVerdade = (lista) => lista.some(x => !x.exemplo && !String(x.reciboId || '').startsWith('exemplo-'));
-  const temDados = deVerdade(await todos('orcamentos')) || deVerdade(await todos('recebimentos')) || deVerdade(await todos('clientes'));
-  if (!precisaLembrarBackup({ ultimo: meta.ultimo, hoje, temDados })) return null;
-  const dias = diasSemBackup(meta.ultimo, hoje);
-  return h('div', { class: 'aviso' },
-    h('p', { 'data-falar': '' }, dias === null
-      ? '💾 Você ainda não fez backup. Se perder o celular, perde tudo.'
-      : `💾 Faz ${dias} dias que você não faz backup.`),
-    botao('💾', 'Fazer backup agora', () => ir('backup')));
-}
-
 /** Faixa laranja quando os dados de exemplo estão carregados (para ninguém achar que é de verdade). */
 async function avisoExemplo() {
   if (!await temExemplo()) return null;
-  return h('div', { class: 'aviso aviso-exemplo' },
-    h('p', { 'data-falar': '' }, '🧪 Você está vendo dados de exemplo. Os nomes e valores não são de verdade.'),
-    botao('🧹', 'Tirar o exemplo', async () => {
+  return h('div', { class: 'aviso aviso-exemplo faixa-exemplo' },
+    h('span', {}, '🧪 Dados de exemplo (não são de verdade)'),
+    botao('🧹', 'Tirar', async () => {
       if (!await confirmar('Tirar todos os dados de exemplo? Os orçamentos e recebimentos que você fez de verdade continuam. Seus dados e preços voltam a ser como eram antes do exemplo.', { sim: 'Sim, tirar', icoSim: '🧹' })) return;
       await apagarExemplo();
       // recarrega: se o assistente ainda não tinha sido feito, o app volta para ele
       location.replace('#/inicio');
       location.reload();
-    }));
+    }, 'btn-pequeno'));
+}
+
+/** Itens de "Precisa de atenção": cada um vira uma linha clicável. */
+async function pendencias({ perfil, config, r, recebimentos, orcamentos, clientes, contas, movimentos, hoje }) {
+  const itens = [];
+  const add = (ico, titulo, sub, rota, ruim) => itens.push(itemLista({ ico, titulo, sub, classeValor: ruim ? 'valor-neg' : '', acao: () => ir(rota) }));
+  if (r.aproximado) add('⚠️', `Regras do MEI de ${hoje.slice(0, 4)} ainda não estão no app`, 'Os valores podem estar errados. Atualize o app.', 'impostos', true);
+  if (!config.diaria) add('💵', 'Falta colocar o valor da sua diária', 'Sem ela o orçamento não calcula', 'precos');
+  else {
+    const semPreco = config.servicos.filter(s => !s.preco).length;
+    if (semPreco) add('💵', semPreco === 1 ? '1 serviço sem preço' : `${semPreco} serviços sem preço`, 'Meus preços', 'precos');
+  }
+  const { lista: obrig, notas } = await carregarObrigacoes();
+  for (const o of obrigacoesUrgentes(obrig).slice(0, 4)) {
+    add(o.situacao === 'atrasado' ? '⚠️' : '⏰', o.titulo, textoPrazo(o, hoje), o.tipo === 'das' ? 'das/' + o.ref : o.tipo === 'dasn' ? 'dasn/' + o.ref : 'relatorio/' + o.ref);
+  }
+  if (notas.length) add('🧾', `${notas.length} ${notas.length === 1 ? 'nota fiscal para emitir' : 'notas fiscais para emitir'}`, 'Passo a passo com os dados prontos', 'notas');
+  const mes = hoje.slice(0, 7);
+  const contasAbertas = contas.filter(c => c.ativa !== false).map(c => ({ c, ...situacaoConta(c, mes, movimentos, hoje) }))
+    .filter(x => x.situacao === 'atrasada' || (x.situacao === 'aberta' && x.vence <= somarDiasISO(hoje, 3)));
+  for (const { c, situacao } of contasAbertas.slice(0, 3)) add(situacao === 'atrasada' ? '⚠️' : '🗓️', `${c.nome}: ${brl(c.valor)}`, situacao === 'atrasada' ? `Venceu dia ${c.dia}` : `Vence dia ${c.dia}`, 'financas');
+  const meta = await lerMeta('backup');
+  const deVerdade = (l) => l.some(x => !x.exemplo && !String(x.reciboId || '').startsWith('exemplo-'));
+  if (precisaLembrarBackup({ ultimo: meta.ultimo, hoje, temDados: deVerdade(orcamentos) || deVerdade(recebimentos) || deVerdade(clientes) })) {
+    const d = diasSemBackup(meta.ultimo, hoje);
+    add('💾', d === null ? 'Você ainda não fez backup' : `Faz ${d} dias sem backup`, 'Se perder o celular, perde tudo', 'backup');
+  }
+  return itens;
+}
+
+function somarDiasISO(iso, n) {
+  const [a, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(a, m - 1, d + n)).toISOString().slice(0, 10);
 }
 
 export async function mostrar() {
   const hoje = hojeISO();
-  const [perfil, config] = await Promise.all([lerPerfil(), lerConfig()]);
-  const recebido = await recebidoNoAno(hoje.slice(0, 4));
+  const ano = Number(hoje.slice(0, 4));
+  const mes = hoje.slice(0, 7);
+  const [perfil, config, recebimentos, orcamentos, clientes, movimentos, contas, dividas] = await Promise.all([
+    lerPerfil(), lerConfig(), listarRecebimentos(), listarOrcamentos(), listarClientes(), listarMovimentos(), listarContas(), listarDividas()]);
   const r = regras();
-
-  const obrig = await avisosObrigacoes();
-  const botaoObrig = botao('📅', 'Obrigações do mês', () => ir('obrigacoes'));
-  if (obrig.contagem) botaoObrig.append(h('span', { class: 'contador-aviso', 'aria-label': `${obrig.contagem} pendentes` }, String(obrig.contagem)));
+  const nomeCliente = (id) => clientes.find(c => c.id === id)?.nome || 'Sem cliente';
+  const resumo = resumoMes({ mes, recebimentos, movimentos });
+  const aReceber = recebimentos.filter(x => x.situacao === 'a-receber');
+  const devendo = dividas.filter(d => d.saldo > 0);
+  const ativos = orcamentos.filter(o => ['andamento', 'aprovado', 'enviado', 'rascunho'].includes(o.situacao))
+    .sort((a, b) => ['andamento', 'aprovado', 'enviado', 'rascunho'].indexOf(a.situacao) - ['andamento', 'aprovado', 'enviado', 'rascunho'].indexOf(b.situacao));
+  const itens = await pendencias({ perfil, config, r, recebimentos, orcamentos, clientes, contas, movimentos, hoje });
+  const [, m, d] = hoje.split('-').map(Number);
 
   montarTela({
     titulo: `Olá, ${perfil.nome.split(' ')[0] || ''}!`,
     ajuda: 'inicio',
     corpo: [
       await avisoExemplo(),
-      cartaoTeto(perfil, recebido, hoje),
-      ...avisos(perfil, config, r),
-      await avisoBackup(),
-      ...obrig.avisos,
-      ...(await avisosDinheiro()),
-      h('div', { class: 'grade' },
-        botao('📝', 'Novo orçamento', () => ir('novo-orcamento')),
-        botao('📂', 'Meus orçamentos', () => ir('orcs')),
-        botao('💰', 'Dinheiro recebido', () => ir('recebimentos')),
-        botaoObrig),
-      botao('⚙️', 'Meus dados e preços', () => ir('config'))
+      h('p', { class: 'pequeno', style: 'margin:0 2px' }, `${d} de ${nomeMes(m).toLowerCase()} de ${ano}`),
+      h('div', { class: 'kpis' },
+        kpi(`Recebido em ${nomeMes(m).toLowerCase()}`, brl(resumo.pj.entrou), { classe: 'bom', acao: () => ir('recebimentos') }),
+        kpi('A receber', brl(aReceber.reduce((s, x) => s + x.valor, 0)), { sub: `${aReceber.length} ${aReceber.length === 1 ? 'cobrança' : 'cobranças'}`, acao: () => ir('recebimentos') }),
+        kpi('Sua conta no mês', brl(resumo.pf.sobra), { sub: resumo.pf.sobra < 0 ? 'faltou' : 'sobrou', classe: resumo.pf.sobra < 0 ? 'ruim' : '', acao: () => ir('financas') }),
+        devendo.length ? kpi('Dívidas', brl(devendo.reduce((s, x) => s + x.saldo, 0)), { classe: 'ruim', acao: () => ir('dividas') }) : null),
+      cartaoTeto(perfil, recebidoNoAno(recebimentos, ano), hoje),
+      h('div', { class: 'atalhos' },
+        botao('📝', 'Novo orçamento', () => ir('novo-orcamento'), 'btn-principal'),
+        botao('💰', 'Recebi dinheiro', () => ir('recebimentos')),
+        botao('➖', 'Lançar gasto', () => ir('movimento/novo/saida'))),
+
+      itens.length ? secao(`🔔 Precisa de atenção (${itens.length})`) : null,
+      itens.length ? lista(itens) : null,
+
+      secao('🧱 Obras e orçamentos', { texto: 'Ver todos', acao: () => ir('orcs') }),
+      lista(ativos.slice(0, 5).map(o => {
+        const s = SITUACOES_ORCAMENTO[o.situacao];
+        return itemLista({
+          ico: s.ico, titulo: `${nomeCliente(o.clienteId)}`, sub: `Nº ${o.numero} · ${s.nome}`,
+          valor: brl(totalOrcamento(o)), acao: () => ir(o.situacao === 'rascunho' ? `orc/${o.id}/resumo` : 'orc-ver/' + o.id)
+        });
+      }), 'Nenhuma obra em aberto. Toque em "Novo orçamento".'),
+
+      aReceber.length ? secao('💰 Falta receber', { texto: 'Ver tudo', acao: () => ir('recebimentos') }) : null,
+      aReceber.length ? lista(aReceber.slice(0, 4).map(x => itemLista({ ico: '⏳', titulo: x.descricao, sub: x.tomador?.nome || '', valor: brl(x.valor), acao: () => ir('recebimentos') }))) : null,
+
+      h('div', { class: 'cartao' },
+        h('h3', {}, '📚 Aprenda a cuidar do dinheiro'),
+        h('p', { class: 'pequeno' }, 'Cliente → conta PJ → conta PF, impostos, imposto de renda e como sair das dívidas.'),
+        botao('📚', 'Abrir os guias', () => ir('aprender'), 'btn-pequeno'))
     ]
   });
 }

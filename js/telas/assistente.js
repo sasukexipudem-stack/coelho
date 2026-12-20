@@ -167,9 +167,9 @@ export async function mostrar([passo = 'nome']) {
         const ano = Math.max(new Date().getFullYear(), anoAbertura);
         const r = regras(ano);
         const teto = tetoDoAno(r, ano, perfil.dataAbertura);
-        previa.replaceChildren(h('div', { class: 'aviso bom' },
-          h('p', { 'data-falar': '' }, `Aberto em ${dataBR(perfil.dataAbertura)}. Seu limite de recebimento em ${ano}: `, h('strong', {}, brl(teto)), '.'),
-          teto < r.tetoAnualMEI ? h('p', { class: 'pequeno' }, `O limite é menor porque o MEI abriu durante o ano (o limite do ano inteiro é ${brl(r.tetoAnualMEI)}).`) : null));
+        previa.replaceChildren(...[h('div', { class: 'aviso bom' },
+          h('p', {}, `Aberto em ${dataBR(perfil.dataAbertura)}. Seu limite de recebimento em ${ano}: `, h('strong', {}, brl(teto)), '.'),
+          teto < r.tetoAnualMEI ? h('p', { class: 'pequeno' }, `O limite é menor porque o MEI abriu durante o ano (o limite do ano inteiro é ${brl(r.tetoAnualMEI)}).`) : null)].filter(Boolean));
       };
       const campo = campoTexto({
         rotulo: 'Data de abertura', tipo: 'date', valor: perfil.dataAbertura,

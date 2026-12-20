@@ -48,7 +48,7 @@ export async function mostrar([mesParam]) {
         linha('Sem nota fiscal', rel.semNota),
         linha('Com nota fiscal', rel.comNota),
         linha('Total do mês', rel.total, true)),
-      mesAtual ? h('div', { class: 'aviso' }, h('p', { 'data-falar': '' }, 'O mês ainda não acabou. O relatório deste mês se faz no começo do mês que vem.')) : null,
+      mesAtual ? h('div', { class: 'aviso' }, h('p', {}, 'O mês ainda não acabou. O relatório deste mês se faz no começo do mês que vem.')) : null,
       !perfil.cnpj ? h('div', { class: 'aviso ruim' }, h('p', {}, 'Falta o CNPJ em Meus dados. Ele vai no relatório.'), botao('👤', 'Colocar o CNPJ', () => ir('config/perfil'))) : null,
       botao('📤', 'Mandar o relatório (PDF)', () => gerar(false), 'btn-principal'),
       botao('💾', 'Salvar o relatório no celular', () => gerar(true)),

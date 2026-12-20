@@ -48,7 +48,7 @@ async function restaurar(arquivo) {
     [
       { ico: '♻️', texto: 'Sim, trocar pelo backup', valor: 'sim', classe: 'btn-perigo' }
     ],
-    [h('div', { class: 'aviso ruim' }, h('p', { 'data-falar': '' },
+    [h('div', { class: 'aviso ruim' }, h('p', {},
       'Atenção: isso APAGA o que está neste celular agora e coloca o backup no lugar.' +
       (atual.orcamentos || atual.recebimentos ? ` Neste celular agora tem ${plural(atual.orcamentos, 'orçamento', 'orçamentos')} e ${plural(atual.recebimentos, 'recebimento', 'recebimentos')}.` : '')))]);
   if (escolha !== 'sim') return;
@@ -70,8 +70,8 @@ export async function mostrar() {
   const dias = diasSemBackup(meta.ultimo, hoje);
   const exemplo = await temExemplo();
   const situacao = dias === null
-    ? h('div', { class: 'aviso ruim' }, h('p', { 'data-falar': '' }, '⚠️ Você ainda não fez nenhum backup.'))
-    : h('div', { class: 'aviso' + (dias > 7 ? '' : ' bom') }, h('p', { 'data-falar': '' },
+    ? h('div', { class: 'aviso ruim' }, h('p', {}, '⚠️ Você ainda não fez nenhum backup.'))
+    : h('div', { class: 'aviso' + (dias > 7 ? '' : ' bom') }, h('p', {},
       `${dias > 7 ? '⏰' : '✔'} Último backup: ${dataBR(meta.ultimo)} (${dias === 0 ? 'hoje' : dias === 1 ? 'ontem' : `há ${dias} dias`}).`));
 
   const arquivo = h('input', { type: 'file', accept: '.txt,.json,text/plain,application/json', hidden: true });

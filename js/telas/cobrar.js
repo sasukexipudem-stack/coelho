@@ -41,7 +41,7 @@ export async function mostrar([orcId, etapaId]) {
       div.descontoEntrada ? linha('Parte da entrada (já paga)', '− ' + brl(div.descontoEntrada)) : null,
       linha('O cliente paga agora', brl(div.aCobrar), true)));
     if (div.descontoEntrada && !orc.entrada.recebimentoId) {
-      corpo.push(h('div', { class: 'aviso' }, h('p', { 'data-falar': '' }, `A entrada ainda não foi marcada como recebida. Se o cliente já pagou, marque no orçamento ("Recebi a entrada").`)));
+      corpo.push(h('div', { class: 'aviso' }, h('p', {}, `A entrada ainda não foi marcada como recebida. Se o cliente já pagou, marque no orçamento ("Recebi a entrada").`)));
     }
 
     if (temParceiro) {
@@ -52,7 +52,7 @@ export async function mostrar([orcId, etapaId]) {
           h('div', { class: 'cartao' },
             linha(`${div.dias} ${div.dias === 1 ? 'dia' : 'dias'} × ${brl(parceiro.diaria)}`, brl(div.parteParceiro))),
           botao('📅', 'Corrigir os dias', () => ir(`dias/${orc.id}/${etapa.id}`)));
-        if (!div.dias) corpo.push(h('div', { class: 'aviso' }, h('p', { 'data-falar': '' }, `Nenhum dia marcado: ${parceiro.nome} não recebe nada nesta etapa. Se ele trabalhou, toque em "Corrigir os dias".`)));
+        if (!div.dias) corpo.push(h('div', { class: 'aviso' }, h('p', {}, `Nenhum dia marcado: ${parceiro.nome} não recebe nada nesta etapa. Se ele trabalhou, toque em "Corrigir os dias".`)));
         if (!parceiro.pix) corpo.push(h('div', { class: 'aviso' }, h('p', {}, `Falta a chave Pix de ${parceiro.nome}.`), botao('🤝', 'Colocar o Pix dele', () => ir('parceiro'))));
       }
     }
@@ -64,10 +64,10 @@ export async function mostrar([orcId, etapaId]) {
         div.descontoEntrada ? h('p', { class: 'pequeno' }, `Você já recebeu ${brl(div.descontoEntrada)} desta etapa na entrada. No total fica com ${brl(div.descontoEntrada + div.parteResponsavel)}.`) : null));
 
     if (div.bloqueio === 'prejuizo') {
-      corpo.push(h('div', { class: 'aviso ruim' }, h('p', { class: 'erro', 'data-falar': '' },
+      corpo.push(h('div', { class: 'aviso ruim' }, h('p', { class: 'erro' },
         `⚠️ Etapa no prejuízo: as diárias de ${parceiro.nome} (${brl(div.parteParceiro)}) passam do valor da etapa (${brl(div.valorEtapa)}). Confira os dias marcados. Não dá para cobrar assim.`)));
     } else if (div.bloqueio === 'entrada') {
-      corpo.push(h('div', { class: 'aviso ruim' }, h('p', { class: 'erro', 'data-falar': '' },
+      corpo.push(h('div', { class: 'aviso ruim' }, h('p', { class: 'erro' },
         `⚠️ O que falta o cliente pagar (${brl(div.aCobrar)}) não cobre as diárias de ${parceiro.nome} (${brl(div.parteParceiro)}), porque parte já foi paga na entrada. Como o dinheiro dele não passa por você, não dá para cobrar assim. Confira os dias.`)));
     }
     if (!perfil.pix) corpo.push(h('div', { class: 'aviso' }, h('p', {}, 'Falta a sua chave Pix (vai na mensagem para o cliente).'), botao('👤', 'Colocar meu Pix', () => ir('config/perfil'))));

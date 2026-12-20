@@ -27,7 +27,7 @@ export async function mostrar() {
   const lista = h('div');
 
   const desenhar = () => {
-    lista.replaceChildren(...parceiros.map((p) => {
+    lista.replaceChildren(...[...parceiros.map((p) => {
       const salvar = salvadorAutomatico(() => salvarParceiro(p));
       return h('div', { class: 'cartao' },
         formParceiro(p, salvar),
@@ -43,7 +43,7 @@ export async function mostrar() {
             desenhar();
           }
         }, 'btn-perigo'));
-    }));
+    })].filter(Boolean));
     if (!parceiros.length) lista.append(h('p', { class: 'instrucao' }, 'Nenhum parceiro cadastrado ainda.'));
   };
   desenhar();

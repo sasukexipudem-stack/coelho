@@ -24,4 +24,5 @@
 - Compartilhar o PDF de verdade no WhatsApp só testado no celular (no PC cai para baixar).
 
 ## Decisões e mudanças (mais nova primeiro)
+- D17 (v0.6.0, 20/12/2026): `trilha` de passos clicável no alto; resumo virou central com "✏️ Mudar" em cada parte (`orc/<id>/<passo>/r` volta ao resumo); etapa aberta do resumo volta ao resumo (`sessionStorage.etapaVolta`). Lista com números e filtro Em aberto/Terminados.
 - D10 (v0.2.0, 18/12/2026): orçamento por etapas (substitui "parte do parceiro" do PROMPT). Pagamento sempre por etapa + entrada opcional. Material vai como lista de compras sem preço.

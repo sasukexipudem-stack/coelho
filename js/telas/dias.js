@@ -27,9 +27,9 @@ export async function mostrar([orcId, etapaId, mesParam]) {
   const resumo = h('div', { class: 'aviso bom' });
   const atualizarResumo = () => {
     const n = marcados.size;
-    resumo.replaceChildren(h('p', { 'data-falar': '' },
+    resumo.replaceChildren(...[h('p', {},
       `${n} ${n === 1 ? 'dia marcado' : 'dias marcados'}`,
-      parceiro?.diaria ? ` × ${brl(parceiro.diaria)} = ` : '', parceiro?.diaria ? h('strong', {}, brl(n * parceiro.diaria)) : ''));
+      parceiro?.diaria ? ` × ${brl(parceiro.diaria)} = ` : '', parceiro?.diaria ? h('strong', {}, brl(n * parceiro.diaria)) : '')].filter(Boolean));
   };
 
   const gravar = async () => {
@@ -55,8 +55,8 @@ export async function mostrar([orcId, etapaId, mesParam]) {
   const desenharHoje = () => {
     const sim = marcados.has(hoje);
     btnHoje.className = 'btn btn-hoje' + (sim ? ' marcado' : '');
-    btnHoje.replaceChildren(h('span', { class: 'ico' }, sim ? '✅' : '👷'),
-      h('span', {}, sim ? `${nome} trabalhou hoje (marcado). Tocar para desmarcar.` : `${nome} trabalhou hoje`));
+    btnHoje.replaceChildren(...[h('span', { class: 'ico' }, sim ? '✅' : '👷'),
+      h('span', {}, sim ? `${nome} trabalhou hoje (marcado). Tocar para desmarcar.` : `${nome} trabalhou hoje`)].filter(Boolean));
   };
   btnHoje.addEventListener('click', async () => { if (await alternar(hoje)) { desenharHoje(); desenharGrade(); recado(marcados.has(hoje) ? '✔ Hoje marcado' : 'Hoje desmarcado'); } });
 
@@ -81,7 +81,7 @@ export async function mostrar([orcId, etapaId, mesParam]) {
         onClick: async () => { if (await alternar(dia)) { desenharGrade(); desenharHoje(); } }
       }, String(d)));
     }
-    grade.replaceChildren(...celulas);
+    grade.replaceChildren(...[...celulas].filter(Boolean));
   };
 
   const mesAnt = mes === 1 ? iso(ano - 1, 12, 1).slice(0, 7) : iso(ano, mes - 1, 1).slice(0, 7);
@@ -95,7 +95,7 @@ export async function mostrar([orcId, etapaId, mesParam]) {
     corpo: [
       h('h2', {}, `${nome} — ${etapa.nome}`),
       travada
-        ? h('div', { class: 'aviso' }, h('p', { 'data-falar': '' }, 'Esta etapa já foi cobrada. Para mudar os dias, abra a cobrança e toque em "Destravar".'))
+        ? h('div', { class: 'aviso' }, h('p', {}, 'Esta etapa já foi cobrada. Para mudar os dias, abra a cobrança e toque em "Destravar".'))
         : h('p', { class: 'instrucao' }, `Toque nos dias em que ${nome} trabalhou nesta etapa.`),
       travada ? null : btnHoje,
       resumo,

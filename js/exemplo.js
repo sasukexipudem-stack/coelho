@@ -7,6 +7,7 @@ import { valorEtapa, ratearEntrada, dividirEtapa, tetoDoAno } from './calculos.j
 import { hojeISO } from './formato.js';
 import { reciboEtapa } from './documentos.js';
 import { listarObrigacoes, somarMeses } from './obrigacoes.js';
+import { dasMensal } from './calculos.js';
 
 const PRECOS = { 'Assentamento de piso': 45_00, Reboco: 35_00, Contrapiso: 30_00, 'Alvenaria de bloco': 48_00, Chapisco: 12_00, 'Azulejo (revestimento de parede)': 50_00 };
 
@@ -32,7 +33,8 @@ export async function carregarExemplo() {
     carregado: true, em: new Date().toISOString(),
     perfil: structuredClone(perfil), config: structuredClone(config),
     assistente: structuredClone(await lerMeta('assistente')),
-    obrigacoes: structuredClone(await lerMeta('obrigacoes'))
+    obrigacoes: structuredClone(await lerMeta('obrigacoes')),
+    financas: structuredClone(await lerMeta('financas'))
   });
 
   // perfil e preços: completa o que falta; MEI aberto há tempo para a barra do limite aparecer
@@ -183,13 +185,52 @@ export async function carregarExemplo() {
     if (o.prazo >= hoje || o.id === atrasado || feitosAntes.has(o.id)) continue;
     await gravar('checklist', { id: o.id, feito: true, feitoEm: o.prazo, exemplo: true });
   }
+  await exemploFinancas(hoje);
   return true;
+}
+
+/** Finanças de exemplo: contas fixas, dívidas e 3 meses de lançamentos (salário, contas pagas, gastos). */
+async function exemploFinancas(hoje) {
+  const ex = { exemplo: true };
+  const contas = [
+    { nome: 'Aluguel', valor: 950_00, dia: 10, categoria: 'moradia', essencial: true },
+    { nome: 'Luz', valor: 160_00, dia: 15, categoria: 'agua-luz', essencial: true },
+    { nome: 'Água', valor: 85_00, dia: 18, categoria: 'agua-luz', essencial: true },
+    { nome: 'Internet e celular', valor: 120_00, dia: 25, categoria: 'celular', essencial: false },
+    { nome: 'Material escolar / van', valor: 220_00, dia: 5, categoria: 'escola', essencial: true }
+  ].map(c => ({ id: novoId(), conta: 'pf', ativa: true, ...c, ...ex }));
+  for (const c of contas) await gravar('contas', c);
+
+  const dividas = [
+    { credor: 'Cartão de crédito', tipo: 'cartao', saldo: 3200_00, parcela: 400_00, jurosMes: 13, dia: 12, atrasada: true, observacao: 'Pedir parcelamento da fatura' },
+    { credor: 'Carnê da loja de móveis', tipo: 'crediario', saldo: 1150_00, parcela: 190_00, jurosMes: 5.5, dia: 8 },
+    { credor: 'Empréstimo do cunhado', tipo: 'pessoa', saldo: 1500_00, parcela: 0, jurosMes: 0, dia: 30 }
+  ].map(d => ({ id: novoId(), atrasada: false, observacao: '', criadaEm: dia(-90, hoje), ...d, ...ex }));
+  for (const d of dividas) await gravar('dividas', d);
+
+  const das = dasMensal(regras(Number(hoje.slice(0, 4))));
+  const mov = (campos) => gravar('movimentos', { id: novoId(), descricao: '', criadoEm: new Date().toISOString(), ...campos, ...ex });
+  const diaHoje = Number(hoje.slice(8, 10));
+  for (const n of [-2, -1, 0]) {
+    const mes = somarMeses(hoje.slice(0, 7), n);
+    const em = (d) => `${mes}-${String(d).padStart(2, '0')}`;
+    const passou = (d) => n < 0 || d <= diaHoje;
+    if (passou(5)) await mov({ tipo: 'retirada', conta: 'pf', categoria: 'retirada', valor: 3000_00, data: em(5), descricao: 'Salário do mês' });
+    for (const c of contas) if (passou(c.dia) && !(n === 0 && c.categoria === 'celular')) await mov({ tipo: 'saida', conta: 'pf', categoria: c.categoria, valor: c.valor, data: em(c.dia), descricao: c.nome, contaId: c.id });
+    if (passou(20) && n < 0) await mov({ tipo: 'saida', conta: 'pj', categoria: 'das', valor: das, data: em(20), descricao: 'DAS' });
+    for (const [d, cat, v, desc, conta] of [[3, 'mercado', 420_00, 'Mercado do mês', 'pf'], [12, 'combustivel', 180_00, 'Gasolina — obras', 'pj'], [14, 'mercado', 260_00, 'Mercado', 'pf'], [16, 'ferramentas', 95_00, 'Discos de corte', 'pj'], [22, 'saude', 70_00, 'Farmácia', 'pf'], [26, 'lazer', 120_00, 'Pizza com a família', 'pf']]) {
+      if (passou(d)) await mov({ tipo: 'saida', conta, categoria: cat, valor: v, data: em(d), descricao: desc });
+    }
+    if (passou(12)) await mov({ tipo: 'saida', conta: 'pf', categoria: 'dividas', valor: 400_00, data: em(12), descricao: 'Parcela — Cartão de crédito', dividaId: dividas[0].id });
+    if (passou(8)) await mov({ tipo: 'saida', conta: 'pf', categoria: 'dividas', valor: 190_00, data: em(8), descricao: 'Parcela — Carnê da loja', dividaId: dividas[1].id });
+  }
+  await salvarMeta('financas', { salario: 3000_00, diaSalario: 5, metodo: 'avalanche', extraDividas: 150_00 });
 }
 
 /** Apaga tudo o que o exemplo criou e devolve perfil, preços e assistente como estavam. */
 export async function apagarExemplo() {
   const meta = await lerMeta('exemplo');
-  for (const store of ['orcamentos', 'clientes', 'parceiros', 'recebimentos', 'checklist']) {
+  for (const store of ['orcamentos', 'clientes', 'parceiros', 'recebimentos', 'checklist', 'movimentos', 'contas', 'dividas']) {
     for (const x of await todos(store)) {
       if (x.exemplo || (store === 'recebimentos' && String(x.reciboId || '').startsWith('exemplo-'))) await apagar(store, x.id);
     }
@@ -199,6 +240,8 @@ export async function apagarExemplo() {
   if (meta.assistente) await gravar('meta', { ...meta.assistente, id: 'assistente' });
   if (meta.obrigacoes?.desde) await gravar('meta', { ...meta.obrigacoes, id: 'obrigacoes' });
   else await apagar('meta', 'obrigacoes');
+  if (meta.financas && Object.keys(meta.financas).length > 1) await gravar('meta', { ...meta.financas, id: 'financas' });
+  else await apagar('meta', 'financas');
   await apagar('meta', 'exemplo');
 }
 

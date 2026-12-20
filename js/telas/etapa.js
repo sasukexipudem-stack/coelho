@@ -1,7 +1,7 @@
 // etapa.js — montar uma etapa do orçamento, uma decisão por tela.
 // Rota: #/etapa/<orcId>/<etapaId>/<passo>[/<itemId>]
 // Passos: nome → itens (lista; cada item abre "item") → dias → parceiro → resumo → volta para as etapas do orçamento.
-import { h, botao, montarTela, campoTexto, campoDinheiro, campoContador, campoDecimal, confirmar, ir } from '../ui.js';
+import { h, botao, montarTela, campoTexto, campoDinheiro, campoContador, campoDecimal, confirmar, ir, trilha } from '../ui.js';
 import { lerConfig, salvarOrcamento, listarParceiros, salvarParceiro, novoParceiro } from '../dados.js';
 import { novoId } from '../db.js';
 import { areaTotal, totalItem, totalItens, valorEtapa, equivalenteDiarias, arredonda2 } from '../calculos.js';
@@ -18,7 +18,7 @@ function calculadoraArea(item, aoUsar) {
   item.calc = item.calc || { medidas: [{ a: null, b: null }], descontos: [] };
   const c = item.calc;
   const caixa = h('div', { class: 'cartao calculadora' });
-  const resultado = h('p', { class: 'destaque', 'data-falar': '' });
+  const resultado = h('p', { class: 'destaque' });
   const atualizar = () => { resultado.textContent = `Área: ${fmt.format(areaTotal(c.medidas, c.descontos))} m²`; };
 
   const linhaMedida = (m, lista, rotA, rotB) => h('div', { class: 'linha medida' },
@@ -28,7 +28,7 @@ function calculadoraArea(item, aoUsar) {
     h('button', { type: 'button', class: 'btn btn-perigo btn-x', 'aria-label': 'Tirar esta medida', onClick: () => { lista.splice(lista.indexOf(m), 1); desenhar(); } }, '🗑️'));
 
   const desenhar = () => {
-    caixa.replaceChildren(
+    caixa.replaceChildren(...[
       h('h3', {}, '📐 Calcular a área'),
       h('p', { class: 'pequeno' }, 'Piso: largura × comprimento de cada cômodo. Parede: comprimento × altura de cada parede.'),
       ...c.medidas.map(m => linhaMedida(m, c.medidas, 'Largura', 'Comprimento')),
@@ -37,7 +37,7 @@ function calculadoraArea(item, aoUsar) {
       ...c.descontos.map(m => linhaMedida(m, c.descontos, 'Largura', 'Altura')),
       botao('➖', 'Descontar porta ou janela', () => { c.descontos.push({ a: null, b: null }); desenhar(); }),
       resultado,
-      botao('✔', 'Usar esta área', () => aoUsar(areaTotal(c.medidas, c.descontos)), 'btn-principal'));
+      botao('✔', 'Usar esta área', () => aoUsar(areaTotal(c.medidas, c.descontos)), 'btn-principal')].filter(Boolean));
     atualizar();
   };
   desenhar();
@@ -56,7 +56,13 @@ export async function mostrar([orcId, etapaId, passo = 'itens', itemId]) {
   const erroEl = h('p', { class: 'erro', role: 'alert' });
   const mostrarErro = (msg) => { erroEl.textContent = msg; erroEl.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
   const salvar = async () => { atualizarDeslocamentos(orc, config); await salvarOrcamento(orc); };
-  const irPara = (p) => ir(p === 'fim' ? `orc/${orc.id}/etapas` : base + p);
+  const irPara = (p) => {
+    if (p !== 'fim') { ir(base + p); return; }
+    // veio do resumo do orçamento? volta para lá
+    const doResumo = sessionStorage.getItem('etapaVolta') === orc.id;
+    sessionStorage.removeItem('etapaVolta');
+    ir(`orc/${orc.id}/${doResumo ? 'resumo' : 'etapas'}`);
+  };
   const seguir = async (validar, destino) => {
     const erro = validar ? validar() : null;
     if (erro) { mostrarErro(erro); return; }
@@ -64,7 +70,10 @@ export async function mostrar([orcId, etapaId, passo = 'itens', itemId]) {
     irPara(destino || ORDEM[ORDEM.indexOf(passo) + 1] || 'fim');
   };
   const voltarPara = (p) => ({ acao: async () => { await salvar(); irPara(p); } });
-  const cab = h('p', { class: 'pequeno' }, `Orçamento Nº ${orc.numero} · Etapa: ${etapa.nome || '(sem nome)'}`);
+  const NOMES = { nome: 'Nome', itens: 'Serviços', dias: 'Dias', parceiro: 'Parceiro', resumo: 'Resumo' };
+  const cab = h('div', {},
+    h('p', { class: 'pequeno', style: 'margin:0 0 4px' }, `Orçamento Nº ${orc.numero} · Etapa: ${etapa.nome || '(sem nome)'}`),
+    trilha(ORDEM.map(p => ({ id: p, nome: NOMES[p] })), passo === 'item' ? 'itens' : passo, async (p) => { await salvar(); irPara(p); }));
 
   const telas = {
     nome() {
@@ -118,17 +127,17 @@ export async function mostrar([orcId, etapaId, passo = 'itens', itemId]) {
     item() {
       const it = etapa.itens.find(x => x.id === itemId);
       if (!it) { irPara('itens'); return null; }
-      const totalEl = h('p', { class: 'destaque', 'data-falar': '' });
+      const totalEl = h('p', { class: 'destaque' });
       const extra = h('div');
       const atualizarTotal = () => {
         totalEl.textContent = `Total: ${brl(totalItem(it))}`;
         if (it.tipo === 'empreitada') {
           const eq = equivalenteDiarias(it.precoUnit, config.diaria);
-          extra.replaceChildren(config.diaria && it.precoUnit
-            ? h('div', { class: eq < 1 ? 'aviso ruim' : 'aviso bom' }, h('p', { 'data-falar': '' },
+          extra.replaceChildren(...[config.diaria && it.precoUnit
+            ? h('div', { class: eq < 1 ? 'aviso ruim' : 'aviso bom' }, h('p', {},
               `Isso equivale a ${fmt.format(eq)} ${eq === 1 ? 'diária' : 'diárias'} (sua diária: ${brl(config.diaria)}).`,
               eq < 1 ? ' Está abaixo do valor de um dia de trabalho.' : ''))
-            : '');
+            : ''].filter(Boolean));
         }
       };
       const cancelar = { acao: async () => {
@@ -167,13 +176,13 @@ export async function mostrar([orcId, etapaId, passo = 'itens', itemId]) {
         const area = campoDecimal({ rotulo: `Quantidade (${it.unidade})`, valor: it.quantidade || null, sufixo: it.unidade, aoMudar: (v) => { it.quantidade = v || 0; atualizarTotal(); } });
         const calcLugar = h('div');
         const abrirCalc = botao('📐', 'Calcular a área', () => {
-          calcLugar.replaceChildren(calculadoraArea(it, (a) => {
+          calcLugar.replaceChildren(...[calculadoraArea(it, (a) => {
             it.quantidade = arredonda2(a);
             area.input.value = String(it.quantidade).replace('.', ',');
             calcLugar.replaceChildren(); abrirCalc.hidden = false;
             atualizarTotal();
             area.scrollIntoView({ block: 'center', behavior: 'smooth' });
-          }));
+          })].filter(Boolean));
           abrirCalc.hidden = true;
         });
         atualizarTotal();
@@ -274,7 +283,7 @@ export async function mostrar([orcId, etapaId, passo = 'itens', itemId]) {
             valor: etapa.diasParceiroEstimados, min: 0, max: 365, aoMudar: (v) => { etapa.diasParceiroEstimados = v; }
           }));
         }
-        area.replaceChildren(...filhos.filter(Boolean));
+        area.replaceChildren(...[...filhos.filter(Boolean)].filter(Boolean));
       };
       desenhar();
       return {
@@ -306,7 +315,7 @@ export async function mostrar([orcId, etapaId, passo = 'itens', itemId]) {
       if (parc) conta.push(h('div', { class: 'linha-valor' }, h('span', {}, `${parc.nome}: ${etapa.diasParceiroEstimados} dias × ${brl(parc.diaria)}`), h('strong', {}, '− ' + brl(etapa.diasParceiroEstimados * parc.diaria))));
       if (orc.deslocamentoModo !== 'nao' && etapa.deslocamento) conta.push(h('div', { class: 'linha-valor' }, h('span', {}, 'Transporte'), h('strong', {}, '− ' + brl(etapa.deslocamento))));
       conta.push(h('div', { class: 'linha-valor' }, h('strong', {}, 'Fica para você'), h('strong', {}, brl(c.sobra))));
-      conta.push(h('p', { 'data-falar': '' }, `Uns ${brl(c.porDia)} por dia, em ${etapa.diasEstimados} dias. O mínimo é ${brl(c.diaMinimo)} por dia (sua diária + gastos do dia).`));
+      conta.push(h('p', {}, `Uns ${brl(c.porDia)} por dia, em ${etapa.diasEstimados} dias. O mínimo é ${brl(c.diaMinimo)} por dia (sua diária + gastos do dia).`));
       return {
         titulo: 'Resumo da etapa',
         corpo: [
@@ -314,7 +323,7 @@ export async function mostrar([orcId, etapaId, passo = 'itens', itemId]) {
           h('div', { class: 'cartao' }, ...linhas),
           h('h3', {}, '🧮 Conta só sua (não vai para o cliente)'),
           h('div', { class: c.abaixo ? 'aviso ruim' : 'aviso bom' }, ...conta,
-            c.abaixo ? h('p', { class: 'erro', 'data-falar': '' }, `⚠️ O valor está abaixo do mínimo (${brl(c.minimo)}). Confira o preço ou os dias.`) : null)
+            c.abaixo ? h('p', { class: 'erro' }, `⚠️ O valor está abaixo do mínimo (${brl(c.minimo)}). Confira o preço ou os dias.`) : null)
         ],
         voltar: voltarPara('parceiro'),
         proximo: { ico: '✔', texto: 'Etapa pronta', acao: () => seguir(null, 'fim') }

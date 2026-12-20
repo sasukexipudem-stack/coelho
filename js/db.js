@@ -2,8 +2,8 @@
 // Para criar um store novo: acrescente o nome em STORES e suba VERSAO (o onupgradeneeded cria o que faltar).
 
 const NOME = 'coelho';
-const VERSAO = 2;
-export const STORES = ['perfil', 'config', 'clientes', 'orcamentos', 'recebimentos', 'checklist', 'meta', 'parceiros'];
+const VERSAO = 3;
+export const STORES = ['perfil', 'config', 'clientes', 'orcamentos', 'recebimentos', 'checklist', 'meta', 'parceiros', 'movimentos', 'contas', 'dividas'];
 
 let conexao = null;
 

@@ -4,15 +4,15 @@
 const AJUDA = {
   geral: {
     titulo: 'Como usar',
-    texto: 'Toque nos botões grandes para escolher o que fazer.\n' +
-      'O botão Voltar fica sempre embaixo, à esquerda. O botão para seguir fica embaixo, à direita.\n' +
-      'O botão Ouvir, lá em cima, lê a tela em voz alta.'
+    texto: 'O menu de baixo leva às 5 partes do app: Início, Orçamentos, Recebidos, Finanças e Impostos. Dá para trocar a qualquer hora.\n' +
+      'A seta ← no alto volta para a tela anterior. A engrenagem ⚙ abre Meus dados e preços e o Backup.\n' +
+      'Quando uma tela tem um botão azul fixo embaixo (Próximo, Salvar), é ele que segue.'
   },
   inicio: {
     titulo: 'Tela inicial',
-    texto: 'Aqui você vê quanto já recebeu no ano e o limite do MEI.\n' +
-      'MEI é o seu CNPJ de microempreendedor. Ele tem um limite de quanto pode receber por ano. Se passar do limite, você paga mais imposto.\n' +
-      'Os quatro botões grandes levam para os orçamentos, o dinheiro recebido e as obrigações do mês.'
+    texto: 'O painel mostra o mês: quanto recebeu, quanto falta receber, como está a sua conta pessoal e as dívidas. Toque em qualquer número para ver o detalhe.\n' +
+      'A barra é o limite do MEI no ano: o quanto você ainda pode faturar sem sair do MEI.\n' +
+      '"Precisa de atenção" junta tudo o que vence ou está atrasado: DAS, relatório, notas, contas da casa e backup.'
   },
   'assistente-nome': {
     titulo: 'Seu nome',
@@ -203,8 +203,9 @@ const AJUDA = {
       'Embaixo está a conta só sua: tirando o parceiro e o transporte, quanto sobra por dia para você. Se ficar vermelho, o preço está baixo.'
   },
   orcamentos: {
-    titulo: 'Meus orçamentos',
-    texto: 'Aqui ficam todos os orçamentos, separados em: em andamento, esperando o cliente e terminados.\n' +
+    titulo: 'Orçamentos',
+    texto: 'No alto: quanto tem em obra, quanto está esperando resposta e quantos orçamentos os clientes aprovam.\n' +
+      'Rascunho abre no resumo, onde dá para mudar qualquer parte direto.\n' +
       'Toque em um orçamento para ver, mudar, mandar de novo ou cobrar uma etapa.'
   },
   'orc-ver': {
@@ -279,6 +280,49 @@ const AJUDA = {
       'Toque em Fazer backup agora e mande o arquivo para você mesmo no WhatsApp, ou salve no Google Drive.\n' +
       'Se trocar de celular: instale o app no novo, baixe o arquivo Backup_Coelho do WhatsApp ou do Drive e toque em Escolher o arquivo do backup.\n' +
       'Faça uma vez por semana. O app avisa na tela inicial quando passar de 7 dias.'
+  },
+  financas: {
+    titulo: 'Finanças',
+    texto: 'Aqui você controla o dinheiro em duas contas: a da empresa (PJ, o seu MEI) e a sua (PF).\n' +
+      'O cliente paga na PJ (entra sozinho, pelo que você marca em Recebidos). Da PJ você passa um salário fixo para a PF. Da PF saem as contas da casa.\n' +
+      'Plano do mês: salário − contas essenciais − parcelas das dívidas = o que sobra. Se faltar, o app avisa o que fazer.\n' +
+      'Contas do mês: toque na conta quando pagar.'
+  },
+  movimento: {
+    titulo: 'Lançar',
+    texto: 'Gasto: dinheiro que saiu (mercado, luz, combustível da obra…). Escolha com o quê e de qual conta saiu.\n' +
+      'Entrada: dinheiro que entrou que não é de cliente (bico, benefício, ajuda).\n' +
+      'PJ → PF: quando você passa dinheiro da conta da empresa para a sua.'
+  },
+  retirada: {
+    titulo: 'Meu salário',
+    texto: 'É quanto você passa todo mês da conta da empresa para a sua. O app sugere pela média do que você recebeu, tirando o DAS, os gastos da obra e uma reserva para os meses fracos.\n' +
+      'Fixo e no mesmo dia: assim as contas da casa ficam previsíveis.'
+  },
+  contas: {
+    titulo: 'Contas fixas',
+    texto: 'Contas que vêm todo mês: aluguel, luz, água, internet, escola. Coloque uma vez com o dia do vencimento.\n' +
+      'Essencial é o que não dá para ficar sem. No aperto, corte primeiro as que não são essenciais.'
+  },
+  dividas: {
+    titulo: 'Dívidas',
+    texto: 'Coloque tudo o que deve, com o saldo de hoje, a parcela e os juros por mês.\n' +
+      'Mais cara primeiro: paga menos juros no total. Menor primeiro: acaba uma mais rápido e dá ânimo. Nos dois, pague a parcela de todas e ponha o que sobrar na primeira da lista.\n' +
+      'O simulador mostra quando você fica livre colocando um valor a mais por mês.'
+  },
+  impostos: {
+    titulo: 'Impostos',
+    texto: 'Resumo dos impostos do MEI: o DAS do mês, o limite do ano, as notas para emitir e a estimativa do imposto de renda.\n' +
+      'Em "Para fazer" aparece o que vence logo ou já venceu. Os guias explicam cada coisa.'
+  },
+  ir: {
+    titulo: 'Imposto de renda',
+    texto: 'O app pega o que você recebeu no ano e os gastos lançados na conta PJ, calcula o lucro, a parte isenta (32% para serviço) e a parte tributável.\n' +
+      'Diz se você precisa declarar e se deve pagar. É uma estimativa: para casos com outros rendimentos, confirme com um contador.'
+  },
+  aprender: {
+    titulo: 'Guias',
+    texto: 'Textos curtos sobre o caminho do dinheiro (cliente → PJ → PF), receber, pagar contas, organizar com dívidas, impostos do MEI, imposto de renda e como pagar menos imposto do jeito certo.'
   },
   'em-breve': {
     titulo: 'Em breve',

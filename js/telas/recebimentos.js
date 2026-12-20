@@ -143,8 +143,8 @@ export async function mostrar([anoParam]) {
     ajuda: 'recebimentos',
     corpo: [
       h('div', { class: 'cartao' },
-        h('div', { class: 'linha-valor' }, h('span', { 'data-falar': '' }, `Recebido em ${ano}`), h('strong', { class: 'destaque' }, brl(somaAno))),
-        h('div', { class: 'linha-valor' }, h('span', { 'data-falar': '' }, 'Falta receber'), h('strong', {}, brl(somaAReceber)))),
+        h('div', { class: 'linha-valor' }, h('span', {}, `Recebido em ${ano}`), h('strong', { class: 'destaque' }, brl(somaAno))),
+        h('div', { class: 'linha-valor' }, h('span', {}, 'Falta receber'), h('strong', {}, brl(somaAReceber)))),
       botao('➕', 'Recebi de um serviço sem orçamento', () => ir('recebimento/novo'), 'btn-principal'),
       botao('📊', 'Relatório do mês', () => ir('relatorio/' + mesRelatorio)),
       h('h2', {}, '⏳ A receber'),

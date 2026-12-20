@@ -28,6 +28,7 @@ export function semExemplo(stores) {
   if (ex.config) trocar('config', 'principal', ex.config);
   if (ex.assistente) trocar('meta', 'assistente', ex.assistente);
   trocar('meta', 'obrigacoes', ex.obrigacoes?.desde ? ex.obrigacoes : null);
+  trocar('meta', 'financas', ex.financas && Object.keys(ex.financas).length > 1 ? ex.financas : null);
   return out;
 }
 
