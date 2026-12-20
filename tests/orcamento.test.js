@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   areaTotal, totalItem, totalItens, valorEtapa, totalOrcamento, equivalenteDiarias,
-  conferirEtapa, ratearEntrada, dividirEtapa
+  conferirEtapa, ratearEntrada, dividirEtapa, somaDiasServicos, diasDaEquipe, contaEtapa
 } from '../js/calculos.js';
 
 test('calculadora de área', () => {
@@ -84,4 +84,32 @@ test('divisão: etapa com entrada', () => {
   const f = dividirEtapa({ valorEtapa: 3000_00, descontoEntrada: 2100_00, dias: 5, diariaParceiro: 180_00 });
   assert.equal(f.bloqueio, null);
   assert.equal(f.parteResponsavel, 0);
+});
+
+test('equipe da etapa: dias de cada um pela escolha', () => {
+  assert.equal(somaDiasServicos([{ tipo: 'diaria', quantidade: 3 }, { tipo: 'm2', dias: 4 }, { tipo: 'empreitada' }]), 7);
+  assert.deepEqual(diasDaEquipe({ diasEstimados: 5, equipe: 'eu' }), { equipe: 'eu', diasEu: 5, diasParceiro: 0, diasAjudante: 0 });
+  assert.deepEqual(diasDaEquipe({ diasEstimados: 5, equipe: 'juntos', parceiroId: 'p' }), { equipe: 'juntos', diasEu: 5, diasParceiro: 5, diasAjudante: 0 });
+  assert.deepEqual(diasDaEquipe({ diasEstimados: 5, equipe: 'parceiro', parceiroId: 'p' }), { equipe: 'parceiro', diasEu: 0, diasParceiro: 5, diasAjudante: 5 });
+  // ajustado à mão
+  assert.deepEqual(diasDaEquipe({ diasEstimados: 5, equipe: 'parceiro', diasAjustados: true, diasEu: 1, diasParceiroEstimados: 5, diasAjudante: 3 }),
+    { equipe: 'parceiro', diasEu: 1, diasParceiro: 5, diasAjudante: 3 });
+  // etapa antiga com parceiro
+  assert.deepEqual(diasDaEquipe({ diasEstimados: 6, parceiroId: 'p', diasParceiroEstimados: 4 }), { equipe: 'juntos', diasEu: 6, diasParceiro: 4, diasAjudante: 0 });
+});
+
+test('conta da etapa: parceiro recebe direto; ajudante pago por você ou por ele', () => {
+  // juntos 5 dias: etapa R$ 3.000, parceiro R$ 200/dia → parceiro 1.000, você 2.000, menos transporte 100
+  const j = contaEtapa({ valor: 3000_00, deslocamento: 100_00, diasEu: 5, diaria: 250_00, custoDia: 30_00, diasParceiro: 5, diariaParceiro: 200_00 });
+  assert.deepEqual([j.parteParceiro, j.parteVoce, j.sobra, j.porDia, j.minimo, j.abaixo], [1000_00, 2000_00, 1900_00, 380_00, 2500_00, false]);
+  // parceiro + ajudante (você não fica), você paga o ajudante R$ 120/dia
+  const a = contaEtapa({ valor: 3000_00, diasParceiro: 5, diariaParceiro: 200_00, diasAjudante: 5, diariaAjudante: 120_00 });
+  assert.deepEqual([a.parteParceiro, a.parteVoce, a.ajudanteSeu, a.sobra, a.porDia], [1000_00, 2000_00, 600_00, 1400_00, null]);
+  // o parceiro paga o ajudante: a parte dele cresce e o cliente paga a ele
+  const b = contaEtapa({ valor: 3000_00, diasParceiro: 5, diariaParceiro: 200_00, diasAjudante: 5, diariaAjudante: 120_00, ajudantePagoPor: 'parceiro' });
+  assert.deepEqual([b.parteParceiro, b.parteVoce, b.sobra], [1600_00, 1400_00, 1400_00]);
+  // preço baixo: avisa
+  assert.equal(contaEtapa({ valor: 900_00, diasParceiro: 5, diariaParceiro: 200_00 }).abaixo, true);
+  // na cobrança, o ajudante do parceiro entra na parte dele
+  assert.equal(dividirEtapa({ valorEtapa: 3000_00, dias: 5, diariaParceiro: 200_00, ajudanteParceiro: 600_00 }).parteResponsavel, 1400_00);
 });

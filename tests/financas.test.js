@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resumoMes, mesesParaQuitar, ordenarDividas, planoQuitacao, sugestaoRetirada, planoDoMes, estimativaIR, mediaDiaADia } from '../js/financas.js';
 
-const IR = { presuncaoServicos: 0.32, isencaoAnual: 60000_00, reducaoAte: 88200_00, limiteDeclaracao: 35584_00 };
+import { FISCAL } from '../config-fiscal.js';
+
+const IR = FISCAL[2026].ir;
 
 test('resumo do mês separa PJ e PF; retirada sai da PJ e entra na PF', () => {
   const r = resumoMes({
@@ -83,7 +85,7 @@ test('plano do mês da casa', () => {
 });
 
 test('IR do MEI: 32% isento; até R$ 60 mil tributável não paga', () => {
-  const a = estimativaIR({ faturamento: 80000_00, despesas: 10000_00, ir: IR });
+  const a = estimativaIR({ faturamento: 80000_00, despesas: 10000_00, ano: 2026, ir: IR });
   assert.equal(a.lucro, 70000_00);
   assert.equal(a.isento, 25600_00);
   assert.equal(a.tributavel, 44400_00);
@@ -92,5 +94,21 @@ test('IR do MEI: 32% isento; até R$ 60 mil tributável não paga', () => {
   // gastos altos: lucro menor que a parte isenta → tudo isento
   const b = estimativaIR({ faturamento: 50000_00, despesas: 40000_00, ir: IR });
   assert.deepEqual([b.isento, b.tributavel, b.obrigaDeclarar], [10000_00, 0, false]);
-  assert.equal(estimativaIR({ faturamento: 81000_00, despesas: 0, outrosRendimentos: 30000_00, ir: IR }).situacao, 'reducao');
+  assert.equal(estimativaIR({ faturamento: 81000_00, despesas: 0, outrosRendimentos: 30000_00, ano: 2026, ir: IR }).situacao, 'reducao');
+});
+
+test('IR: tabela, redução da Lei 15.270, simplificado × completo com convênio', () => {
+  // tributável R$ 81.600: simplificado (desconto de 20%) ainda ganha do convênio de R$ 10.440 + 1 dependente
+  const c = estimativaIR({ faturamento: 120000_00, ano: 2026, deducoes: { saude: 10440_00, dependentes: 1 }, ir: IR });
+  assert.equal(c.tributavel, 81600_00);
+  assert.equal(c.reducao, 630_81);
+  assert.equal(c.simplificado, 6416_43);
+  assert.equal(c.completo, 7407_78);
+  assert.deepEqual([c.melhor, c.imposto, c.situacao], ['simplificado', 6416_43, 'reducao']);
+  // antes de 2026 não tem redução; com gasto de saúde alto, o completo compensa
+  const d = estimativaIR({ faturamento: 100000_00, ano: 2025, deducoes: { saude: 20000_00, dependentes: 1 }, ir: IR });
+  assert.equal(d.reducao, 0);
+  assert.equal(d.melhor, 'completo');
+  assert.equal(d.imposto, d.completo);
+  assert.ok(d.completo < d.simplificado);
 });

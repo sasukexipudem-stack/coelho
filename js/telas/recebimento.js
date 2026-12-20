@@ -24,9 +24,13 @@ export async function mostrar([id]) {
 
   const nota = h('div');
   const desenharNota = () => nota.replaceChildren(...[
-    h('div', { class: 'escolhas' },
+    h('p', { class: 'pequeno' }, 'Cliente pessoa física (CPF) só precisa de nota se pedir. Empresa (CNPJ): sempre.'),
+    h('div', { class: 'segmento' },
+      h('button', { type: 'button', 'aria-pressed': String(!r.pedeNota && !r.notaEmitida), onClick: () => { r.pedeNota = false; r.notaEmitida = false; desenharNota(); } }, '🙅 Não pediu nota'),
+      h('button', { type: 'button', 'aria-pressed': String(!!r.pedeNota || !!r.notaEmitida), onClick: () => { r.pedeNota = true; r.notaDispensada = false; desenharNota(); } }, '🧾 Pediu nota')),
+    !(r.pedeNota || r.notaEmitida) ? null : h('div', { class: 'escolhas' },
       botao(r.notaEmitida ? '✅' : '🧾', 'Sim, já emiti', () => { r.notaEmitida = true; desenharNota(); nota.querySelector('input')?.focus(); }, r.notaEmitida ? 'btn-principal' : ''),
-      botao(!r.notaEmitida ? '✅' : '⏳', 'Ainda não', () => { r.notaEmitida = false; desenharNota(); }, !r.notaEmitida ? 'btn-principal' : '')),
+      botao(!r.notaEmitida ? '✅' : '⏳', 'Ainda não emiti', () => { r.notaEmitida = false; desenharNota(); }, !r.notaEmitida ? 'btn-principal' : '')),
     r.notaEmitida ? campoTexto({ rotulo: 'Número da nota', teclado: 'numeric', valor: r.numeroNota, aoMudar: (v) => { r.numeroNota = v.trim(); } }) : null].filter(Boolean));
   desenharNota();
 
@@ -74,10 +78,10 @@ export async function mostrar([id]) {
         rotulo: 'CPF do cliente', dica: 'Opcional.', teclado: 'numeric', valor: mascaraCPF(r.tomador?.cpf || ''),
         aoMudar: (v, input) => { input.value = mascaraCPF(v); r.tomador = { ...r.tomador, cpf: input.value }; }
       }),
-      h('h3', {}, '🧾 Já emitiu a nota fiscal deste dinheiro?'),
+      h('h3', {}, '🧾 Nota fiscal'),
       nota,
       erroEl,
-      !novo && r.situacao === 'recebido' && !r.notaEmitida ? botao('🧾', 'Ver como emitir a nota', () => ir('nota/' + r.id)) : null,
+      !novo && r.situacao === 'recebido' && !r.notaEmitida && r.pedeNota ? botao('🧾', 'Ver como emitir a nota', () => ir('nota/' + r.id)) : null,
       apagarBtn
     ],
     voltar: { acao: () => (novo ? ir('recebimentos') : salvar()) },

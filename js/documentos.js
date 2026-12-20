@@ -66,8 +66,22 @@ function blocoCliente(doc, cliente, rotulo = 'Cliente') {
   if (c) doc.paragrafo(c, { tam: 10 });
 }
 
+/**
+ * Acordo de pagamento quando o parceiro trabalha na obra: o cliente paga a parte dele direto a ele.
+ * Não mostra valores nem a divisão (eles vão na cobrança de cada etapa). '' se ninguém trabalha junto.
+ */
+export function textoPagamentoDividido(orc, perfil, parceiros) {
+  const ids = [...new Set(orc.etapas.filter(e => e.parceiroId && e.equipe !== 'eu').map(e => e.parceiroId))];
+  const nomes = ids.map(id => parceiros.find(p => p.id === id)?.nome).filter(Boolean);
+  if (!nomes.length) return '';
+  const todas = orc.etapas.every(e => e.parceiroId && e.equipe !== 'eu');
+  return `${todas ? 'Em cada etapa' : `Nas etapas em que ${nomes.join(' e ')} trabalha${nomes.length > 1 ? 'm' : ''} junto`}, o pagamento é feito em Pix separados: ` +
+    `uma parte para ${perfil.nome || 'o responsável'} e outra direto para ${nomes.join(' e ')}, cada um pelo seu trabalho. ` +
+    'Os valores e as chaves Pix de cada um vão na mensagem de cobrança de cada etapa.';
+}
+
 /** PDF do orçamento. Devolve { blob, nome }. */
-export function pdfOrcamento({ perfil, cliente, orc }) {
+export function pdfOrcamento({ perfil, cliente, orc, parceiros = [] }) {
   const doc = new DocPDF();
   const data = (orc.enviadoEm || orc.criadoEm || new Date().toISOString()).slice(0, 10);
   cabecalho(doc, perfil, 'ORÇAMENTO', [`Nº ${orc.numero}`, `Data: ${dataBR(data)}`]);
@@ -105,6 +119,8 @@ export function pdfOrcamento({ perfil, cliente, orc }) {
   } else {
     doc.paragrafo('Pagamento ao fim de cada etapa, por Pix.', { tam: 10.5 });
   }
+  const textoDivisao = textoPagamentoDividido(orc, perfil, parceiros);
+  if (textoDivisao) doc.paragrafo(textoDivisao, { tam: 10.5, negrito: true });
 
   if (orc.materiais.length) {
     titulo(doc, 'Material (o cliente compra direto na loja)');
@@ -153,7 +169,7 @@ export function textoCobranca({ perfil, parceiro, cliente, etapa, divisao }) {
   if (divisao.descontoEntrada) linhas.push(`Já descontado ${brl(divisao.descontoEntrada)} da entrada.`);
   linhas.push(pg.length > 1 ? `Pagamento (${brl(divisao.aCobrar)}), em dois Pix:` : `Pagamento: ${brl(divisao.aCobrar)}`);
   for (const p of pg) linhas.push(`• *${brl(p.valor)}* para ${p.nome} (Pix: ${p.pix || 'pedir a chave'})`);
-  linhas.push('', pg.length > 1 ? 'Cada um emitirá sua nota fiscal.' : 'A nota fiscal será emitida.', 'Obrigado!');
+  linhas.push('', 'Se precisar de nota fiscal, é só pedir.', 'Obrigado!');
   return linhas.join('\n');
 }
 
@@ -189,7 +205,7 @@ export function pdfCobranca({ perfil, parceiro, cliente, orc, etapa, divisao }) 
     doc.y += 62;
   }
   doc.y += 8;
-  doc.paragrafo(pg.length > 1 ? 'Cada um emitirá sua nota fiscal do valor que recebeu.' : 'A nota fiscal será emitida.', { tam: 10.5 });
+  doc.paragrafo(pg.length > 1 ? 'Cada um recebe a sua parte direto. Se precisar de nota fiscal, é só pedir: cada um emite a do valor que recebeu.' : 'Se precisar de nota fiscal, é só pedir.', { tam: 10.5 });
 
   return { blob: doc.gerar(), nome: nomeArquivo('Cobranca', cliente?.nome, data) };
 }
@@ -211,6 +227,7 @@ export function reciboEtapa({ perfil, parceiro, cliente, orc, etapa, divisao }) 
     etapa: etapa.nome,
     dias: [...etapa.diasParceiro].sort(),
     diaria: divisao.diariaParceiro,
+    ajudante: divisao.ajudanteParceiro || 0,
     valor: divisao.parteParceiro,
     cobradaEm: etapa.cobradaEm
   };

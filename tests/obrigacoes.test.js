@@ -75,10 +75,13 @@ test('notas pendentes', () => {
     { id: 1, situacao: 'recebido', data: '2026-11-10', notaEmitida: false },
     { id: 2, situacao: 'recebido', data: '2026-11-11', notaEmitida: true },
     { id: 3, situacao: 'a-receber', data: null, notaEmitida: false },
-    { id: 4, situacao: 'recebido', data: '2026-11-12', notaEmitida: false, notaDispensada: true }, // 2026: pode dispensar (PF)
-    { id: 5, situacao: 'recebido', data: '2027-02-01', notaEmitida: false, notaDispensada: true }  // 2027: obrigatória
+    { id: 4, situacao: 'recebido', data: '2026-11-12', notaEmitida: false, pedeNota: true },  // cliente pediu
+    { id: 5, situacao: 'recebido', data: '2027-02-01', notaEmitida: false },                  // PF sem pedir: não precisa
+    { id: 6, situacao: 'recebido', data: '2026-11-13', notaEmitida: false, pedeNota: true, notaDispensada: true } // desistiu
   ];
-  assert.deepEqual(notasPendentes(lista, regrasDe).map(r => r.id), [1, 5]);
+  assert.deepEqual(notasPendentes(lista, regrasDe).map(r => r.id), [4]);
+  const obrigatoria = () => ({ notaObrigatoriaPF: true });
+  assert.deepEqual(notasPendentes(lista, obrigatoria).map(r => r.id), [1, 4, 6, 5]);
 });
 
 test('agenda do lembrete e textos da nota', () => {

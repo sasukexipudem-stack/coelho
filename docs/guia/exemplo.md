@@ -15,6 +15,7 @@
 - MEI do exemplo: aberto em 02/05/2024 (para a barra aparecer).
 
 ## Decisões e mudanças (mais nova primeiro)
+- D18 (v0.7.0, 20/12/2026): rascunho com etapa "Carlos + ajudante"; m² com dias; cliente Sérgio pede nota; só alguns recebimentos pedem nota.
 - D17 (v0.6.0, 20/12/2026): exemplo de finanças (5 contas fixas, 3 dívidas, 3 meses de lançamentos, salário R$ 3.000); o que se cria com o exemplo ligado sai junto; meta `financas` volta ao tirar.
 - D15 (v0.4.0, 19/12/2026): exemplo também marca as obrigações feitas desde janeiro (deixa o relatório de 2 meses atrás atrasado e o mês atual pendente), põe `meta.obrigacoes.desde` em janeiro (copia e devolve a anterior) e deixa notas antigas como "sem nota (PF)". Tirar apaga as marcas `exemplo: true`.
 - D14 (v0.3.0, 18/12/2026): criado para o usuário ver todas as funções no celular sem digitar.

@@ -140,17 +140,40 @@ export function planoDoMes({ rendaPF = 0, contas = [], dividas = [], diaADia = 0
  * lucro = faturamento − gastos da empresa; isento = faturamento × 32% (serviços);
  * tributável = o que passar do isento. Até `isencaoAnual` de tributável no ano, não paga IR.
  */
-export function estimativaIR({ faturamento = 0, despesas = 0, outrosRendimentos = 0, ir }) {
+export function estimativaIR({ faturamento = 0, despesas = 0, outrosRendimentos = 0, deducoes = {}, ano = 9999, ir }) {
   const lucro = Math.max(0, faturamento - despesas);
   const isento = Math.min(lucro, Math.round(faturamento * ir.presuncaoServicos));
   const tributavelMEI = lucro - isento;
   const tributavel = tributavelMEI + outrosRendimentos;
-  let situacao = 'isento';
-  if (tributavel > ir.reducaoAte) situacao = 'paga';
-  else if (tributavel > ir.isencaoAnual) situacao = 'reducao';
+
+  // modelo simplificado: 20% de desconto (com teto). Completo: dependentes + saúde (sem teto).
+  const descontoSimplificado = Math.min(Math.round(tributavel * 0.2), ir.descontoSimplificadoMax);
+  const deducoesCompleto = (deducoes.dependentes || 0) * ir.deducaoDependente + (deducoes.saude || 0);
+  const red = ir.reducao && ano >= ir.reducao.desde ? reducaoIR(tributavel, ir) : 0;
+  const final = (base) => { const imp = impostoTabela(Math.max(0, base), ir.tabelaAnual); return imp - Math.min(red, imp); };
+  const simplificado = final(tributavel - descontoSimplificado);
+  const completo = final(tributavel - deducoesCompleto);
+  const melhor = completo < simplificado ? 'completo' : 'simplificado';
+  const imposto = Math.min(simplificado, completo);
   return {
     lucro, isento, tributavelMEI, tributavel,
+    descontoSimplificado, deducoesCompleto, reducao: red,
+    simplificado, completo, melhor, imposto,
     obrigaDeclarar: tributavel > ir.limiteDeclaracao,
-    situacao
+    situacao: imposto === 0 ? 'isento' : red > 0 ? 'reducao' : 'paga'
   };
+}
+
+/** Imposto pela tabela progressiva anual ([até, alíquota, parcela a deduzir], centavos). */
+export function impostoTabela(base, tabela) {
+  const faixa = tabela.find(([ate]) => base <= ate) || tabela[tabela.length - 1];
+  return Math.max(0, Math.round(base * faixa[1] - faixa[2]));
+}
+
+/** Redução da Lei 15.270/2025 pelos rendimentos tributáveis do ano. */
+export function reducaoIR(rendimentos, ir) {
+  const r = ir.reducao;
+  if (rendimentos <= ir.isencaoAnual) return r.maxima;
+  if (rendimentos <= ir.reducaoAte) return Math.max(0, Math.round(r.constante - r.fator * rendimentos));
+  return 0;
 }

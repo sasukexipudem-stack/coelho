@@ -95,10 +95,20 @@ export function obrigacoesUrgentes(lista) {
  * A dispensa só vale no ano em que a nota para pessoa física não é obrigatória.
  */
 export function notasPendentes(recebimentos, regrasDe) {
-  return recebimentos.filter(r => r.situacao === 'recebido' && !r.notaEmitida &&
-    !(r.notaDispensada && !regrasDe(Number((r.data || '0000').slice(0, 4))).notaObrigatoriaPF))
+  return recebimentos.filter(r => r.situacao === 'recebido' && precisaNota(r, regrasDe))
     .sort((a, b) => (a.data || '').localeCompare(b.data || ''));
 }
+
+/**
+ * Este dinheiro precisa de nota? Cliente pessoa física: só se ele pediu (`pedeNota`).
+ * Em ano em que a nota para pessoa física é obrigatória (config `notaObrigatoriaPF`), sempre.
+ */
+export function precisaNota(r, regrasDe) {
+  if (r.notaEmitida) return false;
+  if (regrasDe(Number((r.data || hojeAno()).slice(0, 4))).notaObrigatoriaPF) return true;
+  return !!r.pedeNota && !r.notaDispensada;
+}
+const hojeAno = () => String(new Date().getFullYear());
 
 /** Agenda para o lembrete do celular: o que vence nos próximos `dias` (ou já venceu), com o dia de começar a avisar. */
 export function agendaLembretes(lista, hoje, dias = 120) {

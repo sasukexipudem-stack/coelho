@@ -22,10 +22,10 @@ export async function mostrarLista() {
     corpo: [
       h('h2', {}, lista.length ? `${lista.length} ${lista.length === 1 ? 'nota para emitir' : 'notas para emitir'}` : '✔ Nenhuma nota para emitir'),
       h('p', { class: 'instrucao' }, lista.length
-        ? 'Cada dinheiro que você recebeu pede uma nota fiscal. Toque em um para ver o passo a passo.'
-        : 'Todo dinheiro recebido já tem nota. Muito bem!'),
+        ? 'Estes clientes pediram nota fiscal. Toque em um para ver o passo a passo.'
+        : 'Nenhum cliente pediu nota.'),
       !r.notaObrigatoriaPF
-        ? h('div', { class: 'aviso' }, h('p', {}, `Em ${ano}, a nota para pessoa física (cliente com CPF) ainda não é obrigatória. Para empresa (CNPJ) é. A partir de 2027 vai ser obrigatória sempre.`))
+        ? h('div', { class: 'aviso info' }, h('p', {}, 'Cliente pessoa física (CPF) só precisa de nota se pedir. Empresa (CNPJ): sempre. Quando o cliente pedir, abra o recebimento em Recebidos e toque em "Pediu nota".'))
         : null,
       ...lista.map(x => h('div', { class: 'cartao' },
         h('div', { class: 'linha-valor' }, h('span', {}, x.descricao), h('strong', {}, brl(x.valor))),
@@ -119,10 +119,10 @@ export async function mostrar([id]) {
 
       !regrasAno.notaObrigatoriaPF
         ? h('div', { class: 'cartao' },
-          h('p', { class: 'pequeno' }, `Em ${regrasAno.ano}, se o cliente é pessoa física (CPF), a nota ainda não é obrigatória.`),
-          botao('🙅', 'Não vou emitir (cliente pessoa física)', async () => {
-            if (!await confirmar('Marcar que não vai emitir a nota deste dinheiro? Ele sai da lista de notas para emitir e entra no relatório como "sem nota".', { sim: 'Sim, marcar' })) return;
-            r.notaDispensada = true;
+          h('p', { class: 'pequeno' }, 'Cliente pessoa física que desistiu da nota? Pode tirar da lista.'),
+          botao('🙅', 'O cliente não quer mais a nota', async () => {
+            if (!await confirmar('Tirar este dinheiro da lista de notas para emitir? Ele entra no relatório como "sem nota".', { sim: 'Sim, tirar' })) return;
+            r.pedeNota = false;
             await salvarRecebimento(r);
             recado('Marcado: sem nota', 3000);
             ir('notas');

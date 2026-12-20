@@ -3,20 +3,23 @@
 **Abra esta página para:** mudar o assistente "Novo orçamento", as etapas, a calculadora de área, a lista/detalhe de orçamentos ou o PDF do orçamento.
 
 ## Arquivos e funções
-- `js/telas/orcamento.js` (rotas `#/novo-orcamento`, `#/orc/<id>/<passo>`): `ORDEM` (cliente → distancia → deslocamento → etapas → entrada → material → finalizar → resumo), `passosValidos(config)`, `mostrar`, `novo`, `escolherNomeEtapa`. Usadas por outras telas: `carregarOrc(id)`, `atualizarDeslocamentos(orc, config)`, `podeEditar(orc)`, `conferencia(etapa, orc, config, parceiro)`, `enviarPDF(orc, {salvarNoCelular})`.
-- `js/telas/etapa.js` (rota `#/etapa/<orcId>/<etapaId>/<passo>[/<itemId>]`): passos `nome`, `itens`, `item` (m² / diária / preço fechado), `dias`, `parceiro`, `resumo`; `calculadoraArea(item, aoUsar)`.
+- `js/telas/orcamento.js` (rotas `#/novo-orcamento`, `#/orc/<id>/<passo>[/r]`): `ORDEM` (cliente → obra → etapas → resumo), `EXTRAS` (entrada, material, finalizar: abrem pelo resumo e voltam para ele), `ANTIGOS` (distancia/deslocamento → obra), `passosValidos(config)`, `mostrar`, `novo`, `escolherNomeEtapa`. Usadas por outras telas: `carregarOrc(id)`, `atualizarDeslocamentos(orc, config)`, `podeEditar(orc)`, `conferencia(etapa, orc, config, parceiro)` (→ `contaEtapa` + dias da equipe), `textoEquipe`, `enviarPDF(orc, {salvarNoCelular})`.
+- `js/telas/etapa.js` (rota `#/etapa/<orcId>/<etapaId>/editar` ou `/item/<itemId>`): `editar` = tela única (nome, serviços, dias, quem trabalha, quanto cada um recebe, botão "❓ Como é a conta" → `explicarConta`); `item` (m² / diária / preço fechado, com `dias` e "Tirar"); `calculadoraArea(item, aoUsar)`. Passos antigos abrem `editar`.
 - `js/telas/orcamentos.js` (rotas `#/orcs`, `#/orc-ver/<id>`): `mostrarLista`, `mostrarDetalhe`, `perguntarRecebimento(texto)` (forma + data, usada também em recebimentos).
-- `js/documentos.js`: `pdfOrcamento({perfil, cliente, orc})`, `textoItem(item)`, `nomeArquivo(...)`. `js/pdf.js`: gerador de PDF próprio (`DocPDF`). `js/compartilhar.js`: `compartilharArquivo`, `baixarArquivo`, `abrirWhatsApp`, `lerArquivoTexto`.
-- Contas (puras, em `js/calculos.js`): `areaTotal`, `totalItem`, `totalItens`, `valorEtapa`, `totalOrcamento`, `equivalenteDiarias`, `conferirEtapa`, `custoDeslocamento`.
+- `js/documentos.js`: `pdfOrcamento({perfil, cliente, orc, parceiros})`, `textoPagamentoDividido`, `textoItem(item)`, `nomeArquivo(...)`. `js/pdf.js`: gerador de PDF próprio (`DocPDF`). `js/compartilhar.js`: `compartilharArquivo`, `baixarArquivo`, `abrirWhatsApp`, `lerArquivoTexto`.
+- Contas (puras, em `js/calculos.js`): `areaTotal`, `totalItem`, `totalItens`, `valorEtapa`, `totalOrcamento`, `equivalenteDiarias`, `somaDiasServicos`, `diasDaEquipe`, `contaEtapa`, `custoDeslocamento` (`conferirEtapa` ficou só nos testes antigos).
 
 **Depende de:** [dados](dados.md) (modelo do orçamento), [cobranca-parceiro](cobranca-parceiro.md) (o que acontece depois de aprovado), [configuracoes](configuracoes.md) (preços, diária, transporte).
 
 ## Regras em vigor
-- Orçamento = etapas. Cada etapa tem itens (`m2` / `diaria` / `empreitada`), `diasEstimados` e, se houver, `parceiroId` + `diasParceiroEstimados`. Valor da etapa = soma dos itens + `deslocamento` (menos quando `deslocamentoModo = 'nao'`).
+- Orçamento = etapas. Cada etapa tem itens (`m2` / `diaria` / `empreitada`, cada um com `dias`; na diária os dias são a quantidade), `diasEstimados` (soma dos dias dos serviços, a não ser que `diasManual`) e a equipe.
+- Equipe (`etapa.equipe`): `eu` (só o responsável), `juntos` (responsável + parceiro), `parceiro` (parceiro + 1 ajudante, o responsável não fica). Sem `diasAjustados`, cada um trabalha os dias da etapa; com ajuste, `diasEu`, `diasParceiroEstimados`, `diasAjudante`. Ajudante: `diariaAjudante` (padrão `config.diariaAjudante`) e `ajudantePagoPor` (`eu` sai da sua parte; `parceiro` soma na parte dele). Etapa antiga com parceiro e sem `equipe` = `juntos`.
+- `contaEtapa`: parte do parceiro = dias × diária dele (+ ajudante se ele paga), o cliente paga a ele direto; sua parte = valor − parte dele; fica para você = sua parte − ajudante (se seu) − transporte; mínimo = seus dias × (diária + custo do dia) + parceiro + ajudante + transporte.
+- Valor da etapa = soma dos itens + `deslocamento` (menos quando `deslocamentoModo = 'nao'`).
 - Deslocamento: `custoDeslocamento(transporte, orc.km, etapa.diasEstimados)` gravado em cada etapa aberta (`atualizarDeslocamentos`). De ônibus não pergunta a distância; sem transporte (`nenhum`) pula distância e modo.
 - Modos: `embutido` (soma sem mostrar), `linha` (PDF mostra "Deslocamento"), `nao`.
-- PDF mostra só etapas, serviços com quantidade e valor da etapa. **Nunca** mostra parceiro, divisão nem a conta interna.
-- Resumo da etapa ("conta só sua"): `conferirEtapa` → mínimo = dias × (diária + custo do dia) + diárias do parceiro + deslocamento. Abaixo do mínimo = aviso vermelho (não bloqueia).
+- PDF mostra etapas, serviços com quantidade e valor da etapa. Se alguma etapa tem parceiro, mostra o **acordo**: pagamento em Pix separados, uma parte direto para o parceiro (`textoPagamentoDividido`), **sem valores** nem a conta interna.
+- Abaixo do mínimo (ou sobra negativa) = aviso vermelho (não bloqueia). O resumo do orçamento mostra "Quem recebe do cliente (previsto)" quando há parceiro.
 - Rascunho vazio é reaproveitado em "Novo orçamento". Situação vira `enviado` ao compartilhar o PDF.
 - Dá para mudar enquanto nenhuma etapa foi cobrada (`podeEditar`). Voltar e Próximo salvam.
 
@@ -24,5 +27,6 @@
 - Compartilhar o PDF de verdade no WhatsApp só testado no celular (no PC cai para baixar).
 
 ## Decisões e mudanças (mais nova primeiro)
+- D18 (v0.7.0, 20/12/2026): fluxo em 4 passos (cliente → obra → etapas → resumo; entrada/material/validade opcionais pelo resumo). Etapa numa tela só, com dias por serviço e equipe (só eu / eu e parceiro / parceiro + ajudante), conta ao vivo e botão "Como é a conta". PDF avisa que a parte do parceiro é paga direto a ele. Pedido do usuário: o tio recebe direto do cliente.
 - D17 (v0.6.0, 20/12/2026): `trilha` de passos clicável no alto; resumo virou central com "✏️ Mudar" em cada parte (`orc/<id>/<passo>/r` volta ao resumo); etapa aberta do resumo volta ao resumo (`sessionStorage.etapaVolta`). Lista com números e filtro Em aberto/Terminados.
 - D10 (v0.2.0, 18/12/2026): orçamento por etapas (substitui "parte do parceiro" do PROMPT). Pagamento sempre por etapa + entrada opcional. Material vai como lista de compras sem preço.

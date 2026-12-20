@@ -105,6 +105,53 @@ export function conferirEtapa({ valor, dias, diaria, custoDia, diasParceiro = 0,
   return { minimo, sobra, porDia, abaixo: valor < minimo };
 }
 
+// ---------- Equipe da etapa (quem trabalha e quantos dias) ----------
+
+/** Dias da etapa somando os serviços: "por dia" conta a quantidade; m² e preço fechado contam `dias` do serviço. */
+export function somaDiasServicos(itens) {
+  return itens.reduce((s, it) => s + (it.tipo === 'diaria' ? (it.quantidade || 0) : (it.dias || 0)), 0);
+}
+
+/**
+ * Quem trabalha e quantos dias. equipe: 'eu' (só o responsável), 'juntos' (responsável + parceiro),
+ * 'parceiro' (parceiro + 1 ajudante, o responsável não fica). Sem ajuste, cada um trabalha os dias da etapa.
+ * Etapa antiga (sem `equipe`) com parceiro = 'juntos' com os dias que ela já tinha.
+ */
+export function diasDaEquipe(etapa) {
+  const d = etapa.diasEstimados || 0;
+  if (!etapa.equipe) {
+    return etapa.parceiroId
+      ? { equipe: 'juntos', diasEu: d, diasParceiro: etapa.diasParceiroEstimados || d, diasAjudante: 0 }
+      : { equipe: 'eu', diasEu: d, diasParceiro: 0, diasAjudante: 0 };
+  }
+  const eq = etapa.equipe;
+  if (etapa.diasAjustados) {
+    return { equipe: eq, diasEu: etapa.diasEu ?? 0, diasParceiro: eq === 'eu' ? 0 : (etapa.diasParceiroEstimados ?? 0), diasAjudante: eq === 'parceiro' ? (etapa.diasAjudante ?? 0) : 0 };
+  }
+  return { equipe: eq, diasEu: eq === 'parceiro' ? 0 : d, diasParceiro: eq === 'eu' ? 0 : d, diasAjudante: eq === 'parceiro' ? d : 0 };
+}
+
+/**
+ * Conta da etapa antes de fechar o preço.
+ * O cliente paga cada um direto: o parceiro recebe as diárias dele (e as do ajudante, se é ele quem paga o ajudante);
+ * você recebe o resto e dele tira o ajudante (se é você quem paga) e o transporte.
+ * minimo = seus dias × (sua diária + custo do dia) + parceiro + ajudante + transporte.
+ */
+export function contaEtapa({ valor, deslocamento = 0, diasEu = 0, diaria = 0, custoDia = 0, diasParceiro = 0, diariaParceiro = 0, diasAjudante = 0, diariaAjudante = 0, ajudantePagoPor = 'eu' }) {
+  const ajudante = diasAjudante * diariaAjudante;
+  const ajudanteDoParceiro = ajudantePagoPor === 'parceiro' ? ajudante : 0;
+  const ajudanteSeu = ajudante - ajudanteDoParceiro;
+  const parteParceiro = diasParceiro * diariaParceiro + ajudanteDoParceiro;
+  const parteVoce = valor - parteParceiro;
+  const sobra = parteVoce - ajudanteSeu - deslocamento;
+  const minimo = diasEu * (diaria + custoDia) + parteParceiro + ajudanteSeu + deslocamento;
+  return {
+    valor, parteParceiro, parteVoce, ajudante, ajudanteSeu, ajudanteDoParceiro, deslocamento, sobra,
+    porDia: diasEu ? Math.round(sobra / diasEu) : null,
+    minimo, abaixo: valor < minimo || sobra < 0
+  };
+}
+
 // ---------- Entrada e divisão da etapa com o parceiro ----------
 
 /**
@@ -131,14 +178,14 @@ export function ratearEntrada(entrada, valores) {
  * bloqueio: 'prejuizo' se a parte do parceiro ≥ valor da etapa;
  *           'entrada' se a parte do parceiro > valor a cobrar (a entrada já levou parte do valor e o parceiro teria que receber pelo responsável).
  */
-export function dividirEtapa({ valorEtapa, descontoEntrada = 0, dias = 0, diariaParceiro = 0 }) {
+export function dividirEtapa({ valorEtapa, descontoEntrada = 0, dias = 0, diariaParceiro = 0, ajudanteParceiro = 0 }) {
   const aCobrar = valorEtapa - descontoEntrada;
-  const parteParceiro = dias * diariaParceiro;
+  const parteParceiro = dias * diariaParceiro + ajudanteParceiro;
   const parteResponsavel = aCobrar - parteParceiro;
   let bloqueio = null;
   if (parteParceiro > 0 && parteParceiro >= valorEtapa) bloqueio = 'prejuizo';
   else if (parteParceiro > aCobrar) bloqueio = 'entrada';
-  return { valorEtapa, descontoEntrada, aCobrar, dias, diariaParceiro, parteParceiro, parteResponsavel, bloqueio };
+  return { valorEtapa, descontoEntrada, aCobrar, dias, diariaParceiro, ajudanteParceiro, parteParceiro, parteResponsavel, bloqueio };
 }
 
 // ---------- Teto do MEI ----------

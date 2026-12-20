@@ -3,7 +3,8 @@
 // e "Receber recibo do parceiro" (importa o .txt mandado pelo app do responsável pela obra).
 // Só conta no limite do MEI o que está "recebido" (no dia em que recebeu).
 import { h, botao, montarTela, confirmar, recado, ir, selo, campoDinheiro, perguntarOpcoes } from '../ui.js';
-import { listarRecebimentos, salvarRecebimento, apagarRecebimento, novoRecebimento, FORMAS_PAGAMENTO } from '../dados.js';
+import { listarRecebimentos, salvarRecebimento, apagarRecebimento, novoRecebimento, FORMAS_PAGAMENTO, regras } from '../dados.js';
+import { precisaNota } from '../obrigacoes.js';
 import { separarParcela, recebidoPorMes } from '../calculos.js';
 import { brl, dataBR, hojeISO, nomeMes } from '../formato.js';
 import { lerRecibo } from '../documentos.js';
@@ -18,7 +19,7 @@ async function importarRecibo(arquivo) {
   const existentes = await listarRecebimentos();
   if (existentes.some(x => x.reciboId === r.reciboId)) { recado('Esse recibo já foi lançado antes.', 4000); return false; }
   const ok = await confirmar(
-    `Recibo de ${r.responsavel.nome}: etapa "${r.etapa}" da obra de ${r.cliente.nome}. ${r.dias.length} ${r.dias.length === 1 ? 'dia' : 'dias'} × ${brl(r.diaria)} = ${brl(r.valor)}. Lançar em "a receber"?`,
+    `Recibo de ${r.responsavel.nome}: etapa "${r.etapa}" da obra de ${r.cliente.nome}. ${r.dias.length} ${r.dias.length === 1 ? 'dia' : 'dias'} × ${brl(r.diaria)}${r.ajudante ? ` + ajudante ${brl(r.ajudante)}` : ''} = ${brl(r.valor)}. Lançar em "a receber"?`,
     { sim: 'Sim, lançar' });
   if (!ok) return false;
   await salvarRecebimento(novoRecebimento({
@@ -98,7 +99,7 @@ export async function mostrar([anoParam]) {
 
   const seloNota = (r) => r.notaEmitida
     ? selo(`🧾 Nota ${r.numeroNota || 'emitida'}`, 'nota-ok')
-    : r.notaDispensada ? selo('🧾 Sem nota (PF)', '') : selo('🧾 Falta a nota', 'nota-falta');
+    : precisaNota(r, regras) ? selo('🧾 Falta a nota', 'nota-falta') : null;
 
   const cartaoAReceber = (r) => h('div', { class: 'cartao' },
     h('div', { class: 'linha-valor' }, h('span', {}, r.descricao), h('strong', {}, brl(r.valor))),
@@ -117,7 +118,7 @@ export async function mostrar([anoParam]) {
       h('div', { class: 'linha-valor' }, h('span', {}, r.descricao), h('strong', {}, brl(r.valor))),
       h('p', { class: 'pequeno' }, `${dataBR(r.data)} · ${FORMAS_PAGAMENTO[r.forma] || ''} `, seloNota(r), ' ✏️')),
     h('div', { class: 'linha-acoes' },
-      !r.notaEmitida && !r.notaDispensada ? botao('🧾', 'Emitir a nota', () => ir('nota/' + r.id), 'btn-pequeno') : null,
+      precisaNota(r, regras) ? botao('🧾', 'Emitir a nota', () => ir('nota/' + r.id), 'btn-pequeno') : null,
       botao('↩️', 'Desfazer', async () => { if (await desfazer(r, lista)) recarregar(); }, 'btn-pequeno')));
 
   // recebidos agrupados por mês, com o total de cada mês
@@ -158,7 +159,7 @@ export async function mostrar([anoParam]) {
         h('h2', {}, `✅ Recebido em ${ano}`),
         ano < anoAtual ? botao('▶', String(ano + 1), () => ir('recebimentos/' + (ano + 1)), 'btn-pequeno') : h('span')),
       recebidos.length
-        ? h('p', { class: 'pequeno' }, 'Toque num recebimento para ver, mudar ou marcar a nota fiscal.')
+        ? h('p', { class: 'pequeno' }, 'Toque num recebimento para ver, mudar ou marcar que o cliente pediu nota fiscal.')
         : h('p', { class: 'pequeno' }, `Nada recebido em ${ano}.`),
       ...blocosMes
     ],

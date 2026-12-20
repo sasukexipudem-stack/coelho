@@ -1,20 +1,22 @@
-// orcamento.js — assistente "Novo orçamento", uma decisão por tela.
-// Rotas: #/novo-orcamento (cria e redireciona) e #/orc/<id>/<passo>.
-// Passos: cliente → distancia → deslocamento → etapas → entrada → material → finalizar → resumo.
-// As etapas (itens, dias, parceiro) ficam em etapa.js (#/etapa/...).
-import { h, botao, montarTela, campoTexto, campoDinheiro, campoContador, confirmar, recado, ir, perguntarOpcoes, trilha, itemLista, lista as listaUI } from '../ui.js';
+// orcamento.js — "Novo orçamento" em 4 passos: cliente → obra (distância e transporte) → etapas → resumo.
+// Entrada, material e validade são opcionais: abrem pelo resumo ("Mudar") e voltam para ele.
+// Rotas: #/novo-orcamento (cria e redireciona) e #/orc/<id>/<passo>[/r].
+// Cada etapa (serviços, dias, quem trabalha) fica em etapa.js (#/etapa/.../editar).
+import { h, botao, montarTela, campoTexto, campoDinheiro, campoContador, confirmar, recado, ir, perguntarOpcoes, trilha, itemLista, lista as listaUI, escolha, segmento, secao } from '../ui.js';
 import {
   lerPerfil, lerConfig, salvarConfig, lerOrcamento, salvarOrcamento, novoOrcamento, listarOrcamentos,
   listarClientes, lerCliente, salvarCliente, novoCliente, novaEtapa, listarParceiros, ETAPAS_SUGERIDAS, regras
 } from '../dados.js';
-import { custoDeslocamento, valorEtapa, totalOrcamento, custoPorDia, conferirEtapa } from '../calculos.js';
+import { custoDeslocamento, valorEtapa, totalOrcamento, custoPorDia, contaEtapa, diasDaEquipe } from '../calculos.js';
 import { brl, mascaraTelefone, mascaraCPF } from '../formato.js';
 import { botoesTransporte, camposTransporte } from './precos.js';
 import { pdfOrcamento } from '../documentos.js';
 import { compartilharArquivo, baixarArquivo } from '../compartilhar.js';
 
-const ORDEM = ['cliente', 'distancia', 'deslocamento', 'etapas', 'entrada', 'material', 'finalizar', 'resumo'];
-const NOME_PASSO = { cliente: 'Cliente', distancia: 'Distância', deslocamento: 'Ida e volta', etapas: 'Etapas', entrada: 'Entrada', material: 'Material', finalizar: 'Validade', resumo: 'Resumo' };
+const ORDEM = ['cliente', 'obra', 'etapas', 'resumo'];
+const EXTRAS = ['entrada', 'material', 'finalizar'];          // opcionais, pelo resumo
+const ANTIGOS = { distancia: 'obra', deslocamento: 'obra' };  // links velhos
+const NOME_PASSO = { cliente: 'Cliente', obra: 'Obra e transporte', etapas: 'Etapas', resumo: 'Resumo' };
 
 // ---------- comum (usado também por etapa.js) ----------
 
@@ -37,26 +39,37 @@ export function podeEditar(orc) {
   return ['rascunho', 'enviado', 'aprovado', 'recusado'].includes(orc.situacao) && orc.etapas.every(e => e.situacao === 'aberta');
 }
 
-/** Confere a etapa contra a diária, o custo do dia e o parceiro. */
+/** Conta da etapa: quem trabalha, quanto o cliente paga a cada um, o que fica para você e o mínimo. */
 export function conferencia(etapa, orc, config, parceiro) {
   const custoDia = custoPorDia(config.custos, regras(), config.diasPorMes);
-  const r = conferirEtapa({
+  const d = diasDaEquipe(etapa);
+  const comParceiro = !!parceiro && d.equipe !== 'eu';
+  const r = contaEtapa({
     valor: valorEtapa(etapa, orc.deslocamentoModo),
-    dias: etapa.diasEstimados,
-    diaria: config.diaria,
-    custoDia,
-    diasParceiro: parceiro ? etapa.diasParceiroEstimados : 0,
-    diariaParceiro: parceiro ? parceiro.diaria : 0,
-    deslocamento: orc.deslocamentoModo === 'nao' ? 0 : etapa.deslocamento
+    deslocamento: orc.deslocamentoModo === 'nao' ? 0 : etapa.deslocamento,
+    diasEu: d.diasEu, diaria: config.diaria || 0, custoDia,
+    diasParceiro: comParceiro ? d.diasParceiro : 0,
+    diariaParceiro: comParceiro ? parceiro.diaria : 0,
+    diasAjudante: d.diasAjudante,
+    diariaAjudante: etapa.diariaAjudante ?? config.diariaAjudante ?? 0,
+    ajudantePagoPor: etapa.ajudantePagoPor || 'eu'
   });
-  return { ...r, diaMinimo: (config.diaria || 0) + custoDia };
+  return { ...r, ...d, diasParceiro: comParceiro ? d.diasParceiro : 0, diaMinimo: (config.diaria || 0) + custoDia };
+}
+
+/** Texto curto de quem trabalha na etapa. */
+export function textoEquipe(etapa, parceiros) {
+  const p = parceiros.find(x => x.id === etapa.parceiroId);
+  const eq = diasDaEquipe(etapa).equipe;
+  if (!p || eq === 'eu') return '🙋 só você';
+  return eq === 'juntos' ? `👥 você e ${p.nome}` : `🤝 ${p.nome} + ajudante`;
 }
 
 /** Gera o PDF do orçamento e abre o "Compartilhar" (WhatsApp). Marca como enviado. */
 export async function enviarPDF(orc, { salvarNoCelular = false } = {}) {
-  const [perfil, cliente] = await Promise.all([lerPerfil(), lerCliente(orc.clienteId)]);
+  const [perfil, cliente, parceiros] = await Promise.all([lerPerfil(), lerCliente(orc.clienteId), listarParceiros()]);
   if (!orc.enviadoEm) orc.enviadoEm = new Date().toISOString();
-  const { blob, nome } = pdfOrcamento({ perfil, cliente, orc });
+  const { blob, nome } = pdfOrcamento({ perfil, cliente, orc, parceiros });
   if (salvarNoCelular) { baixarArquivo(blob, nome); recado('📄 PDF salvo na pasta Downloads', 3000); }
   else {
     const r = await compartilharArquivo(blob, nome);
@@ -80,7 +93,7 @@ export async function novo() {
 function passosValidos(config) {
   const modo = config.transporte.modo;
   // de ônibus o gasto é a passagem do dia: não precisa da distância
-  return ORDEM.filter(p => !(modo === 'nenhum' && (p === 'distancia' || p === 'deslocamento')) && !(modo === 'onibus' && p === 'distancia'));
+  return ORDEM.filter(p => !(modo === 'nenhum' && p === 'obra'));
 }
 
 export async function mostrar([id, passo = 'cliente', volta]) {
@@ -88,10 +101,12 @@ export async function mostrar([id, passo = 'cliente', volta]) {
   if (!orc) return;
   if (!podeEditar(orc)) { recado('Esse orçamento já tem etapa cobrada e não pode mais ser mudado.', 3500); ir('orc-ver/' + orc.id); return; }
   const config = await lerConfig();
-  if (!ORDEM.includes(passo)) passo = 'cliente';
+  passo = ANTIGOS[passo] || passo;
+  if (EXTRAS.includes(passo)) volta = 'r';
+  else if (!ORDEM.includes(passo)) passo = 'cliente';
   if (passo === 'etapas') sessionStorage.removeItem('etapaVolta');
   const lista = passosValidos(config);
-  if (!lista.includes(passo)) passo = lista[lista.indexOf('etapas')];
+  if (!lista.includes(passo) && !EXTRAS.includes(passo)) passo = 'etapas';
   const i = lista.indexOf(passo);
   const anterior = lista[i - 1];
   const proximoPasso = lista[i + 1];
@@ -158,10 +173,13 @@ export async function mostrar([id, passo = 'cliente', volta]) {
               aoMudar: (v, input) => { input.value = mascaraTelefone(v); atual.telefone = input.value; salvarC(); }
             }),
             campoTexto({ rotulo: 'Endereço da obra', valor: atual.endereco, aoMudar: (v) => { atual.endereco = v; salvarC(); } }),
-            campoTexto({
-              rotulo: 'CPF', dica: 'Opcional. Só precisa para a nota fiscal.', teclado: 'numeric', valor: mascaraCPF(atual.cpf),
+            h('label', { class: 'campo-check' },
+              h('input', { type: 'checkbox', checked: !!atual.pedeNota, onChange: (ev) => { atual.pedeNota = ev.target.checked; salvarC(); desenhar(); } }),
+              h('span', {}, '🧾 Este cliente quer nota fiscal', h('small', {}, 'Pessoa física só precisa se pedir. Os recebimentos dele já entram na lista de notas.'))),
+            atual.pedeNota ? campoTexto({
+              rotulo: 'CPF (para a nota)', teclado: 'numeric', valor: mascaraCPF(atual.cpf),
               aoMudar: (v, input) => { input.value = mascaraCPF(v); atual.cpf = input.value; salvarC(); }
-            })));
+            }) : null));
         }
         area.replaceChildren(...[...filhos].filter(Boolean));
       };
@@ -173,34 +191,53 @@ export async function mostrar([id, passo = 'cliente', volta]) {
       };
     },
 
-    async distancia() {
+    async obra() {
       const area = h('div');
+      const modoTransp = () => config.transporte.modo;
       const desenhar = () => {
-        if (!config.transporte.modo) {
+        if (!modoTransp()) {
           area.replaceChildren(...[
             h('div', { class: 'aviso' }, h('p', {}, 'Antes: como você vai para as obras?')),
             botoesTransporte(config, async () => { await salvarConfig(config); desenhar(); })].filter(Boolean));
           return;
         }
-        if (config.transporte.modo === 'nenhum' || config.transporte.modo === 'onibus') { orc.km = orc.km ?? 0; seguir(); return; }
+        if (modoTransp() === 'nenhum') { orc.km = orc.km ?? 0; orc.deslocamentoModo = 'nao'; seguir(); return; }
+        const precisaKm = modoTransp() !== 'onibus';
+        if (!precisaKm) orc.km = orc.km ?? 0;
         const opcoes = [['🏠', 'Perto', 10], ['🚗', 'Médio', 30], ['🛣️', 'Longe', 60]];
-        const marcado = (km) => orc.km === km;
+        const exemplo = h('p', { class: 'pequeno' });
+        const atualizarExemplo = () => {
+          const v = custoDeslocamento(config.transporte, orc.km || 0, 5);
+          exemplo.textContent = precisaKm && !orc.km ? '' : v ? `Cada 5 dias de serviço dão uns ${brl(v)} de ida e volta.`
+            : modoTransp() === 'onibus' ? 'Falta o preço da passagem em ⚙ → Transporte.' : 'Falta o preço da gasolina ou os km por litro em ⚙ → Transporte.';
+        };
+        const km = precisaKm ? campoContador({
+          rotulo: 'Ou os km certinho (só a ida)', valor: orc.km || 0, min: 0, max: 400,
+          aoMudar: (v) => { orc.km = v; atualizarExemplo(); }
+        }) : null;
         area.replaceChildren(...[
-          h('div', { class: 'escolhas' },
-            ...opcoes.map(([ico, nome, km]) => botao(marcado(km) ? '✅' : ico, `${nome} (uns ${km} km)`, () => { orc.km = km; desenhar(); }, marcado(km) ? 'btn-principal' : ''))),
-          campoContador({
-            rotulo: 'Ou coloque os km certinho', dica: 'Só a ida, da sua casa até a obra.',
-            valor: orc.km || 0, min: 0, max: 400, aoMudar: (v) => { orc.km = v; }
-          }),
-          h('p', { class: 'pequeno' }, 'Dica: no Google Maps, veja a distância da sua casa até o endereço da obra.')].filter(Boolean));
+          precisaKm ? h('h3', {}, '📍 A obra fica a quantos km da sua casa?') : null,
+          precisaKm ? escolha(opcoes.map(([ico, nome, n]) => ({ valor: n, texto: `${ico} ${nome} (${n} km)` })), orc.km, (v) => {
+            orc.km = v; const inp = km.querySelector('input'); inp.value = String(v); atualizarExemplo();
+          }) : null,
+          km,
+          exemplo,
+          h('h3', {}, '🚗 O transporte no preço'),
+          segmento([
+            { valor: 'embutido', texto: '➕ Somar sem mostrar' },
+            { valor: 'linha', texto: '📄 Mostrar à parte' },
+            { valor: 'nao', texto: '🚫 Não cobrar' }
+          ], orc.deslocamentoModo, (v) => { orc.deslocamentoModo = v; }),
+          h('p', { class: 'pequeno' }, '"Somar sem mostrar" põe o gasto dentro do preço de cada etapa. "Mostrar à parte" aparece como "Deslocamento" no PDF.')].filter(Boolean));
+        atualizarExemplo();
       };
       desenhar();
       return {
-        titulo: 'Distância da obra',
-        corpo: [h('h2', {}, 'A obra fica a quantos km da sua casa?'), h('p', { class: 'instrucao' }, 'O app usa isso para calcular o gasto de ida e volta.'), area, erroEl],
+        titulo: 'Obra e transporte',
+        corpo: [h('p', { class: 'instrucao' }, 'O app usa isso para calcular o gasto de ida e volta de cada etapa.'), area, erroEl],
         proximo: {
           acao: () => seguir(() => {
-            if (!config.transporte.modo) return 'Escolha como você vai para a obra.';
+            if (!modoTransp()) return 'Escolha como você vai para a obra.';
             if (orc.km === null || orc.km === undefined) return 'Escolha Perto, Médio ou Longe, ou coloque os km.';
             atualizarDeslocamentos(orc, config);
             return null;
@@ -209,53 +246,25 @@ export async function mostrar([id, passo = 'cliente', volta]) {
       };
     },
 
-    async deslocamento() {
-      const opcoes = [
-        ['embutido', '➕', 'Somar no preço, sem mostrar'],
-        ['linha', '📄', 'Mostrar separado ("Deslocamento")'],
-        ['nao', '🚫', 'Não cobrar deslocamento']
-      ];
-      const exemplo = custoDeslocamento(config.transporte, orc.km || 0, 5);
-      return {
-        titulo: 'Gasto de transporte',
-        corpo: [
-          h('h2', {}, 'Como cobrar o transporte?'),
-          exemplo
-            ? h('p', { class: 'instrucao' }, `Para essa obra, cada 5 dias de serviço dão uns ${brl(exemplo)} de ida e volta.`)
-            : h('div', { class: 'aviso' }, h('p', {}, config.transporte.modo === 'onibus'
-              ? 'Falta o preço da passagem (ida e volta) em Meus dados e preços → Transporte.'
-              : 'Falta o preço da gasolina ou os km por litro em Meus dados e preços → Transporte.')),
-          h('div', { class: 'escolhas' }, ...opcoes.map(([v, ico, txt]) => botao(orc.deslocamentoModo === v ? '✅' : ico, txt, async () => {
-            orc.deslocamentoModo = v;
-            atualizarDeslocamentos(orc, config);
-            await salvarOrcamento(orc);
-            ir(`orc/${orc.id}/${volta === 'r' ? 'resumo' : proximoPasso}`);
-          }, orc.deslocamentoModo === v ? 'btn-principal' : '')))
-        ],
-        proximo: { acao: () => seguir() }
-      };
-    },
-
     async etapas() {
       const parceiros = await listarParceiros();
-      const nomeParceiro = (id) => parceiros.find(p => p.id === id)?.nome || 'parceiro';
       const cards = orc.etapas.map((e, n) => h('div', { class: 'cartao' },
         h('div', { class: 'linha-valor' }, h('strong', {}, `${n + 1}. ${e.nome}`), h('strong', {}, brl(valorEtapa(e, orc.deslocamentoModo)))),
-        h('p', { class: 'pequeno' }, `${e.itens.length} ${e.itens.length === 1 ? 'serviço' : 'serviços'} · ${e.diasEstimados || '?'} dias`,
-          e.parceiroId ? ` · 🤝 com ${nomeParceiro(e.parceiroId)}` : ''),
-        botao('✏️', 'Mudar esta etapa', () => ir(`etapa/${orc.id}/${e.id}/itens`)),
-        botao('🗑️', 'Tirar esta etapa', async () => {
+        h('p', { class: 'pequeno' }, `${e.itens.length} ${e.itens.length === 1 ? 'serviço' : 'serviços'} · ${e.diasEstimados || '?'} dias · ${textoEquipe(e, parceiros)}`),
+        h('div', { class: 'linha-acoes' },
+        botao('✏️', 'Mudar', () => ir(`etapa/${orc.id}/${e.id}/editar`), 'btn-pequeno'),
+        botao('🗑️', 'Tirar', async () => {
           if (await confirmar(`Tirar a etapa "${e.nome}" do orçamento?`, { sim: 'Sim, tirar', icoSim: '🗑️', perigo: true })) {
             orc.etapas = orc.etapas.filter(x => x !== e);
             await salvarOrcamento(orc);
             mostrar([orc.id, 'etapas']);
           }
-        }, 'btn-perigo')));
+        }, 'btn-perigo btn-pequeno'))));
       return {
         titulo: 'Etapas da obra',
         corpo: [
           h('h2', {}, 'Quais são as etapas da obra?'),
-          h('p', { class: 'instrucao' }, 'O cliente paga ao fim de cada etapa. Uma obra pequena pode ter uma etapa só.'),
+          h('p', { class: 'instrucao' }, 'O cliente paga ao fim de cada etapa. Uma obra pequena pode ter uma etapa só. Em cada etapa você diz os serviços, os dias e quem trabalha.'),
           ...cards,
           orc.etapas.length ? h('div', { class: 'aviso bom' }, h('div', { class: 'linha-valor' }, h('span', {}, 'Total da mão de obra'), h('strong', { class: 'destaque' }, brl(totalOrcamento(orc))))) : null,
           botao('➕', orc.etapas.length ? 'Adicionar outra etapa' : 'Adicionar etapa', () => escolherNomeEtapa(orc), 'btn-principal'),
@@ -263,7 +272,7 @@ export async function mostrar([id, passo = 'cliente', volta]) {
         ],
         proximo: {
           acao: () => seguir(() => !orc.etapas.length ? 'Adicione pelo menos uma etapa.'
-            : orc.etapas.some(e => !valorEtapa(e, orc.deslocamentoModo)) ? 'Tem etapa sem valor. Toque em "Mudar esta etapa" e coloque os serviços.' : null)
+            : orc.etapas.some(e => !valorEtapa(e, orc.deslocamentoModo)) ? 'Tem etapa sem valor. Toque em "Mudar" e coloque os serviços.' : null)
         }
       };
     },
@@ -346,13 +355,15 @@ export async function mostrar([id, passo = 'cliente', volta]) {
       const bloco = (titulo, p, ...filhos) => h('div', { class: 'cartao' },
         h('div', { class: 'secao', style: 'margin:0 0 4px' }, h('h3', { style: 'margin:0' }, titulo), h('button', { type: 'button', onClick: mudar(p) }, '✏️ Mudar')),
         ...filhos);
+      const divisao = [];
       const etapas = orc.etapas.map((e, n) => {
         const parc = parceiros.find(x => x.id === e.parceiroId);
         const c = conferencia(e, orc, config, parc);
         if (c.abaixo) avisos.push(`Etapa "${e.nome}": o valor está abaixo do mínimo (${brl(c.minimo)}).`);
+        divisao.push({ nome: `${n + 1}. ${e.nome}`, voce: c.parteVoce, parc: c.parteParceiro ? parc : null, parte: c.parteParceiro, sobra: c.sobra });
         return itemLista({
           ico: c.abaixo ? '⚠️' : '🧱', titulo: `${n + 1}. ${e.nome}`,
-          sub: `${e.itens.length} ${e.itens.length === 1 ? 'serviço' : 'serviços'}${e.diasEstimados ? ` · ${e.diasEstimados} dias` : ''}${parc ? ` · 🤝 ${parc.nome}` : ''}`,
+          sub: `${e.itens.length} ${e.itens.length === 1 ? 'serviço' : 'serviços'}${e.diasEstimados ? ` · ${e.diasEstimados} dias` : ''} · ${textoEquipe(e, parceiros)}`,
           valor: brl(valorEtapa(e, orc.deslocamentoModo)),
           acao: async () => { await salvarOrcamento(orc); sessionStorage.setItem('etapaVolta', orc.id); ir(`etapa/${orc.id}/${e.id}/resumo`); }
         });
@@ -372,12 +383,19 @@ export async function mostrar([id, passo = 'cliente', volta]) {
             h('p', { class: 'pequeno' }, `${orc.km ? `${String(orc.km).replace('.', ',')} km até a obra · ` : ''}${orc.deslocamentoModo === 'embutido' ? 'custo embutido nas etapas' : orc.deslocamentoModo === 'linha' ? 'mostrado à parte no PDF' : 'não cobrado'}`)) : null,
           h('div', { class: 'secao' }, h('h2', {}, `🧱 Etapas (${orc.etapas.length})`), h('button', { type: 'button', onClick: mudar('etapas') }, '➕ Etapa / ordem')),
           listaUI(etapas, 'Nenhuma etapa. Toque em "Etapa / ordem".'),
+          divisao.some(d => d.parc) ? h('div', { class: 'cartao' },
+            h('h3', { style: 'margin:0 0 6px' }, '💸 Quem recebe do cliente (previsto)'),
+            ...divisao.map(d => h('div', { class: 'linha-valor' }, h('span', {}, d.nome),
+              h('strong', {}, `você ${brl(d.voce)}${d.parc ? ` · ${d.parc.nome} ${brl(d.parte)}` : ''}`))),
+            h('div', { class: 'linha-valor' }, h('strong', {}, 'Fica para você no fim'), h('strong', { class: 'valor-pos' }, brl(divisao.reduce((t, d) => t + d.sobra, 0)))),
+            h('p', { class: 'pequeno' }, 'A parte do parceiro o cliente paga direto a ele (o PDF já avisa o cliente). Os valores certos saem na cobrança de cada etapa, pelos dias marcados.')) : null,
+          h('h2', { style: 'margin:14px 0 6px' }, '➕ Opcional'),
           bloco('💵 Entrada', 'entrada', h('p', {}, orc.entrada.valor ? brl(orc.entrada.valor) : 'Sem entrada')),
           bloco('🧺 Material (o cliente compra)', 'material',
             orc.materiais.length ? h('p', { class: 'pequeno' }, orc.materiais.map(m => m.nome).join(', ')) : h('p', { class: 'pequeno' }, 'Sem lista de material')),
           bloco('📅 Validade e observações', 'finalizar',
             h('p', { class: 'pequeno' }, `Vale ${orc.validadeDias} dias${orc.observacoes ? ' · ' + orc.observacoes : ''}`)),
-          h('p', { class: 'pequeno' }, 'O PDF mostra só as etapas e os valores. A divisão com o parceiro não aparece.'),
+          h('p', { class: 'pequeno' }, 'O PDF mostra as etapas e os valores. Se o parceiro trabalha junto, avisa que o pagamento é em Pix separados, sem mostrar quanto é de cada um.'),
           h('div', { class: 'atalhos' },
             botao('📤', 'Enviar PDF', async () => { await enviarPDF(orc); }, 'btn-principal'),
             botao('💾', 'Salvar PDF', async () => { await enviarPDF(orc, { salvarNoCelular: true }); }))
@@ -403,6 +421,6 @@ async function escolherNomeEtapa(orc) {
   const e = novaEtapa(nome === '__outro' ? '' : nome);
   orc.etapas.push(e);
   await salvarOrcamento(orc);
-  ir(`etapa/${orc.id}/${e.id}/${nome === '__outro' ? 'nome' : 'itens'}`);
+  ir(`etapa/${orc.id}/${e.id}/editar`);
 }
 

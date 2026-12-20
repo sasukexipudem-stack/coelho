@@ -1,6 +1,6 @@
 # Guia do projeto Coelho — ÍNDICE (para novas sessões)
 
-Estado em 20/12/2026: **v0.6.0 — Fase 6 de 6** publicada no GitHub Pages. Tem: PWA offline com menu de baixo e telas em painel, orçamento por etapas (com resumo central e passos clicáveis), parceiro, recebimentos, relatório, obrigações, nota fiscal, backup, **finanças** (conta PJ e PF, contas fixas, dívidas com simulador, salário) e **impostos** (estimativa do imposto de renda e guias explicativos). Sem voz (tirada na fase 6).
+Estado em 20/12/2026: **v0.7.0** publicada no GitHub Pages (6 fases feitas + ajustes). Tem: PWA offline com menu de baixo e telas em painel, orçamento em 4 passos com etapa numa tela só (dias por serviço, quem trabalha: só eu / eu e o parceiro / parceiro + ajudante; o parceiro recebe direto do cliente), parceiro, recebimentos, relatório, obrigações, nota fiscal **só quando o cliente pede**, backup, finanças (PJ e PF, contas fixas, dívidas, salário) e impostos (IR com convênio da esposa e dependentes, guias). Sem voz.
 
 App de orçamentos, controle do MEI e finanças pessoais para um pedreiro autônomo **leigo em finanças e com dívidas** (Android, Chrome). Sem backend: tudo fica no IndexedDB do celular. Pedido original completo: [PROMPT.md](PROMPT.md) (leia só a seção da fase que vai fazer).
 

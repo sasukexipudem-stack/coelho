@@ -64,16 +64,16 @@ export async function carregarExemplo() {
     ['maria', 'Maria Souza', '(19) 99555-6677', 'Rua das Flores, 10', '987.654.321-00'],
     ['sergio', 'Sérgio Alves', '(19) 99666-7788', 'Rua Nova, 88', '111.444.777-35']
   ]) {
-    clientes[chave] = { id: novoId(), nome, telefone: tel, endereco: end, cpf, ...ex };
+    clientes[chave] = { id: novoId(), nome, telefone: tel, endereco: end, cpf, pedeNota: chave === 'sergio', ...ex };
     await gravar('clientes', clientes[chave]);
   }
 
   const servico = (nome) => config.servicos.find(s => s.nome === nome) || { nome, unidade: 'm²', preco: PRECOS[nome] || 40_00 };
-  const m2 = (nome, q) => { const s = servico(nome); return { id: novoId(), tipo: 'm2', descricao: s.nome, quantidade: q, unidade: s.unidade, precoUnit: s.preco, servicoId: s.id || null }; };
+  const m2 = (nome, q, dias = 0) => { const s = servico(nome); return { id: novoId(), tipo: 'm2', descricao: s.nome, quantidade: q, unidade: s.unidade, precoUnit: s.preco, servicoId: s.id || null, dias }; };
   const diarias = (q, desc = 'Diárias') => ({ id: novoId(), tipo: 'diaria', descricao: desc, quantidade: q, unidade: '', precoUnit: config.diaria });
   const fechado = (desc, v) => ({ id: novoId(), tipo: 'empreitada', descricao: desc, quantidade: 1, unidade: '', precoUnit: v });
   const etapa = (nome, itens, dias, extra = {}) => ({
-    id: novoId(), nome, itens, diasEstimados: dias, deslocamento: dias * 37_80, parceiroId: null, diasParceiroEstimados: 0,
+    id: novoId(), nome, itens, diasEstimados: dias, deslocamento: dias * 37_80, equipe: 'eu', parceiroId: null, diasParceiroEstimados: 0,
     diasParceiro: [], situacao: 'aberta', divisao: null, cobradaEm: null, reciboEnviado: false, ...extra
   });
   let numero = 900;
@@ -88,7 +88,7 @@ export async function carregarExemplo() {
     origem: 'proprio', reciboId: null, ...ex, ...campos
   });
   const recebs = [];
-  const comParceiro = (e, dias) => Object.assign(e, { parceiroId: parceiro.id, diasParceiroEstimados: dias });
+  const comParceiro = (e, dias) => Object.assign(e, { equipe: 'juntos', parceiroId: parceiro.id, diasParceiroEstimados: dias, diasEu: e.diasEstimados, diasAjustados: dias !== e.diasEstimados });
   /** Cobra a etapa como a tela "Cobrar" faz e devolve o recebimento a receber. */
   const cobrar = (orc, e, quando, cliente) => {
     const valores = orc.etapas.map(x => valorEtapa(x, orc.deslocamentoModo));
@@ -106,7 +106,11 @@ export async function carregarExemplo() {
 
   const orcs = [];
   // 1. rascunho
-  orcs.push(orcamento(clientes.ana, 'rascunho', [etapa('Piso', [m2('Assentamento de piso', 32)], 4)], { criadoEm: instante(dia(-1)) }));
+  orcs.push(orcamento(clientes.ana, 'rascunho', [
+    etapa('Piso', [m2('Assentamento de piso', 32, 4)], 4),
+    etapa('Reboco da sala', [m2('Chapisco', 60, 1), m2('Reboco', 60, 4)], 5,
+      { equipe: 'parceiro', parceiroId: parceiro.id, diasParceiroEstimados: 5, diasAjudante: 5, diasEu: 0, diariaAjudante: 120_00, ajudantePagoPor: 'eu' })
+  ], { criadoEm: instante(dia(-1)) }));
   // 2. enviado, esperando resposta
   orcs.push(orcamento(clientes.roberto, 'enviado', [
     etapa('Alvenaria', [m2('Alvenaria de bloco', 60)], 10),
@@ -164,15 +168,15 @@ export async function carregarExemplo() {
     if (falta <= 0) return;
     const valor = i === datas.length - 1 ? falta : Math.min(falta, Math.round(falta / (datas.length - i) / 10_00) * 10_00);
     falta -= valor;
-    const comNota = i % 3 === 0;
-    recebs.push(recebimento({ descricao: servicos[i % servicos.length], valor, situacao: 'recebido', data,
+    const comNota = tomadores[i % tomadores.length] === 'Condomínio Primavera' || i % 7 === 0;
+    recebs.push(recebimento({ pedeNota: comNota, descricao: servicos[i % servicos.length], valor, situacao: 'recebido', data,
       forma: ['pix', 'dinheiro', 'pix', 'transferencia'][i % 4], notaEmitida: comNota, numeroNota: comNota ? String(i + 1) : '',
       tomador: { nome: tomadores[i % tomadores.length], cpf: '' } }));
   });
-  // notas: as mais antigas ficam "sem nota (pessoa física)"; as dos últimos 2 meses ficam para emitir
-  for (const r of recebs) {
-    if (r.situacao === 'recebido' && !r.notaEmitida && r.data < dia(-60) && !regras(Number(r.data.slice(0, 4))).notaObrigatoriaPF) r.notaDispensada = true;
-  }
+  // notas: só quem pediu. O cliente da obra 6 pediu (notas emitidas); a última obra recebida deste mês ficou para emitir
+  const ultimoRecebido = recebs.filter(r => r.situacao === 'recebido' && !r.notaEmitida).sort((a, b) => b.data.localeCompare(a.data))[0];
+  if (ultimoRecebido) ultimoRecebido.pedeNota = true;
+  for (const r of recebs) if (r.notaEmitida) r.pedeNota = true;
   for (const r of recebs) await gravar('recebimentos', r);
 
   // obrigações: desde janeiro, quase tudo feito; o relatório de 2 meses atrás ficou atrasado; o atual fica para fazer

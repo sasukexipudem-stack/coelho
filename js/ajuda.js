@@ -131,18 +131,14 @@ const AJUDA = {
   'orc-cliente': {
     titulo: 'Cliente',
     texto: 'Escolha para quem é o orçamento, ou toque em Cliente novo.\n' +
-      'O telefone serve para mandar o orçamento e a cobrança pelo WhatsApp. O CPF só é preciso para a nota fiscal.'
+      'O telefone serve para mandar o orçamento e a cobrança pelo WhatsApp.\n' +
+      'Nota fiscal: cliente pessoa física só precisa se pedir. Se ele pediu, marque "Este cliente quer nota fiscal" e coloque o CPF.'
   },
-  'orc-distancia': {
-    titulo: 'Distância da obra',
-    texto: 'Diga mais ou menos quantos quilômetros a obra fica da sua casa, só a ida.\n' +
-      'O app calcula o gasto de ida e volta em todos os dias de serviço. Se não souber, escolha Perto, Médio ou Longe.'
-  },
-  'orc-deslocamento': {
-    titulo: 'Gasto de transporte',
-    texto: 'Somar no preço: o gasto de ida e volta entra no valor de cada etapa e o cliente não vê separado.\n' +
-      'Mostrar separado: aparece uma linha "Deslocamento" no orçamento.\n' +
-      'Não cobrar: o gasto sai do seu bolso.'
+  'orc-obra': {
+    titulo: 'Obra e transporte',
+    texto: 'Diga mais ou menos quantos quilômetros a obra fica da sua casa (só a ida). Se não souber, escolha Perto, Médio ou Longe.\n' +
+      'O app calcula o gasto de ida e volta em todos os dias de serviço.\n' +
+      'Somar sem mostrar: o gasto entra no preço de cada etapa. Mostrar à parte: aparece "Deslocamento" no PDF. Não cobrar: sai do seu bolso.'
   },
   'orc-etapas': {
     titulo: 'Etapas da obra',
@@ -168,39 +164,22 @@ const AJUDA = {
   'orc-resumo': {
     titulo: 'Resumo do orçamento',
     texto: 'Confira os valores e toque em Enviar PDF pelo WhatsApp. Escolha o WhatsApp e o contato do cliente.\n' +
-      'O PDF mostra só as etapas e o valor de cada uma. A parte do parceiro não aparece.'
+      'O PDF mostra as etapas e o valor de cada uma. Se o parceiro trabalha junto, o PDF avisa que o pagamento é em Pix separados (um para você, outro direto para ele), sem mostrar quanto é de cada um.\n' +
+      'Entrada, material e validade são opcionais: toque em "Mudar" se precisar.'
   },
-  'etapa-nome': {
-    titulo: 'Nome da etapa',
-    texto: 'Escreva um nome curto que o cliente entenda, por exemplo "Reboco da garagem".'
-  },
-  'etapa-itens': {
-    titulo: 'Serviços da etapa',
-    texto: 'Por metro quadrado: para piso, reboco, contrapiso. O app ajuda a medir.\n' +
-      'Por dia: quando cobra pelas diárias.\n' +
-      'Preço fechado: um valor só para o serviço todo (empreitada).\n' +
-      'Pode misturar os três na mesma etapa.'
+  'etapa-editar': {
+    titulo: 'Etapa',
+    texto: 'Tudo da etapa numa tela só: o nome, os serviços, quem trabalha e quanto cada um recebe.\n' +
+      'Serviços: por m² (piso, reboco), por dia ou preço fechado. Em cada um, diga mais ou menos quantos dias leva. A etapa soma os dias.\n' +
+      'Quem trabalha: só você; você e o parceiro juntos; ou o parceiro com um ajudante, enquanto você vai para outra obra.\n' +
+      'O cliente paga a parte do parceiro direto para ele (dias × diária dele). O resto é seu. Toque em "❓ Como é a conta" para ver o passo a passo.'
   },
   'etapa-item': {
     titulo: 'Serviço',
     texto: 'Para medir a área, toque em Calcular a área. No piso, meça a largura e o comprimento de cada cômodo. Na parede, o comprimento e a altura.\n' +
       'Portas e janelas podem ser descontadas.\n' +
-      'No preço fechado, o app mostra quantas diárias suas aquele valor paga.'
-  },
-  'etapa-dias': {
-    titulo: 'Dias da etapa',
-    texto: 'Quantos dias você acha que vai levar. Não precisa ser exato.\n' +
-      'O app usa isso para calcular o transporte e para ver se o preço paga a sua diária.'
-  },
-  'etapa-parceiro': {
-    titulo: 'Parceiro na etapa',
-    texto: 'Se o parceiro vai trabalhar nesta etapa, escolha ele e diga mais ou menos quantos dias.\n' +
-      'Os dias de verdade você marca no calendário durante a obra. No fim, o app divide: a parte dele é os dias vezes a diária dele, o resto é seu.'
-  },
-  'etapa-resumo': {
-    titulo: 'Resumo da etapa',
-    texto: 'Em cima está o valor que o cliente vai ver.\n' +
-      'Embaixo está a conta só sua: tirando o parceiro e o transporte, quanto sobra por dia para você. Se ficar vermelho, o preço está baixo.'
+      'No preço fechado, o app mostra quantas diárias suas aquele valor paga.\n' +
+      'Os dias: quanto tempo esse serviço leva, mais ou menos. Se deixar em 0, o app calcula pela sua diária.'
   },
   orcamentos: {
     titulo: 'Orçamentos',
@@ -236,7 +215,7 @@ const AJUDA = {
   recebimento: {
     titulo: 'Recebimento',
     texto: 'Aqui você confere o dinheiro que entrou: o que foi feito, o valor, o dia, como recebeu e o cliente.\n' +
-      'Se já emitiu a nota fiscal, toque em Sim, já emiti e coloque o número. Isso separa o relatório do mês entre com nota e sem nota.\n' +
+      'Nota fiscal: cliente pessoa física só precisa se pedir. Se pediu, toque em "Pediu nota"; depois de emitir, marque "Sim, já emiti" e coloque o número.\n' +
       'O valor de uma etapa cobrada não muda aqui: para corrigir, use Desfazer e destrave a etapa.'
   },
   relatorio: {
@@ -255,7 +234,7 @@ const AJUDA = {
   },
   notas: {
     titulo: 'Notas para emitir',
-    texto: 'Cada dinheiro que você recebe pede uma nota fiscal de serviço.\n' +
+    texto: 'Aqui ficam só os recebimentos em que o cliente pediu nota (pessoa física só precisa se pedir; empresa, sempre).\n' +
       'O app não emite a nota. Ele mostra o passo a passo do site do governo e deixa tudo pronto para copiar e colar.'
   },
   nota: {

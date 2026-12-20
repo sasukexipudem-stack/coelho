@@ -28,12 +28,16 @@ export async function mostrar([orcId, etapaId]) {
   if (etapa.situacao === 'aberta') {
     const valores = orc.etapas.map(e => valorEtapa(e, orc.deslocamentoModo));
     const desconto = ratearEntrada(orc.entrada?.valor || 0, valores)[orc.etapas.indexOf(etapa)];
-    const temParceiro = !!etapa.parceiroId;
+    const temParceiro = !!etapa.parceiroId && etapa.equipe !== 'eu';
+    // ajudante pago pelo parceiro: entra na parte dele (o cliente paga a ele)
+    const ajudanteParceiro = temParceiro && parceiro && etapa.equipe === 'parceiro' && etapa.ajudantePagoPor === 'parceiro'
+      ? (etapa.diasAjudante || 0) * (etapa.diariaAjudante || 0) : 0;
     const div = dividirEtapa({
       valorEtapa: valores[orc.etapas.indexOf(etapa)],
       descontoEntrada: desconto,
       dias: temParceiro ? etapa.diasParceiro.length : 0,
-      diariaParceiro: temParceiro && parceiro ? parceiro.diaria : 0
+      diariaParceiro: temParceiro && parceiro ? parceiro.diaria : 0,
+      ajudanteParceiro
     });
 
     corpo.push(h('div', { class: 'cartao' },
@@ -50,7 +54,9 @@ export async function mostrar([orcId, etapaId]) {
       } else {
         corpo.push(h('h3', {}, `🤝 ${parceiro.nome}`),
           h('div', { class: 'cartao' },
-            linha(`${div.dias} ${div.dias === 1 ? 'dia' : 'dias'} × ${brl(parceiro.diaria)}`, brl(div.parteParceiro))),
+            linha(`${div.dias} ${div.dias === 1 ? 'dia' : 'dias'} × ${brl(parceiro.diaria)}`, brl(div.dias * parceiro.diaria)),
+            ajudanteParceiro ? linha(`Ajudante (${etapa.diasAjudante} dias × ${brl(etapa.diariaAjudante)}, ele paga)`, brl(ajudanteParceiro)) : null,
+            ajudanteParceiro ? linha(`Total para ${parceiro.nome}`, brl(div.parteParceiro), true) : null),
           botao('📅', 'Corrigir os dias', () => ir(`dias/${orc.id}/${etapa.id}`)));
         if (!div.dias) corpo.push(h('div', { class: 'aviso' }, h('p', {}, `Nenhum dia marcado: ${parceiro.nome} não recebe nada nesta etapa. Se ele trabalhou, toque em "Corrigir os dias".`)));
         if (!parceiro.pix) corpo.push(h('div', { class: 'aviso' }, h('p', {}, `Falta a chave Pix de ${parceiro.nome}.`), botao('🤝', 'Colocar o Pix dele', () => ir('parceiro'))));
@@ -90,7 +96,8 @@ export async function mostrar([orcId, etapaId]) {
               orcamentoId: orc.id, etapaId: etapa.id,
               descricao: `Orçamento Nº ${orc.numero} — etapa ${etapa.nome}`,
               valor: div.parteResponsavel,
-              tomador: { nome: cliente?.nome || '', cpf: cliente?.cpf || '' }
+              tomador: { nome: cliente?.nome || '', cpf: cliente?.cpf || '' },
+              pedeNota: !!cliente?.pedeNota
             });
             await salvarRecebimento(rec);
             etapa.recebimentoId = rec.id;
