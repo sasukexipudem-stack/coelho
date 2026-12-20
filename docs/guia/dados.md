@@ -27,12 +27,15 @@
 | `recebimentos` | `id, criadoEm, orcamentoId, etapaId ('entrada' para entrada), descricao, valor, situacao 'a-receber'/'recebido', data, forma, notaEmitida, numeroNota, tomador{nome, cpf}, origem 'proprio'/'recibo-parceiro', reciboId, detalhe` |
 | `meta` extra | `contador{orcamento}` (número do orçamento), `exemplo{carregado, em, perfil, config, assistente}` (cópias para tirar o exemplo) |
 | marcas | `exemplo: true` em registros do exemplo; `parcial: true` em parte de pagamento |
-| `checklist` | criado vazio; modelo vem na fase 4 |
+| `checklist` | `{id: 'das-AAAA-MM' \| 'relatorio-AAAA-MM' \| 'dasn-AAAA', feito, feitoEm, exemplo?}` — só existe o que foi feito (`marcarFeito`, `listarFeitos`) |
+| `meta` fase 4 | `obrigacoes{desde}` (mês em que começou), `lembretes{ativo, periodico, agenda[], ultimoAviso, atualizadoEm}` |
+| recebimento fase 4 | `notaDispensada` (cliente PF em 2026, não vai emitir) |
 
 ## Em aberto / não testado
 - Sem migração de dados de orçamento ainda (modelo novo na v0.2.0).
 
 ## Decisões e mudanças (mais nova primeiro)
+- D15 (v0.4.0, 19/12/2026): modelo do store `checklist`, meta `obrigacoes` e `lembretes`, campo `notaDispensada`; `marcarFeito`, `listarFeitos`, `obrigacoesDesde`.
 - D11 (v0.2.0, 18/12/2026): banco v2 com store `parceiros`; funções de clientes, orçamentos, etapas e recebimentos em `dados.js`.
 - D9 (v0.1.1, 18/12/2026): `custos.transporte` e `custos.ferramentas` (R$/mês) saíram; `lerConfig` descarta os campos antigos e põe a lista padrão de equipamentos e `transporte` com valores padrão.
 - D2 (v0.1.0, 18/12/2026): wrapper próprio (sem Dexie), 7 stores criados de uma vez para não subir versão do banco a cada fase.

@@ -18,11 +18,13 @@
 - Valor só muda nos lançados à mão (sem `orcamentoId` e origem própria). Etapa/recibo: valor fixo.
 - Apagar: só lançados à mão e os que vieram de recibo. Os de etapa saem destravando a etapa (apaga todos os da etapa; bloqueia se algum já foi recebido).
 - Relatório: linha VII = recebido sem nota, VIII = com nota (`notaEmitida`), comércio e indústria zerados. A tela abre no mês passado; o mês atual mostra aviso "ainda não acabou".
+- Recebido sem nota: botão "Emitir a nota" leva ao guia ([nota-fiscal](nota-fiscal.md)); `notaDispensada` mostra o selo "Sem nota (PF)". O relatório tem "Já guardei este relatório" (marca `relatorio-AAAA-MM`).
 - Recibo do parceiro: recebimento `a-receber` com `origem 'recibo-parceiro'`, `reciboId`. Mesmo `reciboId` não entra duas vezes.
 
 ## Em aberto / não testado
-- Passo a passo para emitir a nota e o aviso "X notas para emitir" (fase 4).
+- Nada por enquanto.
 
 ## Decisões e mudanças (mais nova primeiro)
+- D15 (v0.4.0, 19/12/2026): botões para o guia da nota, selo "Sem nota (PF)", marcar relatório como guardado.
 - D13 (v0.3.0, 18/12/2026): fase 3 — pagamento em partes, editar recebimento, serviço sem orçamento, recebidos por mês, relatório mensal em PDF no modelo oficial.
 - D12 (v0.2.0, 18/12/2026): tela mínima de recebimentos antecipada da fase 3 para fechar o ciclo da cobrança por etapa.

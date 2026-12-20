@@ -194,8 +194,8 @@ export async function blocoExemplo() {
       botao('🧹', 'Tirar o exemplo', async () => {
         if (!await confirmar('Tirar todos os dados de exemplo? Os orçamentos e recebimentos que você fez de verdade continuam. Seus dados e preços voltam a ser como eram antes do exemplo.', { sim: 'Sim, tirar', icoSim: '🧹' })) return;
         await apagarExemplo();
-        recado('Exemplo apagado', 3000);
-        desenhar();
+        location.replace('#/inicio');
+        location.reload();
       }, 'btn-perigo'));
   };
   await desenhar();

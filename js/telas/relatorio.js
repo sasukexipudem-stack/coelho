@@ -1,7 +1,7 @@
 // relatorio.js — Relatório Mensal das Receitas Brutas (#/relatorio/<AAAA-MM>).
 // O MEI tem que guardar um por mês (com as notas). O app soma os recebimentos do mês e gera o PDF no modelo oficial.
 import { h, botao, montarTela, recado, ir } from '../ui.js';
-import { lerPerfil, listarRecebimentos } from '../dados.js';
+import { lerPerfil, listarRecebimentos, listarFeitos, marcarFeito } from '../dados.js';
 import { relatorioMensal, recebidoPorMes } from '../calculos.js';
 import { brl, dataBR, hojeISO, nomeMes } from '../formato.js';
 import { pdfRelatorioMensal } from '../documentos.js';
@@ -19,7 +19,8 @@ export async function mostrar([mesParam]) {
   const hoje = hojeISO();
   const mes = /^\d{4}-\d{2}$/.test(mesParam || '') && mesParam <= hoje.slice(0, 7) ? mesParam : hoje.slice(0, 7);
   const [ano, m] = mes.split('-').map(Number);
-  const [perfil, lista] = await Promise.all([lerPerfil(), listarRecebimentos()]);
+  const [perfil, lista, feitos] = await Promise.all([lerPerfil(), listarRecebimentos(), listarFeitos()]);
+  const guardado = feitos.has('relatorio-' + mes);
   const rel = relatorioMensal(lista, mes);
   const nomePeriodo = `${maiuscula(nomeMes(m))} de ${ano}`;
   const mesAtual = mes === hoje.slice(0, 7);
@@ -51,6 +52,10 @@ export async function mostrar([mesParam]) {
       !perfil.cnpj ? h('div', { class: 'aviso ruim' }, h('p', {}, 'Falta o CNPJ em Meus dados. Ele vai no relatório.'), botao('👤', 'Colocar o CNPJ', () => ir('config/perfil'))) : null,
       botao('📤', 'Mandar o relatório (PDF)', () => gerar(false), 'btn-principal'),
       botao('💾', 'Salvar o relatório no celular', () => gerar(true)),
+      mesAtual ? null : guardado
+        ? h('div', { class: 'aviso bom' }, h('p', {}, '✔ Relatório deste mês marcado como guardado.'),
+          botao('↩️', 'Errei: ainda não guardei', async () => { await marcarFeito('relatorio-' + mes, false); mostrar([mes]); }, 'btn-pequeno'))
+        : botao('✅', 'Já guardei este relatório', async () => { await marcarFeito('relatorio-' + mes, true); recado('✔ Marcado como guardado', 3000); mostrar([mes]); }),
       h('p', { class: 'pequeno' }, 'O MEI precisa guardar este relatório todo mês, junto com as notas fiscais. Não precisa mandar para o governo: só guardar (por 5 anos). Imprima e assine, ou guarde o PDF.'),
       h('h3', {}, `O que entrou em ${nomeMes(m)}`),
       rel.itens.length ? null : h('p', { class: 'pequeno' }, 'Nenhum dinheiro recebido neste mês.'),

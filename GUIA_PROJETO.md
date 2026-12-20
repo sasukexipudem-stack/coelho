@@ -1,6 +1,6 @@
 # Guia do projeto Coelho — ÍNDICE (para novas sessões)
 
-Estado em 18/12/2026: **v0.3.0 — Fase 3 de 6** publicada no GitHub Pages. Tem: PWA offline, banco no celular, assistente de primeiro uso, tela inicial com a barra do limite do MEI, "Meus dados e preços", **orçamento por etapas** (calculadora de área, distância da obra, PDF, WhatsApp), **parceiro** (calendário de dias, divisão por etapa, cobrança, recibo para o app dele) **dinheiro recebido** (pagamento em partes, serviço sem orçamento, editar, por mês), **relatório mensal** em PDF e **dados de exemplo**. Ainda **não** tem: guia da nota fiscal, checklists/obrigações (botão "Obrigações do mês" ainda em breve), backup.
+Estado em 19/12/2026: **v0.4.0 — Fase 4 de 6** publicada no GitHub Pages. Tem: PWA offline, banco no celular, assistente de primeiro uso, tela inicial com a barra do limite do MEI, "Meus dados e preços", **orçamento por etapas** (calculadora de área, distância da obra, PDF, WhatsApp), **parceiro** (calendário de dias, divisão por etapa, cobrança, recibo para o app dele) **dinheiro recebido** (pagamento em partes, serviço sem orçamento, editar, por mês), **relatório mensal** em PDF, **dados de exemplo**, **obrigações do mês** (DAS, relatório, DASN com passo a passo e lembrete) e **guia da nota fiscal** (copiar e colar no Emissor Nacional). Ainda **não** tem: backup.
 
 App de orçamentos e controle do MEI para um pedreiro autônomo **muito leigo** (Android, Chrome). Sem backend: tudo fica no IndexedDB do celular. Pedido original completo: [PROMPT.md](PROMPT.md) (leia só a seção da fase que vai fazer).
 
@@ -36,10 +36,12 @@ App de orçamentos e controle do MEI para um pedreiro autônomo **muito leigo** 
 | novo orçamento, etapas, calculadora de área, lista/detalhe de orçamentos, PDF do orçamento | [orcamento](docs/guia/orcamento.md) | `js/telas/orcamento.js`, `etapa.js`, `orcamentos.js`, `js/documentos.js`, `js/pdf.js`, `js/compartilhar.js` |
 | parceiro, dias do parceiro, cobrar etapa, divisão, recibo para o parceiro | [cobranca-parceiro](docs/guia/cobranca-parceiro.md) | `js/telas/parceiro.js`, `dias.js`, `cobrar.js` |
 | dinheiro recebido, "Recebi" (tudo/parte), editar recebimento, serviço sem orçamento, relatório mensal, importar recibo do parceiro | [recebimentos](docs/guia/recebimentos.md) | `js/telas/recebimentos.js`, `recebimento.js`, `relatorio.js` |
+| obrigações do mês, DAS, DASN, lembrete no celular | [obrigacoes](docs/guia/obrigacoes.md) | `js/obrigacoes.js`, `js/lembretes.js`, `js/telas/obrigacoes.js`, `guias.js` |
+| notas para emitir, passo a passo da NFS-e, botão Copiar | [nota-fiscal](docs/guia/nota-fiscal.md) | `js/telas/nota.js` |
 | dados de exemplo (colocar/tirar) | [exemplo](docs/guia/exemplo.md) | `js/exemplo.js` |
 | testes, servidor local, publicar no GitHub Pages | [testes-publicar](docs/guia/testes-publicar.md) | `tests/`, `tools/`, `package.json` |
 
-A criar nas próximas fases (crie a página quando começar): nota fiscal + checklists (fase 4), backup (fase 5).
+A criar nas próximas fases (crie a página quando começar): backup (fase 5).
 
 ## 3. Arquivos-base
 | Caminho | O que é |

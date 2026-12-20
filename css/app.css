@@ -221,3 +221,20 @@ textarea { width: 100%; font: inherit; padding: 10px; border: 2px solid var(--bo
 .grade-opcoes .btn { margin: 0; }
 .cal-mes > strong, .cal-mes > h2 { flex: 1; text-align: center; margin: 0; }
 .linha-valor .destaque { font-size: 1.15rem; }
+
+/* ---------- Fase 4: obrigações, guias, copiar ---------- */
+.passo h3 { display: flex; align-items: center; gap: 10px; margin-top: 0; }
+.passo .numero { flex: 0 0 36px; height: 36px; border-radius: 50%; background: var(--azul); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; }
+.copiar { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #eee; }
+.copiar-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.copiar-texto strong { overflow-wrap: anywhere; }
+.btn-copiar { flex: 0 0 auto; width: auto; min-height: 52px; margin: 0; padding: 0 12px; }
+.btn-copiar.copiado { background: var(--verde); color: #fff; border-color: var(--verde); }
+.obrigacao.atrasado { border-color: var(--vermelho); border-width: 3px; }
+.obrigacao.urgente { border-color: var(--amarelo); border-width: 3px; }
+.obrigacao.feito { opacity: 0.8; }
+.sit-urgente { background: #fff7d6; border-color: var(--amarelo); }
+.grade .btn { position: relative; }
+.contador-aviso { position: absolute; top: 6px; right: 8px; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 15px; background: var(--vermelho); color: #fff; font-weight: 800; font-size: 1rem; display: flex; align-items: center; justify-content: center; }
+.lista-avisos { margin: 4px 0 8px; padding-left: 0; list-style: none; } .lista-avisos li { margin: 6px 0; }
+.titulo-obrigacao { margin: 0 0 6px; font-size: 1.05rem; }

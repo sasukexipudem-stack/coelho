@@ -24,4 +24,5 @@
 - Testado no computador (painel do navegador, 375×812): 20 arquivos no cache, app abre com o servidor desligado.
 
 ## Decisões e mudanças (mais nova primeiro)
+- D15 (v0.4.0, 19/12/2026): rotas obrigacoes, notas, nota, das, dasn; SW com `periodicsync` (tag `lembretes`) e `notificationclick` (ver [obrigacoes](obrigacoes.md)).
 - D1 (v0.1.0, 18/12/2026): estrutura inicial. ES modules sem build, SW com cache versionado, aviso de nova versão, ícones gerados por script.

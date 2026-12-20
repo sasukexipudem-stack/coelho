@@ -6,6 +6,7 @@ import { lerPerfil, salvarPerfil, lerConfig, salvarConfig, lerMeta, salvarMeta, 
 import { valorEtapa, ratearEntrada, dividirEtapa, tetoDoAno } from './calculos.js';
 import { hojeISO } from './formato.js';
 import { reciboEtapa } from './documentos.js';
+import { listarObrigacoes, somarMeses } from './obrigacoes.js';
 
 const PRECOS = { 'Assentamento de piso': 45_00, Reboco: 35_00, Contrapiso: 30_00, 'Alvenaria de bloco': 48_00, Chapisco: 12_00, 'Azulejo (revestimento de parede)': 50_00 };
 
@@ -30,7 +31,8 @@ export async function carregarExemplo() {
   await salvarMeta('exemplo', {
     carregado: true, em: new Date().toISOString(),
     perfil: structuredClone(perfil), config: structuredClone(config),
-    assistente: structuredClone(await lerMeta('assistente'))
+    assistente: structuredClone(await lerMeta('assistente')),
+    obrigacoes: structuredClone(await lerMeta('obrigacoes'))
   });
 
   // perfil e preços: completa o que falta; MEI aberto há tempo para a barra do limite aparecer
@@ -161,18 +163,33 @@ export async function carregarExemplo() {
     const valor = i === datas.length - 1 ? falta : Math.min(falta, Math.round(falta / (datas.length - i) / 10_00) * 10_00);
     falta -= valor;
     const comNota = i % 3 === 0;
-    recebs.push(recebimento({ descricao: servicos[i % servicos.length] + ' (sem orçamento)', valor, situacao: 'recebido', data,
+    recebs.push(recebimento({ descricao: servicos[i % servicos.length], valor, situacao: 'recebido', data,
       forma: ['pix', 'dinheiro', 'pix', 'transferencia'][i % 4], notaEmitida: comNota, numeroNota: comNota ? String(i + 1) : '',
       tomador: { nome: tomadores[i % tomadores.length], cpf: '' } }));
   });
+  // notas: as mais antigas ficam "sem nota (pessoa física)"; as dos últimos 2 meses ficam para emitir
+  for (const r of recebs) {
+    if (r.situacao === 'recebido' && !r.notaEmitida && r.data < dia(-60) && !regras(Number(r.data.slice(0, 4))).notaObrigatoriaPF) r.notaDispensada = true;
+  }
   for (const r of recebs) await gravar('recebimentos', r);
+
+  // obrigações: desde janeiro, quase tudo feito; o relatório de 2 meses atrás ficou atrasado; o atual fica para fazer
+  const desde = `${ano}-01`;
+  await salvarMeta('obrigacoes', { desde });
+  const feitosAntes = new Set((await todos('checklist')).map(x => x.id));
+  const lista = listarObrigacoes({ hoje, abertura: perfil.dataAbertura, desde, regrasDe: regras });
+  const atrasado = `relatorio-${somarMeses(hoje.slice(0, 7), -2)}`;
+  for (const o of lista) {
+    if (o.prazo >= hoje || o.id === atrasado || feitosAntes.has(o.id)) continue;
+    await gravar('checklist', { id: o.id, feito: true, feitoEm: o.prazo, exemplo: true });
+  }
   return true;
 }
 
 /** Apaga tudo o que o exemplo criou e devolve perfil, preços e assistente como estavam. */
 export async function apagarExemplo() {
   const meta = await lerMeta('exemplo');
-  for (const store of ['orcamentos', 'clientes', 'parceiros', 'recebimentos']) {
+  for (const store of ['orcamentos', 'clientes', 'parceiros', 'recebimentos', 'checklist']) {
     for (const x of await todos(store)) {
       if (x.exemplo || (store === 'recebimentos' && String(x.reciboId || '').startsWith('exemplo-'))) await apagar(store, x.id);
     }
@@ -180,6 +197,8 @@ export async function apagarExemplo() {
   if (meta.perfil) await salvarPerfil(meta.perfil);
   if (meta.config) await salvarConfig(meta.config);
   if (meta.assistente) await gravar('meta', { ...meta.assistente, id: 'assistente' });
+  if (meta.obrigacoes?.desde) await gravar('meta', { ...meta.obrigacoes, id: 'obrigacoes' });
+  else await apagar('meta', 'obrigacoes');
   await apagar('meta', 'exemplo');
 }
 

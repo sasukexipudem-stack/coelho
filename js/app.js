@@ -16,6 +16,9 @@ import * as cobrar from './telas/cobrar.js';
 import * as recebimentos from './telas/recebimentos.js';
 import * as recebimento from './telas/recebimento.js';
 import * as relatorio from './telas/relatorio.js';
+import * as obrigacoes from './telas/obrigacoes.js';
+import * as nota from './telas/nota.js';
+import * as guias from './telas/guias.js';
 
 // Para uma tela nova: crie js/telas/<nome>.js com export async function mostrar(parametros),
 // importe aqui, ponha em ROTAS e acrescente o arquivo em sw.js (ARQUIVOS).
@@ -38,6 +41,11 @@ const ROTAS = {
   recebimentos: recebimentos.mostrar,   // #/recebimentos[/<ano>]
   recebimento: recebimento.mostrar,     // #/recebimento/<id> ou /novo
   relatorio: relatorio.mostrar,         // #/relatorio/<AAAA-MM>
+  obrigacoes: obrigacoes.mostrar,
+  notas: nota.mostrarLista,
+  nota: nota.mostrar,                   // #/nota/<recebimentoId>
+  das: guias.mostrarDAS,                // #/das/<AAAA-MM competência>
+  dasn: guias.mostrarDASN,              // #/dasn/<ano>
   'em-breve': emBreve.mostrar
 };
 

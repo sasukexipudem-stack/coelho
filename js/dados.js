@@ -3,6 +3,7 @@
 import { ler, gravar, apagar, todos, novoId } from './db.js';
 import { FISCAL } from '../config-fiscal.js';
 import { regrasDoAno } from './calculos.js';
+import { hojeISO } from './formato.js';
 
 const UNICO = 'principal';
 
@@ -192,4 +193,24 @@ export function novoRecebimento(campos) {
     origem: 'proprio', reciboId: null,
     ...campos
   };
+}
+
+// ---------- Obrigações (fase 4): store `checklist` guarda só o que foi feito ----------
+// Registro: { id: 'das-2026-11' | 'relatorio-2026-11' | 'dasn-2026', feito: true, feitoEm: 'AAAA-MM-DD' }
+
+export async function listarFeitos() { return new Set((await todos('checklist')).filter(x => x.feito).map(x => x.id)); }
+export async function marcarFeito(id, feito = true, extra = {}) {
+  // com o exemplo ligado, a marca é do exemplo (sai junto quando tirar o exemplo)
+  const exemplo = !!(await lerMeta('exemplo')).carregado;
+  if (feito) await gravar('checklist', { id, feito: true, feitoEm: hojeISO(), ...(exemplo ? { exemplo: true } : {}), ...extra });
+  else await apagar('checklist', id);
+}
+
+/** Mês a partir do qual o app cobra as obrigações (o primeiro uso). Grava na primeira vez. */
+export async function obrigacoesDesde() {
+  const m = await lerMeta('obrigacoes');
+  if (m.desde) return m.desde;
+  const desde = hojeISO().slice(0, 7);
+  await salvarMeta('obrigacoes', { desde });
+  return desde;
 }

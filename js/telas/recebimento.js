@@ -77,6 +77,7 @@ export async function mostrar([id]) {
       h('h3', {}, '🧾 Já emitiu a nota fiscal deste dinheiro?'),
       nota,
       erroEl,
+      !novo && r.situacao === 'recebido' && !r.notaEmitida ? botao('🧾', 'Ver como emitir a nota', () => ir('nota/' + r.id)) : null,
       apagarBtn
     ],
     voltar: { acao: () => (novo ? ir('recebimentos') : salvar()) },

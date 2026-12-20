@@ -24,5 +24,6 @@
 - Voz pt-BR no Android depende do "Google Text-to-Speech" instalado.
 
 ## Decisões e mudanças (mais nova primeiro)
+- D15 (v0.4.0, 19/12/2026): `copiarTexto`, `campoCopiar` (rótulo, valor, botão Copiar que fica verde), CSS `.passo`, `.copiar`, `.obrigacao.*`, `.contador-aviso`, `.lista-avisos`.
 - D10 (v0.2.0, 18/12/2026): `campoDecimal` (medidas com vírgula), `selo`, `perguntarOpcoes` (janela com botões, devolve o valor), CSS do calendário e `[hidden]` com `!important`.
 - D4 (v0.1.0, 18/12/2026): peças iniciais; ícones com emoji (funcionam offline, sem biblioteca).

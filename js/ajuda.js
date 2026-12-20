@@ -244,6 +244,35 @@ const AJUDA = {
       'O app faz a conta sozinho com o dinheiro que você marcou como recebido, separando com nota e sem nota.\n' +
       'No começo de cada mês, abra o mês anterior, toque em Mandar o relatório e guarde o PDF (ou imprima e assine). Não precisa mandar para o governo.'
   },
+  obrigacoes: {
+    titulo: 'Obrigações do mês',
+    texto: 'Aqui ficam as coisas que todo MEI tem que fazer.\n' +
+      'Todo mês, até o dia 20: pagar o DAS (o boleto do MEI) e guardar o relatório do mês anterior.\n' +
+      'Todo ano, até 31 de maio: mandar a declaração anual (DASN) com quanto recebeu no ano anterior. O app já soma para você.\n' +
+      'E emitir a nota fiscal de cada dinheiro recebido.\n' +
+      'Quando fizer, marque aqui. Vermelho é atrasado; amarelo está chegando.'
+  },
+  notas: {
+    titulo: 'Notas para emitir',
+    texto: 'Cada dinheiro que você recebe pede uma nota fiscal de serviço.\n' +
+      'O app não emite a nota. Ele mostra o passo a passo do site do governo e deixa tudo pronto para copiar e colar.'
+  },
+  nota: {
+    titulo: 'Emitir a nota',
+    texto: 'Abra o site, siga os passos e, em cada campo, toque em Copiar aqui no app e depois cole no site (aperte em cima do campo e escolha Colar).\n' +
+      'No fim, coloque o número da nota e toque em Já emiti a nota.'
+  },
+  das: {
+    titulo: 'Pagar o DAS',
+    texto: 'O DAS é o boleto do MEI. Vence todo dia 20 e é o valor do mês anterior.\n' +
+      'Copie o CNPJ, cole no site do PGMEI, gere o boleto do mês e pague pelo Pix ou pelo código de barras no app do banco.\n' +
+      'Depois marque Já paguei.'
+  },
+  dasn: {
+    titulo: 'Declaração anual',
+    texto: 'Uma vez por ano, até 31 de maio, o MEI declara quanto recebeu no ano anterior.\n' +
+      'O app já somou todo o dinheiro que você marcou como recebido. Copie o valor e cole no site.'
+  },
   'em-breve': {
     titulo: 'Em breve',
     texto: 'Esta parte do app ainda está sendo feita e chega numa próxima atualização.'

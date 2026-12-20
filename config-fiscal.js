@@ -27,7 +27,8 @@ export const FISCAL = {
     links: {                          // CONFERIR
       portalEmpreendedor: "https://www.gov.br/empresas-e-negocios/pt-br/empreendedor",
       emissorNFSe: "https://www.nfse.gov.br/EmissorNacional",
-      pgmei: "https://www8.receita.fazenda.gov.br/SimplesNacional/Aplicacoes/ATSPO/pgmei.app/"
+      pgmei: "https://www8.receita.fazenda.gov.br/SimplesNacional/Aplicacoes/ATSPO/pgmei.app/",
+      dasn: "https://www8.receita.fazenda.gov.br/SimplesNacional/Aplicacoes/ATSPO/dasnsimei.app/Identificacao"
     }
   },
 
@@ -50,7 +51,8 @@ export const FISCAL = {
     links: {                          // CONFERIR
       portalEmpreendedor: "https://www.gov.br/empresas-e-negocios/pt-br/empreendedor",
       emissorNFSe: "https://www.nfse.gov.br/EmissorNacional",
-      pgmei: "https://www8.receita.fazenda.gov.br/SimplesNacional/Aplicacoes/ATSPO/pgmei.app/"
+      pgmei: "https://www8.receita.fazenda.gov.br/SimplesNacional/Aplicacoes/ATSPO/pgmei.app/",
+      dasn: "https://www8.receita.fazenda.gov.br/SimplesNacional/Aplicacoes/ATSPO/dasnsimei.app/Identificacao"
     }
   }
 };

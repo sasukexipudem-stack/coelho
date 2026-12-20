@@ -248,3 +248,34 @@ export function ouvirTela() {
   if (partes.length === 1) partes.push(textoAjuda(ajudaAtual).texto);
   falar(partes.join('. '));
 }
+
+// ---------- copiar (guias da nota, DAS e DASN) ----------
+
+/** Copia um texto. Usa a área de transferência; se não der, o jeito antigo (selecionar e copiar). */
+export async function copiarTexto(texto) {
+  try { await navigator.clipboard.writeText(texto); return true; } catch { /* tenta o jeito antigo */ }
+  const t = h('textarea', { readonly: true, style: 'position:fixed;top:-100px;opacity:0' });
+  t.value = texto;
+  document.body.append(t);
+  t.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch { ok = false; }
+  t.remove();
+  return ok;
+}
+
+/** Linha com rótulo, o valor bem visível e botão "Copiar" ao lado. */
+export function campoCopiar(rotulo, valor, { mostrar } = {}) {
+  const btn = h('button', { type: 'button', class: 'btn btn-copiar', 'aria-label': `Copiar ${rotulo}` },
+    h('span', { class: 'ico', 'aria-hidden': 'true' }, '📋'), h('span', {}, 'Copiar'));
+  btn.addEventListener('click', async () => {
+    const ok = await copiarTexto(String(valor ?? ''));
+    btn.classList.toggle('copiado', ok);
+    btn.lastChild.textContent = ok ? 'Copiado' : 'Não deu';
+    recado(ok ? `✔ ${rotulo} copiado. Agora cole no site.` : 'Não consegui copiar. Escreva olhando aqui.', 2500);
+    setTimeout(() => { btn.classList.remove('copiado'); btn.lastChild.textContent = 'Copiar'; }, 3000);
+  });
+  return h('div', { class: 'copiar' },
+    h('div', { class: 'copiar-texto' }, h('span', { class: 'dica' }, rotulo), h('strong', {}, mostrar ?? (valor || '—'))),
+    valor ? btn : null);
+}

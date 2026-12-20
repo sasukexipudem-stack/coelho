@@ -98,7 +98,7 @@ export async function mostrar([anoParam]) {
 
   const seloNota = (r) => r.notaEmitida
     ? selo(`🧾 Nota ${r.numeroNota || 'emitida'}`, 'nota-ok')
-    : selo('🧾 Falta a nota', 'nota-falta');
+    : r.notaDispensada ? selo('🧾 Sem nota (PF)', '') : selo('🧾 Falta a nota', 'nota-falta');
 
   const cartaoAReceber = (r) => h('div', { class: 'cartao' },
     h('div', { class: 'linha-valor' }, h('span', {}, r.descricao), h('strong', {}, brl(r.valor))),
@@ -116,7 +116,9 @@ export async function mostrar([anoParam]) {
     h('button', { type: 'button', class: 'cartao-botao sem-borda', onClick: () => ir('recebimento/' + r.id), 'aria-label': `${r.descricao}, ${brl(r.valor)}. Tocar para ver ou mudar.` },
       h('div', { class: 'linha-valor' }, h('span', {}, r.descricao), h('strong', {}, brl(r.valor))),
       h('p', { class: 'pequeno' }, `${dataBR(r.data)} · ${FORMAS_PAGAMENTO[r.forma] || ''} `, seloNota(r), ' ✏️')),
-    botao('↩️', 'Desfazer (ainda não recebi)', async () => { if (await desfazer(r, lista)) recarregar(); }, 'btn-pequeno'));
+    h('div', { class: 'linha-acoes' },
+      !r.notaEmitida && !r.notaDispensada ? botao('🧾', 'Emitir a nota', () => ir('nota/' + r.id), 'btn-pequeno') : null,
+      botao('↩️', 'Desfazer', async () => { if (await desfazer(r, lista)) recarregar(); }, 'btn-pequeno')));
 
   // recebidos agrupados por mês, com o total de cada mês
   const porMes = recebidoPorMes(lista, ano);

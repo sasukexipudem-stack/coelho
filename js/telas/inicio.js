@@ -1,6 +1,9 @@
 // inicio.js — tela inicial: barra do teto do MEI, avisos e os 4 botões grandes.
-import { h, botao, montarTela, ir, confirmar, recado } from '../ui.js';
+import { h, botao, montarTela, ir, confirmar } from '../ui.js';
 import { temExemplo, apagarExemplo } from '../exemplo.js';
+import { carregarObrigacoes } from '../lembretes.js';
+import { obrigacoesUrgentes } from '../obrigacoes.js';
+import { textoPrazo } from './obrigacoes.js';
 import { lerPerfil, lerConfig, regras } from '../dados.js';
 import { todos } from '../db.js';
 import { tetoDoAno, tetoComTolerancia, faixaTeto, projecaoAnual } from '../calculos.js';
@@ -82,6 +85,24 @@ async function avisosDinheiro() {
     botao('💰', 'Ver o que falta receber', () => ir('recebimentos')))];
 }
 
+/** Um cartão só com as obrigações atrasadas/chegando e as notas para emitir. Devolve também a contagem para o botão. */
+async function avisosObrigacoes() {
+  const { lista, notas, hoje } = await carregarObrigacoes();
+  const urgentes = obrigacoesUrgentes(lista);
+  if (!urgentes.length && !notas.length) return { avisos: [], contagem: 0 };
+  const atrasado = urgentes.some(o => o.situacao === 'atrasado');
+  const linhas = urgentes.slice(0, 3).map(o => h('li', {}, `${o.situacao === 'atrasado' ? '⚠️' : '⏰'} ${o.titulo}: ${textoPrazo(o, hoje)}`));
+  if (urgentes.length > 3) linhas.push(h('li', {}, `e mais ${urgentes.length - 3}`));
+  if (notas.length) linhas.push(h('li', {}, `🧾 ${notas.length} ${notas.length === 1 ? 'nota fiscal para emitir' : 'notas fiscais para emitir'}`));
+  return {
+    contagem: urgentes.length + notas.length,
+    avisos: [h('div', { class: 'aviso' + (atrasado ? ' ruim' : '') },
+      h('p', { 'data-falar': '' }, h('strong', {}, atrasado ? 'Tem obrigação atrasada' : 'Obrigações do MEI')),
+      h('ul', { class: 'lista-avisos', 'data-falar': '' }, ...linhas),
+      botao('📅', 'Ver o que fazer', () => ir('obrigacoes')))]
+  };
+}
+
 /** Faixa laranja quando os dados de exemplo estão carregados (para ninguém achar que é de verdade). */
 async function avisoExemplo() {
   if (!await temExemplo()) return null;
@@ -90,8 +111,9 @@ async function avisoExemplo() {
     botao('🧹', 'Tirar o exemplo', async () => {
       if (!await confirmar('Tirar todos os dados de exemplo? Os orçamentos e recebimentos que você fez de verdade continuam. Seus dados e preços voltam a ser como eram antes do exemplo.', { sim: 'Sim, tirar', icoSim: '🧹' })) return;
       await apagarExemplo();
-      recado('Exemplo apagado', 3000);
-      mostrar();
+      // recarrega: se o assistente ainda não tinha sido feito, o app volta para ele
+      location.replace('#/inicio');
+      location.reload();
     }));
 }
 
@@ -101,6 +123,10 @@ export async function mostrar() {
   const recebido = await recebidoNoAno(hoje.slice(0, 4));
   const r = regras();
 
+  const obrig = await avisosObrigacoes();
+  const botaoObrig = botao('📅', 'Obrigações do mês', () => ir('obrigacoes'));
+  if (obrig.contagem) botaoObrig.append(h('span', { class: 'contador-aviso', 'aria-label': `${obrig.contagem} pendentes` }, String(obrig.contagem)));
+
   montarTela({
     titulo: `Olá, ${perfil.nome.split(' ')[0] || ''}!`,
     ajuda: 'inicio',
@@ -108,12 +134,13 @@ export async function mostrar() {
       await avisoExemplo(),
       cartaoTeto(perfil, recebido, hoje),
       ...avisos(perfil, config, r),
+      ...obrig.avisos,
       ...(await avisosDinheiro()),
       h('div', { class: 'grade' },
         botao('📝', 'Novo orçamento', () => ir('novo-orcamento')),
         botao('📂', 'Meus orçamentos', () => ir('orcs')),
         botao('💰', 'Dinheiro recebido', () => ir('recebimentos')),
-        botao('📅', 'Obrigações do mês', () => ir('em-breve/obrigacoes'))),
+        botaoObrig),
       botao('⚙️', 'Meus dados e preços', () => ir('config'))
     ]
   });
