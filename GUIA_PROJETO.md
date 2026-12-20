@@ -1,6 +1,6 @@
 # Guia do projeto Coelho — ÍNDICE (para novas sessões)
 
-Estado em 19/12/2026: **v0.4.0 — Fase 4 de 6** publicada no GitHub Pages. Tem: PWA offline, banco no celular, assistente de primeiro uso, tela inicial com a barra do limite do MEI, "Meus dados e preços", **orçamento por etapas** (calculadora de área, distância da obra, PDF, WhatsApp), **parceiro** (calendário de dias, divisão por etapa, cobrança, recibo para o app dele) **dinheiro recebido** (pagamento em partes, serviço sem orçamento, editar, por mês), **relatório mensal** em PDF, **dados de exemplo**, **obrigações do mês** (DAS, relatório, DASN com passo a passo e lembrete) e **guia da nota fiscal** (copiar e colar no Emissor Nacional). Ainda **não** tem: backup.
+Estado em 19/12/2026: **v0.5.0 — Fase 5 de 6** publicada no GitHub Pages. Tem: PWA offline, banco no celular, assistente de primeiro uso, tela inicial com a barra do limite do MEI, "Meus dados e preços", **orçamento por etapas** (calculadora de área, distância da obra, PDF, WhatsApp), **parceiro** (calendário de dias, divisão por etapa, cobrança, recibo para o app dele) **dinheiro recebido** (pagamento em partes, serviço sem orçamento, editar, por mês), **relatório mensal** em PDF, **dados de exemplo**, **obrigações do mês** (DAS, relatório, DASN com passo a passo e lembrete) **guia da nota fiscal** (copiar e colar no Emissor Nacional) e **backup** (WhatsApp/Drive, trazer de volta, lembrete de 7 dias). Falta a fase 6: polimento, textos de ajuda e README.
 
 App de orçamentos e controle do MEI para um pedreiro autônomo **muito leigo** (Android, Chrome). Sem backend: tudo fica no IndexedDB do celular. Pedido original completo: [PROMPT.md](PROMPT.md) (leia só a seção da fase que vai fazer).
 
@@ -38,10 +38,10 @@ App de orçamentos e controle do MEI para um pedreiro autônomo **muito leigo** 
 | dinheiro recebido, "Recebi" (tudo/parte), editar recebimento, serviço sem orçamento, relatório mensal, importar recibo do parceiro | [recebimentos](docs/guia/recebimentos.md) | `js/telas/recebimentos.js`, `recebimento.js`, `relatorio.js` |
 | obrigações do mês, DAS, DASN, lembrete no celular | [obrigacoes](docs/guia/obrigacoes.md) | `js/obrigacoes.js`, `js/lembretes.js`, `js/telas/obrigacoes.js`, `guias.js` |
 | notas para emitir, passo a passo da NFS-e, botão Copiar | [nota-fiscal](docs/guia/nota-fiscal.md) | `js/telas/nota.js` |
+| backup: fazer, trazer de volta, lembrete de 7 dias | [backup](docs/guia/backup.md) | `js/backup.js`, `js/telas/backup.js` |
 | dados de exemplo (colocar/tirar) | [exemplo](docs/guia/exemplo.md) | `js/exemplo.js` |
 | testes, servidor local, publicar no GitHub Pages | [testes-publicar](docs/guia/testes-publicar.md) | `tests/`, `tools/`, `package.json` |
 
-A criar nas próximas fases (crie a página quando começar): backup (fase 5).
 
 ## 3. Arquivos-base
 | Caminho | O que é |

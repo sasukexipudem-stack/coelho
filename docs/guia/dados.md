@@ -35,6 +35,7 @@
 - Sem migração de dados de orçamento ainda (modelo novo na v0.2.0).
 
 ## Decisões e mudanças (mais nova primeiro)
+- D16 (v0.5.0, 19/12/2026): `lerTudo` e `substituirTudo` (troca o banco numa transação, para o backup); meta `backup{ultimo, como, restauradoEm}`.
 - D15 (v0.4.0, 19/12/2026): modelo do store `checklist`, meta `obrigacoes` e `lembretes`, campo `notaDispensada`; `marcarFeito`, `listarFeitos`, `obrigacoesDesde`.
 - D11 (v0.2.0, 18/12/2026): banco v2 com store `parceiros`; funções de clientes, orçamentos, etapas e recebimentos em `dados.js`.
 - D9 (v0.1.1, 18/12/2026): `custos.transporte` e `custos.ferramentas` (R$/mês) saíram; `lerConfig` descarta os campos antigos e põe a lista padrão de equipamentos e `transporte` com valores padrão.

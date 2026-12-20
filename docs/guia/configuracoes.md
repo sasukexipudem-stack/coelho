@@ -17,12 +17,14 @@
 - Logo: foto reduzida para no máximo 400px, JPEG 85%, fundo branco; tirar pede confirmação.
 - Tirar serviço pede confirmação. Serviço tem unidade m², m ou un.
 - Rateio: "Para cobrir seus custos fixos, cada dia de trabalho precisa render pelo menos R$ X a mais." + botão opcional para somar à diária (com confirmação e aviso para não somar duas vezes).
+- Menu tem "Backup (cópia de segurança)" (`#/backup`, ver [backup](backup.md)).
 - "Onde ficam os seus dados": explica que fica só no celular e mostra se a proteção (`storage.persist`) está ligada, com botão para tentar de novo.
 
 ## Em aberto / não testado
 - Upload de logo não testado no celular.
 
 ## Decisões e mudanças (mais nova primeiro)
+- D16 (v0.5.0, 19/12/2026): botão Backup no menu e em Onde ficam os meus dados.
 - D14 (v0.3.0, 18/12/2026): botão "Ver o app com um exemplo" no menu e bloco do exemplo em Onde ficam os meus dados (ver [exemplo](exemplo.md)).
 - D11 (v0.2.0, 18/12/2026): botão "Meu parceiro" no menu (tela em [cobranca-parceiro](cobranca-parceiro.md)); dica do Pix diz que vai na cobrança.
 - D9 (v0.1.1, 18/12/2026): telas "Ferramentas e EPI" e "Transporte até a obra"; Gastos do mês ficou só com DAS + ferramentas/EPI + outros.

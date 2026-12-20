@@ -273,6 +273,13 @@ const AJUDA = {
     texto: 'Uma vez por ano, até 31 de maio, o MEI declara quanto recebeu no ano anterior.\n' +
       'O app já somou todo o dinheiro que você marcou como recebido. Copie o valor e cole no site.'
   },
+  backup: {
+    titulo: 'Backup',
+    texto: 'Backup é uma cópia de segurança de tudo do app.\n' +
+      'Toque em Fazer backup agora e mande o arquivo para você mesmo no WhatsApp, ou salve no Google Drive.\n' +
+      'Se trocar de celular: instale o app no novo, baixe o arquivo Backup_Coelho do WhatsApp ou do Drive e toque em Escolher o arquivo do backup.\n' +
+      'Faça uma vez por semana. O app avisa na tela inicial quando passar de 7 dias.'
+  },
   'em-breve': {
     titulo: 'Em breve',
     texto: 'Esta parte do app ainda está sendo feita e chega numa próxima atualização.'

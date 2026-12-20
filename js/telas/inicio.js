@@ -4,7 +4,8 @@ import { temExemplo, apagarExemplo } from '../exemplo.js';
 import { carregarObrigacoes } from '../lembretes.js';
 import { obrigacoesUrgentes } from '../obrigacoes.js';
 import { textoPrazo } from './obrigacoes.js';
-import { lerPerfil, lerConfig, regras } from '../dados.js';
+import { precisaLembrarBackup, diasSemBackup } from '../backup.js';
+import { lerPerfil, lerConfig, lerMeta, regras } from '../dados.js';
 import { todos } from '../db.js';
 import { tetoDoAno, tetoComTolerancia, faixaTeto, projecaoAnual } from '../calculos.js';
 import { brl, hojeISO } from '../formato.js';
@@ -103,6 +104,21 @@ async function avisosObrigacoes() {
   };
 }
 
+/** Lembrete de backup: só quando já tem algo de verdade para perder e faz mais de 7 dias. */
+async function avisoBackup() {
+  const meta = await lerMeta('backup');
+  const hoje = hojeISO();
+  const deVerdade = (lista) => lista.some(x => !x.exemplo && !String(x.reciboId || '').startsWith('exemplo-'));
+  const temDados = deVerdade(await todos('orcamentos')) || deVerdade(await todos('recebimentos')) || deVerdade(await todos('clientes'));
+  if (!precisaLembrarBackup({ ultimo: meta.ultimo, hoje, temDados })) return null;
+  const dias = diasSemBackup(meta.ultimo, hoje);
+  return h('div', { class: 'aviso' },
+    h('p', { 'data-falar': '' }, dias === null
+      ? '💾 Você ainda não fez backup. Se perder o celular, perde tudo.'
+      : `💾 Faz ${dias} dias que você não faz backup.`),
+    botao('💾', 'Fazer backup agora', () => ir('backup')));
+}
+
 /** Faixa laranja quando os dados de exemplo estão carregados (para ninguém achar que é de verdade). */
 async function avisoExemplo() {
   if (!await temExemplo()) return null;
@@ -134,6 +150,7 @@ export async function mostrar() {
       await avisoExemplo(),
       cartaoTeto(perfil, recebido, hoje),
       ...avisos(perfil, config, r),
+      await avisoBackup(),
       ...obrig.avisos,
       ...(await avisosDinheiro()),
       h('div', { class: 'grade' },

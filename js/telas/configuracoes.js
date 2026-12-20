@@ -23,6 +23,7 @@ export async function mostrar([sub]) {
         botao('🚗', 'Transporte até a obra', () => ir('transporte')),
         botao('🧮', 'Gastos do mês', () => ir('custos')),
         botao('🔨', 'Ferramentas e EPI', () => ir('ferramentas')),
+        botao('💾', 'Backup (cópia de segurança)', () => ir('backup')),
         botao('🔒', 'Onde ficam os meus dados', () => ir('config/dados')),
         botao('🧪', 'Ver o app com um exemplo', () => ir('config/dados')))
     ],
@@ -158,7 +159,8 @@ async function mostrarDados() {
       h('h2', {}, '📱 Seus dados ficam só neste celular'),
       h('p', { class: 'instrucao' }, 'Nada do que você coloca no app vai para a internet. Ninguém mais vê.'),
       h('p', { class: 'instrucao' }, 'Se perder o celular sem backup, perde tudo.'),
-      h('p', {}, 'Backup é uma cópia de segurança. A cópia pelo WhatsApp ou Google Drive chega numa próxima atualização do app.'),
+      h('p', {}, 'Backup é uma cópia de segurança: um arquivo com tudo do app, que você manda para o WhatsApp ou o Google Drive.'),
+      botao('💾', 'Fazer o backup', () => ir('backup'), 'btn-principal'),
       situacao,
       h('p', { class: 'pequeno' }, 'Não limpe os "dados do site" do Chrome: isso apaga tudo o que está no app.'),
       await blocoExemplo()

@@ -46,6 +46,34 @@ export async function gravar(store, obj) { return pedido((await loja(store, 'rea
 export async function apagar(store, id) { return pedido((await loja(store, 'readwrite')).delete(id)); }
 export async function limpar(store) { return pedido((await loja(store, 'readwrite')).clear()); }
 
+/** Copia todos os stores: { nome: [registros] }. */
+export async function lerTudo() {
+  const out = {};
+  for (const s of STORES) out[s] = await todos(s);
+  return out;
+}
+
+/**
+ * Troca o banco inteiro pelo conteúdo dado, numa transação só (se der erro no meio, nada muda).
+ * guardar(store, registro) → true para manter um registro deste celular (ex.: meta 'persistencia').
+ */
+export async function substituirTudo(stores, guardar = () => false) {
+  const db = await abrir();
+  const antes = await lerTudo();
+  return new Promise((ok, erro) => {
+    const tx = db.transaction(STORES, 'readwrite');
+    tx.oncomplete = () => ok();
+    tx.onerror = () => erro(tx.error);
+    tx.onabort = () => erro(tx.error || new Error('cancelado'));
+    for (const s of STORES) {
+      const loja = tx.objectStore(s);
+      loja.clear();
+      for (const x of antes[s]) if (guardar(s, x)) loja.put(x);
+      for (const x of stores[s] || []) loja.put(x);
+    }
+  });
+}
+
 /** Pede ao Chrome para não apagar os dados sozinho (quando falta espaço). Devolve true se ficou garantido. */
 export async function pedirPersistencia() {
   if (!navigator.storage || !navigator.storage.persist) return false;
