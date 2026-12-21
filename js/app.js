@@ -63,6 +63,7 @@ const ROTAS = {
   divida: dividas.mostrar,              // #/divida/<id> ou /nova
   impostos: impostos.mostrar,
   ir: impostos.mostrarIR,               // #/ir[/<ano>]
+  autonomo: impostos.mostrarAutonomo,   // #/autonomo[/<ano>] — sem MEI
   aprender: aprender.mostrar,           // #/aprender[/<tema>]
   'em-breve': emBreve.mostrar
 };

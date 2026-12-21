@@ -299,6 +299,12 @@ const AJUDA = {
     texto: 'O app pega o que você recebeu no ano e os gastos lançados na conta PJ, calcula o lucro, a parte isenta (32% para serviço) e a parte tributável.\n' +
       'Diz se você precisa declarar e se deve pagar. É uma estimativa: para casos com outros rendimentos, confirme com um contador.'
   },
+  autonomo: {
+    titulo: 'Impostos sem MEI',
+    texto: 'Sem MEI, quem trabalha por conta própria paga: INSS (11% do salário mínimo ou 20% do que ganhou), carnê-leão (o imposto de renda de cada mês, que fica zero até uns R$ 5 mil no mês) e o ISS da prefeitura.\n' +
+      'O app pega o que você lançou em Recebimentos, faz a conta de cada mês e compara com quanto pagaria com o MEI (só o DAS fixo).\n' +
+      'Ajuste o plano do INSS e o ISS da sua cidade em "Como você paga". Tudo é estimativa: confirme com a prefeitura e o Sebrae.'
+  },
   aprender: {
     titulo: 'Guias',
     texto: 'Textos curtos sobre o caminho do dinheiro (cliente → PJ → PF), receber, pagar contas, organizar com dívidas, impostos do MEI, imposto de renda e como pagar menos imposto do jeito certo.'

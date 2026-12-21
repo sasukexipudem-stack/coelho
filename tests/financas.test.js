@@ -112,3 +112,38 @@ test('IR: tabela, redução da Lei 15.270, simplificado × completo com convêni
   assert.equal(d.imposto, d.completo);
   assert.ok(d.completo < d.simplificado);
 });
+
+// ---------- sem MEI (autônomo) ----------
+import { inssAutonomoMes, carneLeaoMes, issAutonomoMes, estimativaAutonomo } from '../js/financas.js';
+const R26 = { ...FISCAL[2026], ano: 2026 };
+
+test('autônomo: INSS, carnê-leão e ISS do mês', () => {
+  assert.equal(inssAutonomoMes(4500_00, 'simplificado', R26), 178_31);
+  assert.equal(inssAutonomoMes(0, 'simplificado', R26), 0);
+  assert.equal(inssAutonomoMes(6000_00, 'normal', R26), 1200_00);
+  assert.equal(inssAutonomoMes(1000_00, 'normal', R26), 324_20);           // mínimo
+  assert.equal(inssAutonomoMes(20000_00, 'normal', R26), 1695_11);         // teto
+  const cl = R26.autonomo.carneLeao;
+  assert.equal(carneLeaoMes({ receita: 4500_00, inss: 178_31, ano: 2026, cl }), 0);   // até R$ 5 mil: redução zera
+  assert.equal(carneLeaoMes({ receita: 4500_00, inss: 178_31, ano: 2025, cl }), 200_39);   // exemplo da Receita (desconto simplificado)
+  assert.equal(carneLeaoMes({ receita: 5000_00, ano: 2026, cl }), 0);
+  assert.equal(carneLeaoMes({ receita: 4770_00, inss: 178_31, dependentes: 1, ano: 2026, cl }), 0);
+  assert.equal(carneLeaoMes({ receita: 6000_00, inss: 1200_00, ano: 2026, cl }), 231_52);
+  assert.equal(issAutonomoMes(4500_00, { modo: 'porcento', porcento: 0.03 }), 135_00);
+  assert.equal(issAutonomoMes(4500_00, { modo: 'fixo', fixoAno: 600_00 }), 50_00);
+  assert.equal(issAutonomoMes(4500_00, { modo: 'nao' }), 0);
+});
+
+test('autônomo: ano inteiro e gasto que passa para o mês seguinte', () => {
+  const e = estimativaAutonomo({ receitas: Array(12).fill(4500_00), meses: 12, iss: { modo: 'porcento', porcento: 0.03 }, ano: 2026, r: R26 });
+  assert.equal(e.faturamento, 54000_00);
+  assert.equal(e.inss, 12 * 178_31);
+  assert.equal(e.carneLeao, 0);
+  assert.equal(e.iss, 1620_00);
+  assert.equal(e.ir.imposto, 0);
+  assert.equal(e.total, 12 * 178_31 + 1620_00);
+  assert.equal(e.acerto, 0);
+  const g = estimativaAutonomo({ receitas: [1000_00, 4000_00], despesas: [3000_00, 0], meses: 2, iss: { modo: 'nao' }, ano: 2026, r: R26 });
+  assert.deepEqual(g.meses.map(m => m.livroCaixa), [1000_00, 2000_00]);
+  assert.equal(g.livroCaixa, 3000_00);
+});

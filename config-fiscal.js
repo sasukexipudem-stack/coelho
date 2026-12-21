@@ -37,6 +37,20 @@ export const FISCAL = {
       // até reducaoAte: constante − fator × rendimentos tributáveis. Sempre limitada ao imposto calculado.
       reducao: { desde: 2026, maxima: 2694_15, constante: 8429_73, fator: 0.095575 }
     },
+    autonomo: {                       // trabalhar SEM MEI, como autônomo no CPF (contribuinte individual)
+      inssSimplificado: 0.11,         // plano simplificado: 11% do salário mínimo (só quem atende pessoa física; aposenta por idade com 1 salário mínimo)
+      inssNormal: 0.20,               // plano normal: 20% do que ganhou no mês, entre o salário mínimo e o teto
+      tetoINSS: 8475_55,              // CONFERIR — teto do INSS (fontes citam R$ 8.475,55 e R$ 8.537,55)
+      inssVencimentoDia: 15,          // guia do INSS (GPS) vence dia 15 do mês seguinte
+      codigoINSS: { simplificado: "1163", normal: "1007" }, // CONFERIR — códigos da GPS (mensal)
+      carneLeao: {                    // CONFERIR — imposto de renda mensal de quem recebe de pessoa física (DARF 0190, até o último dia útil do mês seguinte)
+        tabela: [[2428_80, 0, 0], [2826_65, 0.075, 182_16], [3751_05, 0.15, 394_16], [4664_68, 0.225, 675_49], [Infinity, 0.275, 908_73]],
+        dependente: 189_59,           // por dependente, por mês
+        descontoSimplificado: 607_20, // CONFERIR — desconto simplificado mensal (no lugar das deduções, se for maior): com ele, até R$ 5 mil no mês zera
+        reducao: { desde: 2026, ate: 5000_00, maxima: 312_89, fim: 7350_00, constante: 978_62, fator: 0.133145 } // Lei 15.270/2025 (mensal)
+      },
+      issPadrao: 0.03                 // CONFERIR — ISS da prefeitura: cada cidade tem a sua regra (2% a 5% do serviço, valor fixo ou isento)
+    },
     links: {                          // CONFERIR
       portalEmpreendedor: "https://www.gov.br/empresas-e-negocios/pt-br/empreendedor",
       emissorNFSe: "https://www.nfse.gov.br/EmissorNacional",
@@ -73,6 +87,20 @@ export const FISCAL = {
       // CONFERIR — Lei 15.270/2025, art. 3º: redução anual. Até isencaoAnual: até `maxima` (zera o imposto);
       // até reducaoAte: constante − fator × rendimentos tributáveis. Sempre limitada ao imposto calculado.
       reducao: { desde: 2026, maxima: 2694_15, constante: 8429_73, fator: 0.095575 }
+    },
+    autonomo: {                       // trabalhar SEM MEI, como autônomo no CPF (contribuinte individual)
+      inssSimplificado: 0.11,         // plano simplificado: 11% do salário mínimo (só quem atende pessoa física; aposenta por idade com 1 salário mínimo)
+      inssNormal: 0.20,               // plano normal: 20% do que ganhou no mês, entre o salário mínimo e o teto
+      tetoINSS: 8475_55,              // CONFERIR — teto do INSS (fontes citam R$ 8.475,55 e R$ 8.537,55)
+      inssVencimentoDia: 15,          // guia do INSS (GPS) vence dia 15 do mês seguinte
+      codigoINSS: { simplificado: "1163", normal: "1007" }, // CONFERIR — códigos da GPS (mensal)
+      carneLeao: {                    // CONFERIR — imposto de renda mensal de quem recebe de pessoa física (DARF 0190, até o último dia útil do mês seguinte)
+        tabela: [[2428_80, 0, 0], [2826_65, 0.075, 182_16], [3751_05, 0.15, 394_16], [4664_68, 0.225, 675_49], [Infinity, 0.275, 908_73]],
+        dependente: 189_59,           // por dependente, por mês
+        descontoSimplificado: 607_20, // CONFERIR — desconto simplificado mensal (no lugar das deduções, se for maior): com ele, até R$ 5 mil no mês zera
+        reducao: { desde: 2026, ate: 5000_00, maxima: 312_89, fim: 7350_00, constante: 978_62, fator: 0.133145 } // Lei 15.270/2025 (mensal)
+      },
+      issPadrao: 0.03                 // CONFERIR — ISS da prefeitura: cada cidade tem a sua regra (2% a 5% do serviço, valor fixo ou isento)
     },
     links: {                          // CONFERIR
       portalEmpreendedor: "https://www.gov.br/empresas-e-negocios/pt-br/empreendedor",

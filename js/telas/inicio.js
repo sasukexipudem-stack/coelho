@@ -30,8 +30,10 @@ function cartaoTeto(perfil, recebido, hoje) {
 
   if (!perfil.temMEI) {
     return h('div', { class: 'aviso' },
-      h('p', {}, 'Você ainda não colocou o seu MEI no app.'),
-      botao('🏢', 'Colocar ou abrir o MEI', () => ir('config/perfil')));
+      h('p', {}, 'Você está sem MEI. Em Impostos o app mostra quanto você paga como autônomo e quanto pagaria com o MEI.'),
+      h('div', { class: 'atalhos' },
+        botao('🧾', 'Ver meus impostos', () => ir('impostos'), 'btn-pequeno'),
+        botao('🏢', 'Colocar ou abrir o MEI', () => ir('config/perfil'), 'btn-pequeno')));
   }
   const teto = tetoDoAno(r, ano, perfil.dataAbertura);
   if (!teto) {

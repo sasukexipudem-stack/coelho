@@ -146,21 +146,82 @@ export function estimativaIR({ faturamento = 0, despesas = 0, outrosRendimentos 
   const tributavelMEI = lucro - isento;
   const tributavel = tributavelMEI + outrosRendimentos;
 
-  // modelo simplificado: 20% de desconto (com teto). Completo: dependentes + saúde (sem teto).
-  const descontoSimplificado = Math.min(Math.round(tributavel * 0.2), ir.descontoSimplificadoMax);
   const deducoesCompleto = (deducoes.dependentes || 0) * ir.deducaoDependente + (deducoes.saude || 0);
-  const red = ir.reducao && ano >= ir.reducao.desde ? reducaoIR(tributavel, ir) : 0;
-  const final = (base) => { const imp = impostoTabela(Math.max(0, base), ir.tabelaAnual); return imp - Math.min(red, imp); };
-  const simplificado = final(tributavel - descontoSimplificado);
-  const completo = final(tributavel - deducoesCompleto);
-  const melhor = completo < simplificado ? 'completo' : 'simplificado';
-  const imposto = Math.min(simplificado, completo);
+  const { descontoSimplificado, reducao: red, simplificado, completo, melhor, imposto } = irAnual({ tributavel, deducoesCompleto, ano, ir });
   return {
     lucro, isento, tributavelMEI, tributavel,
     descontoSimplificado, deducoesCompleto, reducao: red,
     simplificado, completo, melhor, imposto,
     obrigaDeclarar: tributavel > ir.limiteDeclaracao,
     situacao: imposto === 0 ? 'isento' : red > 0 ? 'reducao' : 'paga'
+  };
+}
+
+/** Declaração anual: simplificado (20% com teto) × completo (deduções sem teto), com a redução da Lei 15.270. */
+export function irAnual({ tributavel = 0, deducoesCompleto = 0, ano = 9999, ir }) {
+  const descontoSimplificado = Math.min(Math.round(tributavel * 0.2), ir.descontoSimplificadoMax);
+  const reducao = ir.reducao && ano >= ir.reducao.desde ? reducaoIR(tributavel, ir) : 0;
+  const final = (base) => { const imp = impostoTabela(Math.max(0, base), ir.tabelaAnual); return imp - Math.min(reducao, imp); };
+  const simplificado = final(tributavel - descontoSimplificado);
+  const completo = final(tributavel - deducoesCompleto);
+  return { descontoSimplificado, reducao, simplificado, completo, melhor: completo < simplificado ? 'completo' : 'simplificado', imposto: Math.min(simplificado, completo) };
+}
+
+// ---------- sem MEI: autônomo no CPF ----------
+
+/** INSS do autônomo no mês (só nos meses em que trabalhou). Simplificado: 11% do mínimo. Normal: 20% do ganho, entre o mínimo e o teto. */
+export function inssAutonomoMes(receita, plano, r) {
+  if (!(receita > 0)) return 0;
+  const a = r.autonomo;
+  if (plano === 'normal') return Math.round(a.inssNormal * Math.min(Math.max(receita, r.salarioMinimo), a.tetoINSS));
+  return Math.round(a.inssSimplificado * r.salarioMinimo);
+}
+
+/** Carnê-leão do mês: tabela mensal sobre (recebido − o maior entre [gastos do livro caixa + INSS + dependentes] e o desconto simplificado), menos a redução da Lei 15.270. */
+export function carneLeaoMes({ receita = 0, despesas = 0, inss = 0, dependentes = 0, ano = 9999, cl }) {
+  if (!(receita > 0)) return 0;
+  const base = Math.max(0, receita - Math.max(despesas + inss + dependentes * cl.dependente, cl.descontoSimplificado || 0));
+  const imp = impostoTabela(base, cl.tabela);
+  const rd = cl.reducao;
+  const red = !rd || ano < rd.desde ? 0 : receita <= rd.ate ? rd.maxima : receita <= rd.fim ? Math.max(0, Math.round(rd.constante - rd.fator * receita)) : 0;
+  return imp - Math.min(red, imp);
+}
+
+/** ISS da prefeitura no mês: % do serviço, valor fixo por ano (dividido em 12) ou nada. */
+export function issAutonomoMes(receita, iss = {}) {
+  if (iss.modo === 'nao') return 0;
+  if (iss.modo === 'fixo') return Math.round((iss.fixoAno || 0) / 12);
+  return receita > 0 ? Math.round(receita * (iss.porcento ?? 0)) : 0;
+}
+
+/**
+ * Tudo o que o autônomo sem MEI paga no ano: INSS, carnê-leão e ISS mês a mês, e o acerto na declaração.
+ * receitas/despesas: 12 valores (centavos) por mês; meses: quantos meses contar (do 1º em diante).
+ * Gasto do livro caixa maior que o recebido no mês passa para o mês seguinte (no mesmo ano).
+ */
+export function estimativaAutonomo({ receitas = [], despesas = [], meses = 12, plano = 'simplificado', iss = {}, outrosRendimentos = 0, deducoes = {}, ano = 9999, r }) {
+  const lista = [];
+  let sobraGasto = 0;
+  for (let m = 0; m < meses; m++) {
+    const receita = receitas[m] || 0;
+    const gasto = (despesas[m] || 0) + sobraGasto;
+    const usado = Math.min(gasto, receita);
+    sobraGasto = gasto - usado;
+    const inss = inssAutonomoMes(receita, plano, r);
+    const carneLeao = carneLeaoMes({ receita, despesas: usado, inss, dependentes: deducoes.dependentes || 0, ano, cl: r.autonomo.carneLeao });
+    lista.push({ mes: m + 1, receita, livroCaixa: usado, inss, carneLeao, iss: issAutonomoMes(receita, iss) });
+  }
+  const soma = (k) => lista.reduce((s, x) => s + x[k], 0);
+  const faturamento = soma('receita'), livroCaixa = soma('livroCaixa'), inss = soma('inss'), carneLeao = soma('carneLeao'), issTotal = soma('iss');
+  const tributavel = faturamento + outrosRendimentos;
+  const deducoesCompleto = livroCaixa + inss + (deducoes.dependentes || 0) * r.ir.deducaoDependente + (deducoes.saude || 0);
+  const anual = irAnual({ tributavel, deducoesCompleto, ano, ir: r.ir });
+  return {
+    meses: lista, faturamento, livroCaixa, inss, carneLeao, iss: issTotal, tributavel, deducoesCompleto,
+    ir: anual,
+    acerto: anual.imposto - carneLeao,              // > 0: paga na declaração; < 0: recebe de volta (restituição)
+    total: inss + issTotal + anual.imposto,         // custo de verdade no ano
+    obrigaDeclarar: tributavel > r.ir.limiteDeclaracao
   };
 }
 
