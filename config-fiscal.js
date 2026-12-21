@@ -59,6 +59,12 @@ export const FISCAL = {
       limiteME: 360000_00,            // acima disso vira EPP
       contadorPadrao: 400_00,         // CONFERIR — mensalidade média de contador para ME pequena (muda muito por cidade)
       dasVencimentoDia: 20,
+      opcaoAte: "31/12",               // CONFERIR — sair do MEI por opção: pedido até 31/12 vale a partir de 1º de janeiro seguinte (LC 227/2026 + Res. CGSN 190/2026: em janeiro não vale mais para o mesmo ano)
+      transicao: {                    // CONFERIR — Res. CGSN 198/2026 (art. 144-G), fonte única: quem passou de R$ 81 mil em 2026 com o limite de 2027 maior
+        ate20ContinuaMEI: true,         // passou até 20%: continua MEI em 2027 (paga o DAS do excesso de 2026)
+        voltaSeAte: 110000_00,          // passou mais de 20% mas recebeu até isto: pode pedir para voltar ao MEI
+        pedidoDe: "01/01/2027", pedidoAte: "29/01/2027"
+      },
       linkSimples: "https://www8.receita.fazenda.gov.br/SimplesNacional/" // CONFERIR — portal do Simples (desenquadramento do SIMEI)
     },
     links: {                          // CONFERIR
@@ -120,6 +126,7 @@ export const FISCAL = {
       limiteME: 360000_00,            // acima disso vira EPP
       contadorPadrao: 400_00,         // CONFERIR — mensalidade média de contador para ME pequena (muda muito por cidade)
       dasVencimentoDia: 20,
+      opcaoAte: "31/12",               // CONFERIR — sair do MEI por opção: pedido até 31/12 vale a partir de 1º de janeiro seguinte (LC 227/2026 + Res. CGSN 190/2026: em janeiro não vale mais para o mesmo ano)
       linkSimples: "https://www8.receita.fazenda.gov.br/SimplesNacional/" // CONFERIR — portal do Simples (desenquadramento do SIMEI)
     },
     links: {                          // CONFERIR
