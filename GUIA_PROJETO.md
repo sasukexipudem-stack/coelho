@@ -1,6 +1,6 @@
 # Guia do projeto Coelho — ÍNDICE (para novas sessões)
 
-Estado em 21/12/2026: **v0.8.0** publicada no GitHub Pages (6 fases feitas + ajustes). Tem: PWA offline com menu de baixo e telas em painel, orçamento em 4 passos com etapa numa tela só (dias por serviço, quem trabalha: só eu / eu e o parceiro / parceiro + ajudante; o parceiro recebe direto do cliente), parceiro, recebimentos, relatório, obrigações, nota fiscal **só quando o cliente pede**, backup, finanças (PJ e PF, contas fixas, dívidas, salário) e impostos (IR com convênio da esposa e dependentes, guias; **sem MEI** simula INSS, carnê-leão e ISS de autônomo e compara com o MEI). Sem voz.
+Estado em 21/12/2026: **v0.9.0** publicada no GitHub Pages (6 fases feitas + ajustes). Tem: PWA offline com menu de baixo e telas em painel, orçamento em 4 passos com etapa numa tela só (dias por serviço, quem trabalha: só eu / eu e o parceiro / parceiro + ajudante; o parceiro recebe direto do cliente), parceiro, recebimentos, relatório, obrigações, nota fiscal **só quando o cliente pede**, backup, finanças (PJ e PF, contas fixas, dívidas, salário) e impostos (IR com convênio da esposa e dependentes, guias; **sem MEI** simula INSS, carnê-leão e ISS de autônomo e compara com o MEI; **passou do limite** → tela virar ME com impostos da microempresa, passo a passo e documentos). Sem voz.
 
 App de orçamentos, controle do MEI e finanças pessoais para um pedreiro autônomo **leigo em finanças e com dívidas** (Android, Chrome). Sem backend: tudo fica no IndexedDB do celular. Pedido original completo: [PROMPT.md](PROMPT.md) (leia só a seção da fase que vai fazer).
 
@@ -41,6 +41,7 @@ App de orçamentos, controle do MEI e finanças pessoais para um pedreiro autôn
 | backup: fazer, trazer de volta, lembrete de 7 dias | [backup](docs/guia/backup.md) | `js/backup.js`, `js/telas/backup.js` |
 | finanças: gasto/entrada, PJ → PF, plano do mês, contas fixas, dívidas | [financas](docs/guia/financas.md) | `js/financas.js`, `js/telas/financas.js`, `contas.js`, `dividas.js` |
 | aba Impostos, imposto de renda, impostos sem MEI (autônomo), guias (aprender) | [impostos-ir](docs/guia/impostos-ir.md) | `js/telas/impostos.js`, `aprender.js` |
+| passou do limite do MEI, virar ME (microempresa), impostos da ME, passo a passo e documentos | [virar-me](docs/guia/virar-me.md) | `js/telas/virar-me.js` |
 | dados de exemplo (colocar/tirar) | [exemplo](docs/guia/exemplo.md) | `js/exemplo.js` |
 | testes, servidor local, publicar no GitHub Pages | [testes-publicar](docs/guia/testes-publicar.md) | `tests/`, `tools/`, `package.json` |
 

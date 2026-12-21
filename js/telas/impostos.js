@@ -39,6 +39,9 @@ export async function mostrar() {
     titulo: 'Impostos',
     ajuda: 'impostos',
     corpo: [
+      teto && recebidoAno > teto * 0.7 ? h('div', { class: 'aviso ' + (recebidoAno > teto ? 'ruim' : '') },
+        h('p', {}, recebidoAno > teto ? `Você passou do limite do MEI (${brl(recebidoAno)} de ${brl(teto)}). Veja o que fazer e quanto vai pagar como ME.` : `Você já usou ${Math.round(recebidoAno / teto * 100)}% do limite do MEI. Veja o que acontece se passar.`),
+        botao('🚀', 'Passou do limite: virar ME', () => irPara('virar-me'), 'btn-pequeno')) : null,
       h('div', { class: 'kpis' },
         kpi('DAS do mês', brl(das), { sub: dasPago ? '✔ pago' : `vence dia ${r.das.vencimentoDia}`, classe: dasPago ? 'bom' : '', acao: () => irPara('das/' + mesPassado) }),
         kpi('Limite do MEI', teto ? `${Math.round(recebidoAno / teto * 100)}%` : '—', { sub: teto ? `${brl(recebidoAno)} de ${brl(teto)}` : 'sem MEI', acao: () => irPara('inicio') }),
@@ -62,7 +65,8 @@ export async function mostrar() {
       secao('📚 Entenda'),
       lista([
         ...TEMAS_IMPOSTO.map(([id, ico, titulo, sub]) => itemLista({ ico, titulo, sub, acao: () => irPara('aprender/' + id) })),
-        itemLista({ ico: '🧮', titulo: 'Calcular meu imposto de renda', sub: 'Com o que você recebeu e gastou no ano', acao: () => irPara('ir/' + ano) })
+        itemLista({ ico: '🧮', titulo: 'Calcular meu imposto de renda', sub: 'Com o que você recebeu e gastou no ano', acao: () => irPara('ir/' + ano) }),
+        itemLista({ ico: '🚀', titulo: 'Passou do limite? Virar ME', sub: 'Impostos da microempresa, documentos e passo a passo', acao: () => irPara('virar-me') })
       ])
     ]
   });
@@ -279,6 +283,7 @@ async function mostrarSemMEI({ recebimentos, movimentos }) {
       secao('📚 Entenda'),
       lista([
         itemLista({ ico: '🧾', titulo: 'Como abrir o MEI', sub: 'Passo a passo', acao: () => irPara('config/perfil') }),
+        itemLista({ ico: '🚀', titulo: 'E se crescer? Microempresa (ME)', sub: 'Quanto pagaria como ME', acao: () => irPara('virar-me') }),
         ...TEMAS_IMPOSTO.filter(([id]) => id !== 'impostos').map(([id, ico, titulo, sub]) => itemLista({ ico, titulo, sub, acao: () => irPara('aprender/' + id) }))
       ])
     ].filter(Boolean)

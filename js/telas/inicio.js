@@ -51,7 +51,8 @@ function cartaoTeto(perfil, recebido, hoje) {
     faixa === 'verde' ? null : h('p', { class: 'erro pequeno' }, TEXTO_FAIXA[faixa]),
     faixa === 'passou' || faixa === 'grave'
       ? h('p', { class: 'pequeno' }, `Limite com a margem de 20%: ${brl(tetoComTolerancia(r, teto))}.`)
-      : null);
+      : null,
+    faixa === 'verde' ? null : botao('🚀', faixa === 'passou' || faixa === 'grave' ? 'O que fazer: virar ME' : 'E se eu passar do limite?', () => ir('virar-me'), 'btn-pequeno'));
 }
 
 /** Faixa laranja quando os dados de exemplo estão carregados (para ninguém achar que é de verdade). */

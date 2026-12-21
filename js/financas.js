@@ -238,3 +238,44 @@ export function reducaoIR(rendimentos, ir) {
   if (rendimentos <= ir.reducaoAte) return Math.max(0, Math.round(r.constante - r.fator * rendimentos));
   return 0;
 }
+
+// ---------- virar ME (Simples Nacional) ----------
+
+/** Alíquota efetiva do Simples: (receita de 12 meses × alíquota − parcela a deduzir) ÷ receita. */
+export function aliquotaEfetiva(rbt12, tabela) {
+  if (!(rbt12 > 0)) return tabela[0][1];
+  const [, aliq, ded] = tabela.find(([ate]) => rbt12 <= ate) || tabela[tabela.length - 1];
+  return (rbt12 * aliq - ded) / rbt12;
+}
+
+/**
+ * Quanto custa por ano ser ME (obra = Anexo IV): DAS sobre o faturamento, INSS do pró-labore
+ * (20% da empresa + 11% do dono), IR do pró-labore (tabela mensal) e o contador.
+ * O que sobra o dono tira como lucro, sem imposto de renda (com a contabilidade em dia).
+ */
+export function custoME({ faturamento = 0, proLabore, contador, r }) {
+  const me = r.me;
+  const pl = proLabore ?? r.salarioMinimo;
+  const mensal = contador ?? me.contadorPadrao;
+  const aliquota = aliquotaEfetiva(faturamento, me.anexoIV);
+  const das = Math.round(faturamento * aliquota);
+  const cpp = Math.round(pl * me.cpp) * 12;
+  const inssSocio = Math.round(pl * me.inssSocio) * 12;
+  const irProLabore = carneLeaoMes({ receita: pl, inss: Math.round(pl * me.inssSocio), ano: r.ano, cl: r.autonomo.carneLeao }) * 12;
+  const contadorAno = mensal * 12;
+  const impostos = das + cpp + inssSocio + irProLabore;
+  return { aliquota, das, cpp, inssSocio, irProLabore, contador: contadorAno, impostos, total: impostos + contadorAno, passaLimiteME: faturamento > me.limiteME };
+}
+
+/**
+ * Quanto custa o ano em que passou do limite do MEI.
+ * ate20: DAS a mais sobre o excesso (alíquota da 1ª faixa do anexo). acima20: o ano inteiro vira ME:
+ * DAS de ME sobre tudo menos os DAS do MEI já pagos (fora juros e multa, que o contador calcula).
+ */
+export function custoExcesso({ situacao, dasMEIPagos = 0, r }) {
+  const primeira = r.me.anexoIV[0][1];
+  if (situacao.caso === 'ate20') return Math.round(situacao.excesso * primeira);
+  if (situacao.caso === 'acima20') return Math.max(0, Math.round(situacao.total * aliquotaEfetiva(situacao.total, r.me.anexoIV)) - dasMEIPagos);
+  return 0;
+}
+

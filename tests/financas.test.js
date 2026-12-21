@@ -147,3 +147,36 @@ test('autônomo: ano inteiro e gasto que passa para o mês seguinte', () => {
   assert.deepEqual(g.meses.map(m => m.livroCaixa), [1000_00, 2000_00]);
   assert.equal(g.livroCaixa, 3000_00);
 });
+
+// ---------- virar ME ----------
+import { aliquotaEfetiva, custoME, custoExcesso } from '../js/financas.js';
+import { situacaoExcesso } from '../js/calculos.js';
+
+test('ME: alíquota efetiva do Anexo IV e custo do ano', () => {
+  const t = R26.me.anexoIV;
+  assert.equal(aliquotaEfetiva(120000_00, t), 0.045);
+  assert.equal(aliquotaEfetiva(240000_00, t), (240000_00 * 0.09 - 8100_00) / 240000_00);   // 5,625%
+  const c = custoME({ faturamento: 120000_00, r: R26 });
+  assert.equal(c.das, 5400_00);
+  assert.equal(c.cpp, 324_20 * 12);
+  assert.equal(c.inssSocio, 178_31 * 12);
+  assert.equal(c.irProLabore, 0);
+  assert.equal(c.contador, 4800_00);
+  assert.equal(c.total, 5400_00 + 324_20 * 12 + 178_31 * 12 + 4800_00);
+});
+
+test('passou do limite do MEI: até 20% e acima de 20%', () => {
+  const mes = (v) => Array(12).fill(v);
+  const dentro = situacaoExcesso(mes(6000_00), 81000_00);
+  assert.equal(dentro.caso, 'dentro');
+  assert.equal(dentro.falta, 9000_00);
+  const a = situacaoExcesso(mes(7500_00), 81000_00);        // 90 mil
+  assert.equal(a.caso, 'ate20');
+  assert.equal(a.excesso, 9000_00);
+  assert.equal(a.mesPassou, 11);                            // 82,5 mil em novembro
+  assert.equal(custoExcesso({ situacao: a, r: R26 }), 405_00);
+  const g = situacaoExcesso(mes(10000_00), 81000_00);       // 120 mil
+  assert.equal(g.caso, 'acima20');
+  assert.equal(g.mesPassou, 10);                            // passou de 97,2 mil em outubro
+  assert.equal(custoExcesso({ situacao: g, dasMEIPagos: 12 * 86_05, r: R26 }), 5400_00 - 12 * 86_05);
+});

@@ -223,6 +223,21 @@ export function faixaTeto(recebido, teto, tolerancia = 0.20) {
   return { pct, faixa };
 }
 
+/**
+ * Passou do limite do MEI? caso: 'dentro' | 'ate20' (continua MEI até 31/12, paga o excesso, vira ME em 1º/jan)
+ * | 'acima20' (deixa de ser MEI desde o começo do ano). mesPassou: mês (1–12) em que passou do limite
+ * (ou dos 20%, no caso grave), pelo acumulado de recebidoMes.
+ */
+export function situacaoExcesso(recebidoMes, teto, tolerancia = 0.20) {
+  const total = recebidoMes.reduce((s, v) => s + v, 0);
+  const comMargem = Math.round(teto * (1 + tolerancia));
+  const caso = !teto || total <= teto ? 'dentro' : total <= comMargem ? 'ate20' : 'acima20';
+  const marco = caso === 'acima20' ? comMargem : teto;
+  let soma = 0, mesPassou = 0;
+  if (caso !== 'dentro') for (let m = 0; m < recebidoMes.length; m++) { soma += recebidoMes[m]; if (soma > marco) { mesPassou = m + 1; break; } }
+  return { total, teto, comMargem, excesso: Math.max(0, total - teto), falta: Math.max(0, teto - total), caso, mesPassou };
+}
+
 // ---------- Projeção ----------
 
 function diaUTC(iso) {

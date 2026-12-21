@@ -299,6 +299,12 @@ const AJUDA = {
     texto: 'O app pega o que você recebeu no ano e os gastos lançados na conta PJ, calcula o lucro, a parte isenta (32% para serviço) e a parte tributável.\n' +
       'Diz se você precisa declarar e se deve pagar. É uma estimativa: para casos com outros rendimentos, confirme com um contador.'
   },
+  'virar-me': {
+    titulo: 'Passou do limite do MEI',
+    texto: 'Se passar do limite do ano em até 20%, você continua MEI até dezembro, paga um DAS a mais sobre o que passou e vira microempresa (ME) em janeiro.\n' +
+      'Se passar mais de 20%, perde o MEI desde o começo do ano e paga como ME o ano todo.\n' +
+      'A tela mostra quanto pagaria como ME (DAS da obra + INSS do pró-labore + contador), compara com MEI e autônomo, e tem o passo a passo e os documentos. Marque o que já fez.'
+  },
   autonomo: {
     titulo: 'Impostos sem MEI',
     texto: 'Sem MEI, quem trabalha por conta própria paga: INSS (11% do salário mínimo ou 20% do que ganhou), carnê-leão (o imposto de renda de cada mês, que fica zero até uns R$ 5 mil no mês) e o ISS da prefeitura.\n' +

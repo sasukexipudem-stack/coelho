@@ -51,6 +51,16 @@ export const FISCAL = {
       },
       issPadrao: 0.03                 // CONFERIR — ISS da prefeitura: cada cidade tem a sua regra (2% a 5% do serviço, valor fixo ou isento)
     },
+    me: {                             // CONFERIR — virar microempresa (ME) no Simples Nacional, depois de passar do limite do MEI
+      // Obra (construção civil) fica no Anexo IV: [receita dos últimos 12 meses até, alíquota, parcela a deduzir]. O INSS da empresa (CPP) fica FORA do DAS.
+      anexoIV: [[180000_00, 0.045, 0], [360000_00, 0.09, 8100_00], [720000_00, 0.102, 12420_00], [1800000_00, 0.14, 39780_00], [3600000_00, 0.22, 183780_00], [4800000_00, 0.33, 828000_00]],
+      cpp: 0.20,                      // INSS da empresa sobre o pró-labore (Anexo IV paga à parte)
+      inssSocio: 0.11,                // INSS descontado do dono sobre o pró-labore
+      limiteME: 360000_00,            // acima disso vira EPP
+      contadorPadrao: 400_00,         // CONFERIR — mensalidade média de contador para ME pequena (muda muito por cidade)
+      dasVencimentoDia: 20,
+      linkSimples: "https://www8.receita.fazenda.gov.br/SimplesNacional/" // CONFERIR — portal do Simples (desenquadramento do SIMEI)
+    },
     links: {                          // CONFERIR
       portalEmpreendedor: "https://www.gov.br/empresas-e-negocios/pt-br/empreendedor",
       emissorNFSe: "https://www.nfse.gov.br/EmissorNacional",
@@ -101,6 +111,16 @@ export const FISCAL = {
         reducao: { desde: 2026, ate: 5000_00, maxima: 312_89, fim: 7350_00, constante: 978_62, fator: 0.133145 } // Lei 15.270/2025 (mensal)
       },
       issPadrao: 0.03                 // CONFERIR — ISS da prefeitura: cada cidade tem a sua regra (2% a 5% do serviço, valor fixo ou isento)
+    },
+    me: {                             // CONFERIR — virar microempresa (ME) no Simples Nacional, depois de passar do limite do MEI
+      // Obra (construção civil) fica no Anexo IV: [receita dos últimos 12 meses até, alíquota, parcela a deduzir]. O INSS da empresa (CPP) fica FORA do DAS.
+      anexoIV: [[180000_00, 0.045, 0], [360000_00, 0.09, 8100_00], [720000_00, 0.102, 12420_00], [1800000_00, 0.14, 39780_00], [3600000_00, 0.22, 183780_00], [4800000_00, 0.33, 828000_00]],
+      cpp: 0.20,                      // INSS da empresa sobre o pró-labore (Anexo IV paga à parte)
+      inssSocio: 0.11,                // INSS descontado do dono sobre o pró-labore
+      limiteME: 360000_00,            // acima disso vira EPP
+      contadorPadrao: 400_00,         // CONFERIR — mensalidade média de contador para ME pequena (muda muito por cidade)
+      dasVencimentoDia: 20,
+      linkSimples: "https://www8.receita.fazenda.gov.br/SimplesNacional/" // CONFERIR — portal do Simples (desenquadramento do SIMEI)
     },
     links: {                          // CONFERIR
       portalEmpreendedor: "https://www.gov.br/empresas-e-negocios/pt-br/empreendedor",

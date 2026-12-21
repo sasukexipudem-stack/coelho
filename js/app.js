@@ -24,6 +24,7 @@ import * as financas from './telas/financas.js';
 import * as contas from './telas/contas.js';
 import * as dividas from './telas/dividas.js';
 import * as impostos from './telas/impostos.js';
+import * as virarME from './telas/virar-me.js';
 import * as aprender from './telas/aprender.js';
 
 // Para uma tela nova: crie js/telas/<nome>.js com export async function mostrar(parametros),
@@ -63,6 +64,7 @@ const ROTAS = {
   divida: dividas.mostrar,              // #/divida/<id> ou /nova
   impostos: impostos.mostrar,
   ir: impostos.mostrarIR,               // #/ir[/<ano>]
+  'virar-me': virarME.mostrar,          // #/virar-me — passou do limite do MEI
   autonomo: impostos.mostrarAutonomo,   // #/autonomo[/<ano>] — sem MEI
   aprender: aprender.mostrar,           // #/aprender[/<tema>]
   'em-breve': emBreve.mostrar

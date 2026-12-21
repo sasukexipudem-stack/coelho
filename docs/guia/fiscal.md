@@ -23,6 +23,7 @@
 - Todos os `// CONFERIR` do `config-fiscal.js` com contador/Sebrae.
 
 ## Decisões e mudanças (mais nova primeiro)
+- D20 (v0.9.0, 21/12/2026): `situacaoExcesso` e bloco `me` (Simples, Anexo IV) no config. Ver [virar-me](virar-me.md).
 - D17 (v0.6.0, 20/12/2026): bloco `ir` por ano (Lei 15.270/2025), CONFERIR. Ver [impostos-ir](impostos-ir.md).
 - D15 (v0.4.0, 19/12/2026): link `dasn` (DASN-SIMEI) em `links`, CONFERIR. Prazos e passos em [obrigacoes](obrigacoes.md).
 - D10 (v0.2.0, 18/12/2026): contas de orçamento e divisão em `calculos.js` (ver [orcamento](orcamento.md) e [cobranca-parceiro](cobranca-parceiro.md)). Só a parte do responsável entra no faturamento dele.
