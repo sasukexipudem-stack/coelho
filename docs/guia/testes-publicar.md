@@ -16,8 +16,11 @@
 - Funções de conta novas: sempre com teste.
 - Testar sem internet no computador: abra o app uma vez, pare o servidor (`preview_stop`) e recarregue. As telas têm que abrir pelo service worker. Se uma tela nova não abrir, faltou o arquivo em `ARQUIVOS`.
 
+- Conferir o site publicado: o painel de navegador do app Claude **não** registra service worker de site de fora (erro "unknown error occurred when fetching the script", até para arquivo que não existe). Use o Chrome de verdade com perfil temporário (`--headless=new --user-data-dir=<pasta temporária>`): abra o site, feche e abra de novo com `--host-resolver-rules="MAP * ~NOTFOUND"` (sem internet nenhuma).
+
 ## Em aberto / não testado
 - Teste offline real no celular (modo avião) — roteiro no README.
 
 ## Decisões e mudanças (mais nova primeiro)
+- D24 (v0.12.0, 22/12/2026): site publicado testado no Chrome 159 do computador, com e sem internet.
 - D8 (v0.1.0, 18/12/2026): primeira publicação.
