@@ -22,4 +22,5 @@
 - Compartilhar pelo WhatsApp e escolher o arquivo do Drive só no celular.
 
 ## Decisões e mudanças (mais nova primeiro)
+- D24 (v0.12.0, 22/12/2026): com exemplo ligado, a meta `agenda` também sai como era antes (igual à `financas`).
 - D16 (v0.5.0, 19/12/2026): criado na fase 5. Exportar o orçamento entre parceiros (PROMPT §5.8) continua substituído pelo recibo por etapa (D11).

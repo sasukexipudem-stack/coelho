@@ -14,6 +14,7 @@
 - `.nojekyll` na raiz (o Pages entrega os arquivos como estão).
 - Publicar: `npm test` → subir `VERSAO` no `sw.js` → commit → `git push`. Em ~1 min o Pages atualiza; no celular aparece a faixa azul "Nova versão" ao reabrir o app.
 - Funções de conta novas: sempre com teste.
+- Testar sem internet no computador: abra o app uma vez, pare o servidor (`preview_stop`) e recarregue. As telas têm que abrir pelo service worker. Se uma tela nova não abrir, faltou o arquivo em `ARQUIVOS`.
 
 ## Em aberto / não testado
 - Teste offline real no celular (modo avião) — roteiro no README.

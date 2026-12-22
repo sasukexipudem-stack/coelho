@@ -7,7 +7,7 @@ import {
   lerPerfil, lerConfig, salvarConfig, lerOrcamento, salvarOrcamento, novoOrcamento, listarOrcamentos,
   listarClientes, lerCliente, salvarCliente, novoCliente, novaEtapa, listarParceiros, ETAPAS_SUGERIDAS, regras
 } from '../dados.js';
-import { custoDeslocamento, valorEtapa, totalOrcamento, custoPorDia, contaEtapa, diasDaEquipe } from '../calculos.js';
+import { custoDeslocamento, valorEtapa, totalOrcamento, custoPorDia, contaDoOrcamento, diasDaEquipe } from '../calculos.js';
 import { brl, mascaraTelefone, mascaraCPF } from '../formato.js';
 import { botoesTransporte, camposTransporte } from './precos.js';
 import { pdfOrcamento } from '../documentos.js';
@@ -41,20 +41,7 @@ export function podeEditar(orc) {
 
 /** Conta da etapa: quem trabalha, quanto o cliente paga a cada um, o que fica para você e o mínimo. */
 export function conferencia(etapa, orc, config, parceiro) {
-  const custoDia = custoPorDia(config.custos, regras(), config.diasPorMes);
-  const d = diasDaEquipe(etapa);
-  const comParceiro = !!parceiro && d.equipe !== 'eu';
-  const r = contaEtapa({
-    valor: valorEtapa(etapa, orc.deslocamentoModo),
-    deslocamento: orc.deslocamentoModo === 'nao' ? 0 : etapa.deslocamento,
-    diasEu: d.diasEu, diaria: config.diaria || 0, custoDia,
-    diasParceiro: comParceiro ? d.diasParceiro : 0,
-    diariaParceiro: comParceiro ? parceiro.diaria : 0,
-    diasAjudante: d.diasAjudante,
-    diariaAjudante: etapa.diariaAjudante ?? config.diariaAjudante ?? 0,
-    ajudantePagoPor: etapa.ajudantePagoPor || 'eu'
-  });
-  return { ...r, ...d, diasParceiro: comParceiro ? d.diasParceiro : 0, diaMinimo: (config.diaria || 0) + custoDia };
+  return contaDoOrcamento(etapa, orc, { config, custoDia: custoPorDia(config.custos, regras(), config.diasPorMes), parceiro });
 }
 
 /** Texto curto de quem trabalha na etapa. */
@@ -303,13 +290,18 @@ export async function mostrar([id, passo = 'cliente', volta]) {
     },
 
     async material() {
-      const lista = h('div');
+      const lista = h('div', { class: 'itens-mat' });
+      // mudou à mão: deixa de ser conta do app (refazer a conta pergunta antes de trocar)
+      const campo = (m, qual, classe, rotulo, placeholder) => h('input', {
+        type: 'text', class: classe, value: m[qual], placeholder, 'aria-label': rotulo, autocomplete: 'off',
+        onInput: (ev) => { m[qual] = ev.target.value; delete m.calc; }
+      });
       const desenhar = () => {
-        lista.replaceChildren(...[...orc.materiais.map((m) => h('div', { class: 'servico' },
-          h('div', { class: 'linha' },
-            campoTexto({ rotulo: 'Material', valor: m.nome, aoMudar: (v) => { m.nome = v; } }),
-            campoTexto({ rotulo: 'Quanto', valor: m.quantidade, placeholder: 'ex.: 20 sacos', aoMudar: (v) => { m.quantidade = v; } })),
-          botao('🗑️', 'Tirar', () => { orc.materiais = orc.materiais.filter(x => x !== m); desenhar(); }, 'btn-perigo')))].filter(Boolean));
+        lista.hidden = !orc.materiais.length;
+        lista.replaceChildren(...orc.materiais.map((m) => h('div', { class: 'item-mat' },
+          campo(m, 'nome', 'nome', 'Material', 'Nome do material'),
+          campo(m, 'quantidade', 'quanto', `Quanto de ${m.nome || 'material'}`, 'Quanto? Ex.: 20 sacos'),
+          h('button', { type: 'button', class: 'btn btn-perigo btn-x', 'aria-label': `Tirar ${m.nome || 'este material'}`, onClick: () => { orc.materiais = orc.materiais.filter(x => x !== m); desenhar(); } }, '🗑️'))));
       };
       desenhar();
       const adicionar = (nome) => {
@@ -323,9 +315,13 @@ export async function mostrar([id, passo = 'cliente', volta]) {
         titulo: 'Material',
         corpo: [
           h('h2', {}, 'Material que o cliente compra'),
-          h('p', { class: 'instrucao' }, 'O cliente compra direto na loja. Vai no orçamento como lista de compras, sem valor. Se não tiver, só toque em Próximo.'),
+          h('p', { class: 'instrucao' }, 'O cliente compra direto na loja. Vai no orçamento como lista de compras, sem valor.'),
+          botao('🧮', orc.materiais.some(m => m.calc) ? 'Refazer a conta pela área' : 'Calcular pela área da obra', async () => {
+            orc.materiais = orc.materiais.filter(m => m.nome.trim());
+            await salvarOrcamento(orc); ir('material/' + orc.id);
+          }, orc.materiais.length ? '' : 'btn-principal'),
           lista,
-          h('p', { class: 'pequeno' }, 'Toque para pôr na lista:'),
+          h('p', { class: 'pequeno' }, 'Ou toque para pôr na lista:'),
           h('div', { class: 'rapidos' }, ...rapidos.map(n => h('button', { type: 'button', class: 'btn-rapido', onClick: () => adicionar(n) }, '➕ ' + n))),
           botao('➕', 'Outro material', () => adicionar(''))
         ],

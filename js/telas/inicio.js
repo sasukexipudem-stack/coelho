@@ -1,4 +1,4 @@
-// inicio.js — tela inicial: dinheiro do mês em destaque, o que lançar, o que precisa de atenção, obras com andamento e limite do MEI.
+// inicio.js — tela inicial: dinheiro do mês em destaque, o que lançar, o que tem hoje, o que precisa de atenção, obras com andamento e limite do MEI.
 import { h, botao, montarTela, ir, confirmar, itemLista, lista, secao, tijolos } from '../ui.js';
 import { receber } from './mais.js';
 import { temExemplo, apagarExemplo } from '../exemplo.js';
@@ -10,6 +10,7 @@ import { lerPerfil, lerConfig, lerMeta, regras, listarOrcamentos, listarClientes
 import { tetoDoAno, tetoComTolerancia, faixaTeto, projecaoAnual, totalOrcamento } from '../calculos.js';
 import { resumoMes } from '../financas.js';
 import { situacaoConta } from './financas.js';
+import { carregarAgenda, linhasDoDia, avisosDaAgenda, diaCurto } from './agenda.js';
 import { brl, hojeISO, nomeMes } from '../formato.js';
 
 const TEXTO_FAIXA = {
@@ -116,7 +117,9 @@ export async function mostrar() {
   const devendo = dividas.filter(d => d.saldo > 0);
   const ativos = orcamentos.filter(o => ['andamento', 'aprovado', 'enviado', 'rascunho'].includes(o.situacao))
     .sort((a, b) => ['andamento', 'aprovado', 'enviado', 'rascunho'].indexOf(a.situacao) - ['andamento', 'aprovado', 'enviado', 'rascunho'].indexOf(b.situacao));
-  const itens = await pendencias({ perfil, config, r, recebimentos, orcamentos, clientes, contas, movimentos, hoje });
+  const ag = await carregarAgenda({ hoje });
+  const temHoje = linhasDoDia(ag, hoje);
+  const itens = [...await pendencias({ perfil, config, r, recebimentos, orcamentos, clientes, contas, movimentos, hoje }), ...avisosDaAgenda(ag, mostrar).slice(0, 4)];
   const m = Number(hoje.slice(5, 7));
   const parteMes = (rotulo, valor, rota) => h('button', { type: 'button', onClick: () => ir(rota) }, h('small', {}, rotulo), h('strong', {}, valor));
 
@@ -135,6 +138,9 @@ export async function mostrar() {
         botao('💰', 'Recebi', receber),
         botao('➖', 'Gastei', () => ir('movimento/novo/saida'))),
       await avisoExemplo(),
+
+      temHoje.length ? secao(`Hoje, ${diaCurto(hoje)}`, { texto: 'Agenda', acao: () => ir('agenda') }) : null,
+      temHoje.length ? lista(temHoje) : null,
 
       itens.length ? secao(`Precisa de atenção (${itens.length})`) : null,
       itens.length ? lista(itens) : null,

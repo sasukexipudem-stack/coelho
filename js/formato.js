@@ -19,6 +19,12 @@ export function hojeISO(agora = new Date()) {
   return `${agora.getFullYear()}-${p(agora.getMonth() + 1)}-${p(agora.getDate())}`;
 }
 
+/** Dia local de um instante guardado em ISO ('2026-12-23T01:30:00.000Z' às 22h30 de Brasília -> '2026-12-22'). Data pura passa direto. */
+export function diaDe(instante) {
+  if (!instante || instante.length <= 10) return instante || '';
+  return hojeISO(new Date(instante));
+}
+
 /** '2027-03-05' -> '05/03/2027' */
 export function dataBR(iso) {
   if (!iso) return '';

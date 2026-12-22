@@ -5,7 +5,9 @@
 ## Arquivos e funções
 `js/telas/inicio.js`: `TEXTO_FAIXA`, `recebidoNoAno(ano)`, `cartaoTeto(perfil, recebido, hoje)`, `avisos(perfil, config, r)`, `avisosDinheiro()`, `avisoBackup()`, `avisosObrigacoes()` (usa `carregarObrigacoes` de `js/lembretes.js`), `mostrar()`.
 
-**Depende de:** [fiscal](fiscal.md) (teto, faixa, projeção), [dados](dados.md).
+Também: `pendencias(...)` (itens de "Precisa de atenção"), `linhasDoDia` e `avisosDaAgenda` (de `js/telas/agenda.js`).
+
+**Depende de:** [fiscal](fiscal.md) (teto, faixa, projeção), [dados](dados.md), [agenda](agenda.md).
 
 ## Regras em vigor
 - Topo: cartão do limite. Sem MEI → aviso com botão para Meus dados. MEI que abre num ano futuro → "começa a contar em …". Senão: recebido / teto (%), barra colorida, texto do que fazer por faixa, projeção (só com 30+ dias e recebido > 0), limite com margem de 20% quando passou.
@@ -19,6 +21,7 @@
 - Nada por enquanto.
 
 ## Decisões e mudanças (mais nova primeiro)
+- D24 (v0.12.0, 22/12/2026): "Hoje" (obra e compromissos do dia; some quando não tem nada) e até 4 avisos da agenda em "Precisa de atenção", que abrem direto a folha para resolver.
 - D22 (v0.10.0, 22/12/2026): ordem nova — painel do mês (`.mes`: recebido, falta receber, sobrou), lançar (`.lancar`), atenção, obras com `tijolos`, limite do MEI, dívidas e guia. Faixa amarela do limite em amarelo (vermelho só de 90% para cima ou quando passou). Saiu a lista "Falta receber" (está no painel e no "Recebi").
 - D17 (v0.6.0, 20/12/2026): virou painel: números do mês (recebido, a receber, conta pessoal, dívidas), limite compacto, atalhos, "Precisa de atenção" (obrigações, notas, contas da casa vencendo, backup), obras e o que falta receber.
 - D16 (v0.5.0, 19/12/2026): lembrete de backup.

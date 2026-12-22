@@ -32,13 +32,14 @@ test('backup vai e volta igual, sem exemplo e sem coisas do celular', () => {
 test('com exemplo ligado, o backup leva o perfil e os preços de antes do exemplo', () => {
   const s = banco();
   s.perfil = [{ id: 'principal', nome: 'José da Silva', cnpj: 'exemplo' }];
-  s.meta.push({ id: 'exemplo', carregado: true, perfil: { id: 'principal', nome: 'José' }, config: { id: 'principal', diaria: 1 }, assistente: { id: 'assistente', concluido: false }, obrigacoes: { id: 'obrigacoes' } });
-  s.meta.push({ id: 'obrigacoes', desde: '2026-01' });
+  s.meta.push({ id: 'exemplo', carregado: true, perfil: { id: 'principal', nome: 'José' }, config: { id: 'principal', diaria: 1 }, assistente: { id: 'assistente', concluido: false }, obrigacoes: { id: 'obrigacoes' }, agenda: { id: 'agenda', sabado: true }, financas: { id: 'financas' } });
+  s.meta.push({ id: 'obrigacoes', desde: '2026-01' }, { id: 'agenda', sabado: false, compromissos: [{ id: 'x' }] }, { id: 'financas', salario: 1 });
   const limpo = semExemplo(s);
   assert.equal(limpo.perfil[0].nome, 'José');
   assert.equal(limpo.config[0].diaria, 1);
   assert.equal(limpo.meta.find(m => m.id === 'assistente').concluido, false);
   assert.equal(limpo.meta.some(m => m.id === 'obrigacoes'), false);
+  assert.deepEqual(limpo.meta.filter(m => ['agenda', 'financas'].includes(m.id)), [{ id: 'agenda', sabado: true }]);
   assert.equal(montarBackup(s).stores.meta.some(m => m.id === 'exemplo'), false);
 });
 

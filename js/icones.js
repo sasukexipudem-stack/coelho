@@ -80,6 +80,7 @@ const DESENHOS = {
   conversa: '<path d="M4 5h16v11.500h-8.500L7 20.500v-4H4z"/><path d="M8 9.200h8M8 12.500h5"/>',
   imagem: '<rect x="3.500" y="5" width="17" height="14" rx="2"/><path d="m4 17 5-5 3.500 3.500 3-3 4.500 4.500M15.500 9h.01"/>',
   fogo: '<path d="M12 3.500c.5 3.500 5.500 5.500 5.500 10.500a5.500 5.500 0 0 1-11 0c0-2.500 1.500-3.500 2-5.500 1.500.5 2 1.500 2.200 2.500 1.300-1.700 1.800-4.500 1.300-7.500z"/>',
+  chuva: '<path d="M7 14.500a3.800 3.800 0 0 1 .400-7.600 5 5 0 0 1 9.600 1.200 3.300 3.300 0 0 1-.400 6.400z"/><path d="m8.500 17.300-1 2.700M12.500 17.300l-1 2.700M16.500 17.300l-1 2.700"/>',
   neve: '<circle cx="12" cy="15.500" r="5"/><circle cx="12" cy="7.500" r="3"/><path d="M12 14h.01M12 17h.01M11 7h.01M13 7h.01"/>',
   alvo: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><path d="M12 12h.01"/>',
   pasta: '<path d="M3.500 6h6l2 2.500h9V19h-17z"/>',
@@ -102,7 +103,7 @@ const EMOJIS = {
   '◀': 'esquerda', '▶': 'direita', '←': 'seta-esquerda', '→': 'seta-direita', '👉': 'seta-direita', '⚖': 'balanca', '🔔': 'sino', '🔕': 'sino-fora',
   '🙅': 'proibido', '🚫': 'proibido', '❓': 'duvida', '🤔': 'duvida', '👍': 'joinha', '🏦': 'banco', '🏛': 'banco', '💡': 'lampada', '⛽': 'gasolina',
   '✂': 'tesoura', '🔄': 'girar', '🔁': 'girar', '♻': 'girar', '➗': 'dividir', '🔌': 'tomada', '🦺': 'colete', '🛒': 'carrinho', '🧺': 'carrinho',
-  '💊': 'remedio', '🎒': 'mochila', '🏷': 'etiqueta', '🛍': 'sacola', '🔤': 'letras', '💬': 'conversa', '🖼': 'imagem', '🔥': 'fogo', '⛄': 'neve',
+  '💊': 'remedio', '🎒': 'mochila', '🏷': 'etiqueta', '🛍': 'sacola', '🔤': 'letras', '💬': 'conversa', '🖼': 'imagem', '🔥': 'fogo', '⛄': 'neve', '🌧': 'chuva',
   '🎯': 'alvo', '📂': 'pasta', '📁': 'pasta', '🚧': 'cone', '🩺': 'saude', '🔎': 'lupa', '🛣': 'estrada', '📍': 'lugar', '🔀': 'caminhos'
 };
 // ← e → no meio de um texto ("Cliente → conta PJ") continuam sendo letra: só viram desenho quando estão sozinhas.

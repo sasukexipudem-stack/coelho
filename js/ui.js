@@ -45,13 +45,13 @@ let ajudaAtual = 'geral';
 /** Em que aba do menu de baixo cada rota fica. Rota que não está aqui não acende nenhuma. */
 const ABA_DA_ROTA = {
   inicio: 'inicio',
-  orcs: 'orcamentos', 'novo-orcamento': 'orcamentos', orc: 'orcamentos', etapa: 'orcamentos', 'orc-ver': 'orcamentos', dias: 'orcamentos', cobrar: 'orcamentos',
+  orcs: 'orcamentos', 'novo-orcamento': 'orcamentos', orc: 'orcamentos', etapa: 'orcamentos', 'orc-ver': 'orcamentos', dias: 'orcamentos', cobrar: 'orcamentos', material: 'orcamentos', agenda: 'orcamentos', lucro: 'orcamentos',
   recebimentos: 'dinheiro', recebimento: 'dinheiro', relatorio: 'dinheiro', notas: 'dinheiro', nota: 'dinheiro',
   financas: 'dinheiro', movimento: 'dinheiro', movimentos: 'dinheiro', contas: 'dinheiro', conta: 'dinheiro', dividas: 'dinheiro', divida: 'dinheiro', retirada: 'dinheiro', plano: 'dinheiro',
   impostos: 'impostos', obrigacoes: 'impostos', das: 'impostos', dasn: 'impostos', ir: 'impostos', aprender: 'impostos'
 };
 /** Telas de topo (as do menu de baixo): sem seta de voltar. */
-const TELAS_DE_TOPO = ['inicio', 'orcs', 'recebimentos', 'financas', 'impostos'];
+const TELAS_DE_TOPO = ['inicio', 'orcs', 'agenda', 'recebimentos', 'financas', 'impostos'];
 
 let acaoVoltar = null;
 /** Seta do topo: chamada por app.js. */
@@ -356,6 +356,11 @@ export function tijolos(feitas, total, texto = `${feitas} de ${total} ${total ==
 /** Troca entre as duas telas da aba Dinheiro. */
 export function abasDinheiro(atual) {
   return segmento([{ valor: 'recebimentos', texto: 'Recebidos' }, { valor: 'financas', texto: 'Finanças' }], atual, (v) => ir(v));
+}
+
+/** Troca entre as duas telas da aba Orçamentos. */
+export function abasObras(atual) {
+  return segmento([{ valor: 'orcs', texto: 'Orçamentos' }, { valor: 'agenda', texto: 'Agenda' }], atual, (v) => ir(v));
 }
 
 /** Campo de data (calendário do celular). */

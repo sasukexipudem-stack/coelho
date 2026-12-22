@@ -34,7 +34,8 @@ export async function carregarExemplo() {
     perfil: structuredClone(perfil), config: structuredClone(config),
     assistente: structuredClone(await lerMeta('assistente')),
     obrigacoes: structuredClone(await lerMeta('obrigacoes')),
-    financas: structuredClone(await lerMeta('financas'))
+    financas: structuredClone(await lerMeta('financas')),
+    agenda: structuredClone(await lerMeta('agenda'))
   });
 
   // perfil e preços: completa o que falta; MEI aberto há tempo para a barra do limite aparecer
@@ -118,13 +119,12 @@ export async function carregarExemplo() {
   ], { enviadoEm: instante(dia(-3)), entrada: { valor: 1500_00, recebimentoId: null }, deslocamentoModo: 'linha' }));
   // 3. recusado
   orcs.push(orcamento(clientes.fernanda, 'recusado', [etapa('Muro', [fechado('Muro de divisa, 12 m', 3800_00)], 8)], { enviadoEm: instante(dia(-25)) }));
-  // 4. aprovado: entrada ainda não recebida, parceiro com dias marcados
+  // 4. aprovado: entrada ainda não recebida; começa antes de a obra 5 acabar (a agenda avisa que as datas batem)
   const e4a = comParceiro(etapa('Contrapiso', [m2('Contrapiso', 45)], 4), 3);
-  e4a.diasParceiro = diasUteis(-3, -1).slice(-2);
   orcs.push(orcamento(clientes.paulo, 'aprovado', [e4a, etapa('Piso', [m2('Assentamento de piso', 45), diarias(1, 'Rodapé e acabamento')], 5)],
-    { enviadoEm: instante(dia(-10)), entrada: { valor: 1000_00, recebimentoId: null } }));
+    { enviadoEm: instante(dia(-10)), entrada: { valor: 1000_00, recebimentoId: null }, inicio: dia(9) }));
   // 5. em andamento: entrada recebida, 1ª etapa cobrada (a receber), 2ª aberta com dias do parceiro
-  const o5 = orcamento(clientes.maria, 'andamento', [], { enviadoEm: instante(dia(-30)), entrada: { valor: 800_00, recebimentoId: null } });
+  const o5 = orcamento(clientes.maria, 'andamento', [], { enviadoEm: instante(dia(-30)), entrada: { valor: 800_00, recebimentoId: null }, inicio: dia(-27) });
   const e5a = comParceiro(etapa('Alvenaria', [m2('Alvenaria de bloco', 70), diarias(2, 'Vergas e ajustes')], 12), 8);
   e5a.diasParceiro = diasUteis(-24, -10).slice(0, 7);
   const e5b = comParceiro(etapa('Chapisco e reboco', [m2('Chapisco', 140), m2('Reboco', 140)], 14), 10);
@@ -189,12 +189,13 @@ export async function carregarExemplo() {
     if (o.prazo >= hoje || o.id === atrasado || feitosAntes.has(o.id)) continue;
     await gravar('checklist', { id: o.id, feito: true, feitoEm: o.prazo, exemplo: true });
   }
-  await exemploFinancas(hoje);
+  await salvarMeta('agenda', { sabado: false, folgas: [], extras: [], compromissos: [{ id: novoId(), dia: dia(2), hora: '17:00', texto: 'Medir a obra do Roberto', diaTodo: false }] });
+  await exemploFinancas(hoje, { emObra: o5.id, terminada: o6.id });
   return true;
 }
 
 /** Finanças de exemplo: contas fixas, dívidas e 3 meses de lançamentos (salário, contas pagas, gastos). */
-async function exemploFinancas(hoje) {
+async function exemploFinancas(hoje, obra) {
   const ex = { exemplo: true };
   const contas = [
     { nome: 'Aluguel', valor: 950_00, dia: 10, categoria: 'moradia', essencial: true },
@@ -228,6 +229,10 @@ async function exemploFinancas(hoje) {
     if (passou(12)) await mov({ tipo: 'saida', conta: 'pf', categoria: 'dividas', valor: 400_00, data: em(12), descricao: 'Parcela — Cartão de crédito', dividaId: dividas[0].id });
     if (passou(8)) await mov({ tipo: 'saida', conta: 'pf', categoria: 'dividas', valor: 190_00, data: em(8), descricao: 'Parcela — Carnê da loja', dividaId: dividas[1].id });
   }
+  // gastos ligados a uma obra (aparecem em "Quanto rende")
+  await mov({ tipo: 'saida', conta: 'pj', categoria: 'ajudante', valor: 240_00, data: dia(-12, hoje), descricao: 'Ajudante, 2 dias', orcamentoId: obra.emObra });
+  await mov({ tipo: 'saida', conta: 'pj', categoria: 'ferramentas', valor: 65_00, data: dia(-20, hoje), descricao: 'Aluguel do andaime', orcamentoId: obra.emObra });
+  await mov({ tipo: 'saida', conta: 'pj', categoria: 'material', valor: 88_00, data: dia(-55, hoje), descricao: 'Rejunte que faltou', orcamentoId: obra.terminada });
   await salvarMeta('financas', { salario: 3000_00, diaSalario: 5, metodo: 'avalanche', extraDividas: 150_00 });
 }
 
@@ -246,6 +251,8 @@ export async function apagarExemplo() {
   else await apagar('meta', 'obrigacoes');
   if (meta.financas && Object.keys(meta.financas).length > 1) await gravar('meta', { ...meta.financas, id: 'financas' });
   else await apagar('meta', 'financas');
+  if (meta.agenda && Object.keys(meta.agenda).length > 1) await gravar('meta', { ...meta.agenda, id: 'agenda' });
+  else await apagar('meta', 'agenda');
   await apagar('meta', 'exemplo');
 }
 

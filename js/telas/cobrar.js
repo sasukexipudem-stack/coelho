@@ -7,7 +7,7 @@ import {
   lerPerfil, lerCliente, lerParceiro, salvarOrcamento, novoRecebimento, salvarRecebimento, listarRecebimentos, apagarRecebimento
 } from '../dados.js';
 import { valorEtapa, ratearEntrada, dividirEtapa } from '../calculos.js';
-import { brl, dataBR } from '../formato.js';
+import { brl, dataBR, diaDe } from '../formato.js';
 import { textoCobranca, pdfCobranca, reciboEtapa, pagamentos, idPix } from '../documentos.js';
 import { pixDe } from '../pix.js';
 import { cartaoPix } from './pix.js';
@@ -122,7 +122,7 @@ export async function mostrar([orcId, etapaId]) {
   const dados = { perfil, parceiro: parc, cliente, orc, etapa, divisao: div, recebido };
   const pagar = pagamentos(dados);
 
-  corpo.push(h('p', {}, '🔒 ', h('strong', {}, `Cobrada em ${dataBR(etapa.cobradaEm.slice(0, 10))}`)),
+  corpo.push(h('p', {}, '🔒 ', h('strong', {}, `Cobrada em ${dataBR(diaDe(etapa.cobradaEm))}`)),
     h('div', { class: 'cartao' },
       linha('Valor da etapa', brl(div.valorEtapa)),
       div.descontoEntrada ? linha('Parte da entrada', '− ' + brl(div.descontoEntrada)) : null,

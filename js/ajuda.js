@@ -13,7 +13,8 @@ const AJUDA = {
     titulo: 'Tela inicial',
     texto: 'O painel mostra o mês: quanto recebeu, quanto falta receber, e quanto sobrou na sua conta. Os três botões logo abaixo lançam o que é de todo dia. Toque em qualquer número para ver o detalhe.\n' +
       'A barra é o limite do MEI no ano: o quanto você ainda pode faturar sem sair do MEI.\n' +
-      '"Precisa de atenção" junta tudo o que vence ou está atrasado: DAS, relatório, notas, contas da casa e backup.'
+      '"Hoje" mostra a obra e os compromissos do dia.\n' +
+      '"Precisa de atenção" junta tudo o que vence ou está atrasado: DAS, relatório, notas, contas da casa, datas de obra e backup.'
   },
   'assistente-nome': {
     titulo: 'Seu nome',
@@ -187,12 +188,37 @@ const AJUDA = {
     titulo: 'Orçamentos',
     texto: 'No alto: quanto tem em obra, quanto está esperando resposta e quantos orçamentos os clientes aprovam.\n' +
       'Rascunho abre no resumo, onde dá para mudar qualquer parte direto.\n' +
-      'Toque em um orçamento para ver, mudar, mandar de novo ou cobrar uma etapa.'
+      'Toque em um orçamento para ver, mudar, mandar de novo ou cobrar uma etapa.\n' +
+      'A Agenda mostra qual obra é em cada dia. "Quanto rende cada obra" compara o que sobra por dia.'
+  },
+  agenda: {
+    titulo: 'Agenda',
+    texto: 'Você só marca o dia em que a obra começa. O app põe as etapas nos dias certos, pulando domingo, feriado e sábado.\n' +
+      'Choveu ou faltou material? Toque em "Hoje não deu para trabalhar": todas as datas andam um dia. Marcou errado? Toque em "Trabalhei hoje, sim" ou no dia do calendário.\n' +
+      'Cada obra tem uma letra e uma cor. Letra só com o contorno: quem está lá é o parceiro. Dia com borda vermelha: dois serviços no mesmo dia.\n' +
+      '"Semana livre" é o primeiro dia com 5 dias de trabalho seguidos sem obra. Serve para responder o cliente na hora.\n' +
+      'Quando a etapa termina, cobre a etapa: a agenda usa esse dia como fim dela.'
+  },
+  lucro: {
+    titulo: 'Quanto rende',
+    texto: 'Mostra quanto sobra para você por dia em cada obra: a mão de obra, menos o parceiro, o ajudante, o transporte, os gastos lançados na obra e a parte do DAS e das ferramentas.\n' +
+      'O risco tracejado é a sua diária. Barra depois do risco: a obra paga mais que a diária.\n' +
+      'Para a conta ficar certa, lance o que gastar na obra em "Lançar". Sem lançamento, o app usa o que estava previsto.\n' +
+      'Obra terminada: confira quantos dias você trabalhou de verdade.'
+  },
+  material: {
+    titulo: 'Calcular material',
+    texto: 'Escolha o serviço e coloque a área: o app diz quantos blocos, sacos de cimento, areia, argamassa e rejunte comprar.\n' +
+      'As quantidades já têm a perda normal e são arredondadas para o que a loja vende (saco inteiro, meio metro de areia).\n' +
+      'É uma estimativa: traço e grossura mudam de obra para obra. Para piso e argamassa, confira também a embalagem.\n' +
+      'Aberta de um orçamento, ela puxa as áreas dele e põe tudo na lista de material do cliente.'
   },
   'orc-ver': {
     titulo: 'Orçamento',
     texto: 'Quando o cliente responder, toque em Cliente aprovou ou Cliente não quis.\n' +
-      'Com a obra andando: marque os dias do parceiro e, quando a etapa terminar, toque em Etapa terminou: cobrar.'
+      'Aprovou? Marque o dia em que a obra começa: ela entra na agenda.\n' +
+      'Com a obra andando: marque os dias do parceiro e, quando a etapa terminar, toque em Etapa terminou: cobrar.\n' +
+      '"Quanto deve render" mostra o que sobra para você por dia nesta obra.'
   },
   dias: {
     titulo: 'Dias do parceiro',
@@ -274,6 +300,7 @@ const AJUDA = {
   movimento: {
     titulo: 'Lançar',
     texto: 'Gasto: dinheiro que saiu (mercado, luz, combustível da obra…). Escolha com o quê e de qual conta saiu.\n' +
+      'Se o gasto é da obra (combustível, ajudante, material), diga de qual: o app mostra quanto ela rendeu de verdade.\n' +
       'Entrada: dinheiro que entrou que não é de cliente (bico, benefício, ajuda).\n' +
       'PJ → PF: quando você passa dinheiro da conta da empresa para a sua.'
   },

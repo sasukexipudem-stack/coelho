@@ -15,7 +15,7 @@ const fmt = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
 const diasTxt = (n) => `${n} ${n === 1 ? 'dia' : 'dias'}`;
 
 /** Calculadora de área: medidas somadas menos portas/janelas. aoUsar(area). */
-function calculadoraArea(item, aoUsar) {
+export function calculadoraArea(item, aoUsar) {
   item.calc = item.calc || { medidas: [{ a: null, b: null }], descontos: [] };
   const c = item.calc;
   const caixa = h('div', { class: 'cartao calculadora' });

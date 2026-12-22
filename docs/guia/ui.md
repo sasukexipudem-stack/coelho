@@ -6,9 +6,9 @@
 - `js/ui.js`: `h` (cria elemento), `botao`, `botaoLink`, `ir`, `montarTela`, `campoTexto`, `campoDinheiro`, `campoContador`, `mostrarJanela`, `mostrarAjuda`, `confirmar`, `fecharJanela`, `recado`, `voltarTopo`, `campoDecimal`, `selo`, `perguntarOpcoes`, `campoCopiar`; painel: `escolha`, `segmento`, `itemLista`, `lista`, `secao`, `kpi`, `campoData`, `navMes`, `trilha`.
 - `js/icones.js`: `DESENHOS` (nome → SVG), `EMOJIS` (emoji → nome), `icone(qual)`, `comIcones(texto)`. As telas continuam escrevendo emoji; `h()` troca pelo desenho. `textContent` direto **não** troca: use `replaceChildren(icone('✅'))`.
 - `js/telas/mais.js`: `abrirMais` (botão "+"), `receber` (escolhe a cobrança paga ou serviço sem orçamento).
-- Peças novas em `ui.js`: `abrirFolha`, `fecharAoTocarFora`, `tijolos(feitas, total)`, `abasDinheiro`; `itemLista` aceita `tom` (`ruim`/`atencao`/`bom`/`marca`) e `extra`.
+- Peças novas em `ui.js`: `abrirFolha`, `fecharAoTocarFora`, `tijolos(feitas, total)`, `abasDinheiro`, `abasObras`; `itemLista` aceita `tom` (`ruim`/`atencao`/`bom`/`marca`) e `extra`.
 - `js/ajuda.js`: objeto `AJUDA` (chave → título + texto), `textoAjuda`.
-- `js/formato.js` (puro, testado em `tests/formato.test.js`): `brl`, `digitosParaCentavos`, `hojeISO`, `dataBR`, `nomeMes`, `limpaCNPJ`, `mascaraCNPJ`, `validaCNPJ`, `mascaraCPF`, `mascaraTelefone`.
+- `js/formato.js` (puro, testado em `tests/formato.test.js`): `brl`, `digitosParaCentavos`, `hojeISO`, `diaDe` (dia local de um instante), `dataBR`, `nomeMes`, `limpaCNPJ`, `mascaraCNPJ`, `validaCNPJ`, `mascaraCPF`, `mascaraTelefone`.
 - `css/app.css`: variáveis em `:root` (cores, `--altura-btn: 48px`, `--altura-abas`), `#topo`, `#abas`, `.kpis`, `.lista-item`, `.secao`, `.trilha`, `.segmento`, `.artigo`, `.fluxo`, `.btn`, `.escolhas`, `.grade`, `#rodape`, `.campo`, `.contador`, `.servico`, `.cartao`, `.aviso(.ruim/.bom)`, `.barra`, `dialog`, `#recado`.
 
 **Depende de:** nada.
@@ -31,6 +31,7 @@
 - Nada.
 
 ## Decisões e mudanças (mais nova primeiro)
+- D24 (v0.12.0, 22/12/2026): CSS da agenda (`.cal-agenda`, `.marca-obra`), da barra por dia (`.barra-dia`, `.linha-rende`) e da lista de material (`.itens-mat`); ícone `chuva`; ajuda `agenda`, `lucro`, `material`.
 - D23 (v0.11.0, 22/12/2026): peças do Pix ficam em `js/telas/pix.js` (CSS `.cartao-pix`, `.pix-topo`, `.qr`, `.pix-aviso`).
 - D22 (v0.10.0, 22/12/2026): visual refeito a pedido do usuário (etapa A): ícones próprios, cores com papel definido, painel do mês, botão "+", tijolos de andamento, números em painel único, janelas de baixo. Saiu o botão fixo "Início" das telas de Meus dados (o menu já leva).
 - D17 (v0.6.0, 20/12/2026): visual novo (letra normal, painel, menu de baixo, seta ← no topo, ⚙ no topo). Voz tirada (`falar`, `ouvirTela`, `data-falar`). Peças de painel novas. Ajuda das telas novas em `ajuda.js`.

@@ -28,6 +28,9 @@ import * as dividas from './telas/dividas.js';
 import * as impostos from './telas/impostos.js';
 import * as virarME from './telas/virar-me.js';
 import * as aprender from './telas/aprender.js';
+import * as material from './telas/material.js';
+import * as agenda from './telas/agenda.js';
+import * as lucro from './telas/lucro.js';
 
 // Para uma tela nova: crie js/telas/<nome>.js com export async function mostrar(parametros),
 // importe aqui, ponha em ROTAS e acrescente o arquivo em sw.js (ARQUIVOS).
@@ -58,7 +61,7 @@ const ROTAS = {
   backup: backup.mostrar,
   financas: financas.mostrar,           // #/financas[/<AAAA-MM>]
   movimentos: financas.mostrarMovimentos, // #/movimentos/<AAAA-MM>[/<pf|pj|todos>]
-  movimento: financas.mostrarMovimento, // #/movimento/<id> ou /novo/<saida|entrada|retirada>
+  movimento: financas.mostrarMovimento, // #/movimento/<id> ou /novo/<saida|entrada|retirada>[/<orcId>]
   retirada: financas.mostrarRetirada,
   contas: contas.mostrarLista,
   conta: contas.mostrar,                // #/conta/<id> ou /nova
@@ -69,6 +72,9 @@ const ROTAS = {
   'virar-me': virarME.mostrar,          // #/virar-me — passou do limite do MEI
   autonomo: impostos.mostrarAutonomo,   // #/autonomo[/<ano>] — sem MEI
   aprender: aprender.mostrar,           // #/aprender[/<tema>]
+  agenda: agenda.mostrar,               // #/agenda[/<AAAA-MM>]
+  lucro: lucro.mostrar,                 // #/lucro[/<orcId>] — quanto cada obra rende por dia
+  material: material.mostrar,           // #/material[/<orcId>] — calculadora de material
   'em-breve': emBreve.mostrar
 };
 

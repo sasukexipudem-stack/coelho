@@ -152,6 +152,23 @@ export function contaEtapa({ valor, deslocamento = 0, diasEu = 0, diaria = 0, cu
   };
 }
 
+/** contaEtapa com os dados do orçamento e os preços de quem usa o app, mais os dias de cada um e o mínimo por dia (diaMinimo). */
+export function contaDoOrcamento(etapa, orc, { config, custoDia = 0, parceiro = null }) {
+  const d = diasDaEquipe(etapa);
+  const comParceiro = !!parceiro && d.equipe !== 'eu';
+  const r = contaEtapa({
+    valor: valorEtapa(etapa, orc.deslocamentoModo),
+    deslocamento: orc.deslocamentoModo === 'nao' ? 0 : etapa.deslocamento,
+    diasEu: d.diasEu, diaria: config.diaria || 0, custoDia,
+    diasParceiro: comParceiro ? d.diasParceiro : 0,
+    diariaParceiro: comParceiro ? parceiro.diaria : 0,
+    diasAjudante: d.diasAjudante,
+    diariaAjudante: etapa.diariaAjudante ?? config.diariaAjudante ?? 0,
+    ajudantePagoPor: etapa.ajudantePagoPor || 'eu'
+  });
+  return { ...r, ...d, diasParceiro: comParceiro ? d.diasParceiro : 0, diaMinimo: (config.diaria || 0) + custoDia };
+}
+
 // ---------- Entrada e divisão da etapa com o parceiro ----------
 
 /**

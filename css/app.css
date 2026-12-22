@@ -422,6 +422,58 @@ dialog:focus { outline: none; }
 .calendario .dia.marcado { background: var(--verde); border-color: var(--verde); color: #fff; }
 .calendario .dia:disabled { color: #bbb; background: var(--fundo-claro); border-color: var(--linha); }
 
+/* ---------- agenda ---------- */
+.cal-agenda .dia { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 54px; padding: 5px 0 4px; line-height: 1; font-size: 0.92rem; cursor: pointer; }
+.cal-agenda .dia.descanso { background: transparent; border-color: transparent; color: var(--cinza); font-weight: 500; }
+.cal-agenda .dia.folga { background: repeating-linear-gradient(135deg, var(--fundo-claro) 0 5px, #dfe2e4 5px 8px); color: var(--cinza); }
+.cal-agenda .dia.passado { opacity: 0.62; }
+.cal-agenda .dia.bate { border: 2px solid var(--vermelho); }
+.cal-agenda .dia.hoje { border: 2px solid var(--laranja); }
+.cal-agenda .marcas { display: flex; justify-content: center; gap: 2px; min-height: 17px; }
+.marca-obra { display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 2px; border-radius: 4px; background: var(--cor, var(--cinza)); color: #fff; font-size: 0.68rem; font-weight: 700; }
+.marca-obra.so-parceiro { background: transparent; color: var(--cor); box-shadow: inset 0 0 0 1.5px var(--cor); }
+.marca-nota { width: 7px; height: 7px; border-radius: 50%; background: var(--texto); align-self: center; }
+.lista-item .ico.cor-obra { background: var(--cor); color: #fff; font-weight: 700; font-size: 1rem; }
+.legenda-agenda { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; }
+.legenda-agenda span { display: inline-flex; align-items: center; gap: 5px; }
+.quadrinho { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 2px solid var(--vermelho); }
+.quadrinho.folga { border: 1px solid var(--borda); background: repeating-linear-gradient(135deg, var(--fundo-claro) 0 3px, #c9cdd0 3px 5px); }
+
+/* ---------- quanto rende ---------- */
+.linha-rende { display: block; width: 100%; padding: 12px 14px; border: 0; border-bottom: 1px solid var(--linha); background: var(--superficie); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.linha-rende:last-child { border-bottom: 0; }
+.linha-rende:active { background: var(--fundo-claro); }
+.linha-rende:focus-visible { outline-offset: -3px; }
+.topo-rende { display: flex; justify-content: space-between; gap: 12px; }
+.topo-rende > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.topo-rende > :last-child { flex: none; }
+.barra-dia { position: relative; display: block; height: 10px; margin: 10px 0 9px; border-radius: 2px 4px 4px 2px; background: var(--linha); }
+.barra-dia i { position: absolute; inset: 0 auto 0 0; border-radius: 2px 4px 4px 2px; background: var(--verde); }
+.barra-dia i.atencao { background: var(--amarelo); }
+.barra-dia i.ruim { background: var(--vermelho); }
+.barra-dia b { position: absolute; top: -5px; bottom: -5px; border-left: 2px dashed var(--texto); }
+.legenda-diaria { display: flex; align-items: center; gap: 7px; margin: 6px 0; }
+.legenda-diaria i { height: 16px; border-left: 2px dashed var(--texto); }
+.comparacao { margin: 6px 0; font-weight: 600; }
+
+/* ---------- lista de material do orçamento ---------- */
+.itens-mat { margin: 10px 0; border-radius: var(--raio); background: var(--superficie); box-shadow: var(--sombra); overflow: hidden; }
+.item-mat { display: grid; grid-template-columns: minmax(0, 1fr) 46px; gap: 0 6px; align-items: center; padding: 8px 6px 10px 14px; border-bottom: 1px solid var(--linha); }
+.item-mat:last-child { border-bottom: 0; }
+.item-mat input { margin: 0; min-height: 40px; padding: 6px 10px; }
+.item-mat .nome { grid-column: 1; font-weight: 600; }
+.item-mat .nome:not(:placeholder-shown, :focus) { padding-left: 0; border-color: transparent; background: transparent; }
+.item-mat .quanto { grid-column: 1; }
+.item-mat .btn-x { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
+
+/* ---------- calculadora de material ---------- */
+.mat-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mat-topo h3 { margin: 0; }
+.mat-topo .btn { width: auto; flex: none; margin: 0; }
+.cartao details:not(.cartao) > summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; font-size: 0.92rem; color: var(--laranja-escuro); cursor: pointer; }
+.mat-lista { border: 1.5px solid var(--laranja); }
+.mat-lista .linha-valor { padding: 9px 0; }
+
 /* ---------- Pix ---------- */
 .pix-topo { display: flex; align-items: center; gap: 14px; }
 .pix-topo > div { flex: 1; min-width: 0; }

@@ -195,6 +195,15 @@ export function novoRecebimento(campos) {
   };
 }
 
+// ---------- agenda ----------
+
+/**
+ * Regras e anotações da agenda (meta 'agenda'): { sabado, folgas: [{ dia, motivo }], extras: [dia], compromissos: [{ id, dia, hora, texto, diaTodo }] }.
+ * O dia em que cada obra começa fica no orçamento (orc.inicio). As contas ficam em js/agenda.js.
+ */
+export async function lerAgenda() { return { sabado: false, folgas: [], extras: [], compromissos: [], ...(await lerMeta('agenda')) }; }
+export async function salvarAgenda(valores) { await salvarMeta('agenda', valores); }
+
 // ---------- Obrigações (fase 4): store `checklist` guarda só o que foi feito ----------
 // Registro: { id: 'das-2026-11' | 'relatorio-2026-11' | 'dasn-2026', feito: true, feitoEm: 'AAAA-MM-DD' }
 
@@ -232,6 +241,8 @@ export const CATEGORIAS = {
     { id: 'das', ico: '🧾', nome: 'DAS (MEI)', conta: 'pj', essencial: true },
     { id: 'combustivel', ico: '⛽', nome: 'Combustível da obra', conta: 'pj', essencial: false },
     { id: 'ferramentas', ico: '🔨', nome: 'Ferramentas e EPI', conta: 'pj', essencial: false },
+    { id: 'ajudante', ico: '👷', nome: 'Ajudante', conta: 'pj', essencial: false },
+    { id: 'material', ico: '🧱', nome: 'Material da obra', conta: 'pj', essencial: false },
     { id: 'outros', ico: '📦', nome: 'Outros', conta: 'pf', essencial: false }
   ],
   entrada: [

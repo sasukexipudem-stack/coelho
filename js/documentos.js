@@ -1,7 +1,7 @@
 // documentos.js — monta o PDF do orçamento, o PDF e a mensagem de cobrança da etapa e o recibo para o parceiro.
 // Nada de divisão interna no PDF do orçamento: só etapas, serviços com quantidade e valores das etapas.
 import { DocPDF, LARGURA, ALTURA, MARGEM, larguraTexto, quebrar } from './pdf.js';
-import { brl, dataBR, hojeISO, nomeMes } from './formato.js';
+import { brl, dataBR, diaDe, hojeISO, nomeMes } from './formato.js';
 import { valorEtapa, totalOrcamento } from './calculos.js';
 import { pixDe, NOME_TIPO_CHAVE } from './pix.js';
 import { gerarQR, faixasQR } from './qr.js';
@@ -112,10 +112,20 @@ export function textoPagamentoDividido(orc, perfil, parceiros) {
     'Os valores e as chaves Pix de cada um vão na mensagem de cobrança de cada etapa.';
 }
 
+/** "Cimento CP II: 12 sacos de 50 kg" (sem quantidade: só o nome). */
+export function textoMaterial(m) { return [m.nome, m.quantidade].map(s => (s || '').trim()).filter(Boolean).join(': '); }
+
+/** Lista de compras para mandar pelo WhatsApp. itens: [{ nome, quantidade, calc? }]. */
+export function textoMateriais({ cliente, itens, aproximado = true }) {
+  return [`*Lista de material*${cliente?.nome ? ' da obra de ' + cliente.nome : ''}`, '', ...itens.map(m => '☐ ' + textoMaterial(m)),
+    ...(aproximado ? ['', 'As quantidades são aproximadas.'] : []),
+    ...(itens.some(m => /^(piso|azulejo)/i.test(m.nome)) ? ['Compre o piso ou azulejo todo do mesmo lote.'] : [])].join('\n');
+}
+
 /** PDF do orçamento. Devolve { blob, nome }. */
 export function pdfOrcamento({ perfil, cliente, orc, parceiros = [] }) {
   const doc = new DocPDF();
-  const data = (orc.enviadoEm || orc.criadoEm || new Date().toISOString()).slice(0, 10);
+  const data = diaDe(orc.enviadoEm || orc.criadoEm || new Date().toISOString());
   const validade = dataBR(somarDias(data, orc.validadeDias));
   const xd = LARGURA - MARGEM;
   cabecalho(doc, perfil, 'ORÇAMENTO', `Nº ${orc.numero}`, dataBR(data));
@@ -160,12 +170,12 @@ export function pdfOrcamento({ perfil, cliente, orc, parceiros = [] }) {
 
   if (orc.materiais.length) {
     titulo(doc, 'Material: lista de compras', 40);
-    doc.paragrafo('O cliente compra direto na loja. O material NÃO está incluído no valor acima.', { tam: 10, cor: SUAVE });
+    doc.paragrafo('O cliente compra direto na loja. O material NÃO está incluído no valor acima.' + (orc.materiais.some(m => m.calc) ? ' As quantidades são aproximadas.' : ''), { tam: 10, cor: SUAVE });
     doc.y += 3;
     for (const m of orc.materiais) {
       doc.espaco(17);
       doc.retangulo(MARGEM + 1, doc.y + 4, 9, 9, { cor: SUAVE, raio: 2, contorno: true });
-      doc.paragrafo([m.quantidade, m.nome].filter(Boolean).join(' de '), { ...texto, x: MARGEM + 18, largura: LARG - 18 });
+      doc.paragrafo(textoMaterial(m), { ...texto, x: MARGEM + 18, largura: LARG - 18 });
       doc.y += 2;
     }
   }
@@ -224,7 +234,7 @@ export function textoCobranca({ perfil, parceiro, cliente, etapa, divisao, receb
 /** PDF curto da cobrança da etapa, com o QR Code de cada Pix. Devolve { blob, nome }. */
 export function pdfCobranca({ perfil, parceiro, cliente, orc, etapa, divisao, recebido = 0 }) {
   const doc = new DocPDF();
-  const data = (etapa.cobradaEm || hojeISO()).slice(0, 10);
+  const data = diaDe(etapa.cobradaEm || hojeISO());
   const xd = LARGURA - MARGEM;
   cabecalho(doc, perfil, 'COBRANÇA', `Orçamento Nº ${orc.numero}`, dataBR(data));
   clienteEValor(doc, cliente, 'A pagar agora', brl(divisao.aCobrar - recebido), `Etapa concluída: ${etapa.nome}`.slice(0, 44));
@@ -296,7 +306,7 @@ export function reciboEtapa({ perfil, parceiro, cliente, orc, etapa, divisao }) 
     cobradaEm: etapa.cobradaEm
   };
   const texto = JSON.stringify(recibo, null, 1);
-  const data = (etapa.cobradaEm || hojeISO()).slice(0, 10);
+  const data = diaDe(etapa.cobradaEm || hojeISO());
   return {
     recibo,
     blob: new Blob([texto], { type: 'text/plain' }),

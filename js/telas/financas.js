@@ -1,10 +1,10 @@
 // financas.js (tela) — controle financeiro: painel do mês (#/financas[/<AAAA-MM>]), lançamentos (#/movimentos/<mês>),
-// um lançamento (#/movimento/<id> ou #/movimento/novo/<saida|entrada|retirada>) e o "salário" PJ → PF (#/retirada).
+// um lançamento (#/movimento/<id> ou #/movimento/novo/<saida|entrada|retirada>[/<orcId>], já ligado a uma obra) e o "salário" PJ → PF (#/retirada).
 // As contas ficam em js/financas.js; contas fixas em contas.js; dívidas em dividas.js.
 import { h, botao, montarTela, campoTexto, campoDinheiro, campoData, confirmar, recado, ir, escolha, segmento, itemLista, lista, secao, kpi, navMes, perguntarOpcoes, abasDinheiro } from '../ui.js';
 import {
   listarRecebimentos, listarMovimentos, lerMovimento, salvarMovimento, apagarMovimento, novoMovimento,
-  listarContas, listarDividas, lerDivida, salvarDivida, lerMeta, salvarMeta, CATEGORIAS, categoria, regras
+  listarContas, listarDividas, lerDivida, salvarDivida, listarOrcamentos, listarClientes, lerMeta, salvarMeta, CATEGORIAS, categoria, regras
 } from '../dados.js';
 import { resumoMes, planoDoMes, sugestaoRetirada, ordenarDividas, jurosDoMes, mediaDiaADia } from '../financas.js';
 import { dasMensal } from '../calculos.js';
@@ -138,7 +138,7 @@ export async function mostrar([mesParam]) {
   });
 }
 
-function itemMovimento(m) {
+export function itemMovimento(m) {
   const c = m.tipo === 'retirada' ? { ico: '↪️', nome: 'Empresa → você' } : categoria(m.tipo, m.categoria);
   const sinal = m.tipo === 'entrada' ? '+ ' : m.tipo === 'retirada' ? '' : '− ';
   return itemLista({
@@ -182,19 +182,39 @@ export async function mostrarMovimentos([mesParam, filtroParam]) {
 
 // ---------- um lançamento ----------
 
-export async function mostrarMovimento([id, tipoNovo]) {
+/** Categorias de gasto que costumam ser da obra (transporte e outros, mesmo pagos da conta pessoal). */
+const CATS_DE_OBRA = ['material', 'ajudante', 'combustivel', 'ferramentas', 'transporte', 'outros'];
+/** Gasto que pode ser de uma obra: esses e tudo o mais que sai da empresa, menos o DAS. */
+const podeSerDeObra = (m) => m.tipo === 'saida' && m.categoria !== 'das' && (m.conta === 'pj' || CATS_DE_OBRA.includes(m.categoria));
+
+/** Obras para escolher no gasto: as que estão andando e as 4 últimas terminadas (e a que já estava escolhida). */
+async function obrasParaGasto(escolhida) {
+  const [orcs, clientes] = await Promise.all([listarOrcamentos(), listarClientes()]);
+  const nome = (o) => clientes.find(c => c.id === o.clienteId)?.nome || `Orçamento Nº ${o.numero}`;
+  const quando = (o) => o.etapas.map(e => e.cobradaEm || '').sort().at(-1) || '';
+  const terminadas = orcs.filter(o => o.situacao === 'concluido').sort((a, b) => quando(b).localeCompare(quando(a)));
+  const l = [...orcs.filter(o => ['andamento', 'aprovado'].includes(o.situacao)), ...terminadas.slice(0, 4)];
+  const atual = escolhida && !l.some(o => o.id === escolhida) && orcs.find(o => o.id === escolhida);
+  return (atual ? [...l, atual] : l).map(o => ({ valor: o.id, texto: nome(o) }));
+}
+
+export async function mostrarMovimento([id, tipoNovo, orcId]) {
   const novo = id === 'novo';
   const m = novo ? novoMovimento({ tipo: ['saida', 'entrada', 'retirada'].includes(tipoNovo) ? tipoNovo : 'saida' }) : await lerMovimento(id);
   if (!m) { ir('financas'); return; }
   if (novo && m.tipo === 'saida') m.categoria = 'mercado';
+  const daObra = novo && !!orcId;   // aberto pela obra: só mostra o que é de obra
+  if (daObra) Object.assign(m, { categoria: 'material', conta: 'pj', orcamentoId: orcId });
+  const obras = await obrasParaGasto(m.orcamentoId);
+  if (!obras.some(o => o.valor === m.orcamentoId)) delete m.orcamentoId;   // o orçamento foi apagado
   const dividas = (await listarDividas()).filter(d => d.saldo > 0 || d.id === m.dividaId);
   const caixa = h('div');
   const erroEl = h('p', { class: 'erro' });
 
   const desenhar = () => {
-    const cats = m.tipo === 'retirada' ? [] : CATEGORIAS[m.tipo];
+    const cats = m.tipo === 'retirada' ? [] : daObra ? CATS_DE_OBRA.map(c => categoria('saida', c)) : CATEGORIAS[m.tipo];
     caixa.replaceChildren(...[
-      segmento([{ valor: 'saida', texto: '➖ Gasto' }, { valor: 'entrada', texto: '➕ Entrada' }, { valor: 'retirada', texto: '↪️ PJ → PF' }], m.tipo, (v) => {
+      daObra ? null : segmento([{ valor: 'saida', texto: '➖ Gasto' }, { valor: 'entrada', texto: '➕ Entrada' }, { valor: 'retirada', texto: '↪️ PJ → PF' }], m.tipo, (v) => {
         m.tipo = v; m.categoria = v === 'saida' ? 'mercado' : v === 'entrada' ? 'bico' : ''; m.conta = 'pf'; desenhar();
       }),
       m.tipo === 'retirada'
@@ -203,7 +223,7 @@ export async function mostrarMovimento([id, tipoNovo]) {
       campoDinheiro({ rotulo: 'Valor', valor: m.valor, aoMudar: (v) => { m.valor = v; } }),
       cats.length ? h('p', { class: 'rotulo' }, m.tipo === 'saida' ? 'Com o quê?' : 'De onde veio?') : null,
       cats.length ? escolha(cats.map(c => ({ valor: c.id, texto: c.nome, ico: c.ico })), m.categoria, (v) => {
-        m.categoria = v; m.conta = categoria(m.tipo, v).conta; desenhar();
+        m.categoria = v; if (!daObra) m.conta = categoria(m.tipo, v).conta; desenhar();
       }) : null,
       m.tipo !== 'retirada' ? h('p', { class: 'rotulo' }, m.tipo === 'entrada' ? 'Entrou em qual conta?' : 'Saiu de qual conta?') : null,
       m.tipo !== 'retirada' ? segmento([{ valor: 'pf', texto: '🏠 Pessoal (PF)' }, { valor: 'pj', texto: '🏢 Empresa (PJ)' }], m.conta, (v) => { m.conta = v; desenhar(); }) : null,
@@ -214,6 +234,11 @@ export async function mostrarMovimento([id, tipoNovo]) {
         ? h('div', {}, h('p', { class: 'rotulo' }, 'Qual dívida?'),
           escolha([{ valor: '', texto: 'Nenhuma' }, ...dividas.map(d => ({ valor: d.id, texto: d.credor || 'sem nome' }))], m.dividaId || '', (v) => { m.dividaId = v || undefined; }),
           novo ? h('p', { class: 'pequeno' }, 'O valor pago sai do saldo da dívida.') : null)
+        : null,
+      podeSerDeObra(m) && obras.length
+        ? h('div', {}, h('p', { class: 'rotulo' }, 'É de qual obra?'),
+          escolha([...obras, { valor: '', texto: 'Nenhuma' }], m.orcamentoId || '', (v) => { m.orcamentoId = v || undefined; }),
+          h('p', { class: 'pequeno' }, 'O app desconta do que a obra rende.'))
         : null,
       campoData({ rotulo: 'Data', valor: m.data, aoMudar: (v) => { m.data = v; } }),
       campoTexto({ rotulo: 'Descrição (opcional)', valor: m.descricao, aoMudar: (v) => { m.descricao = v; } }),
@@ -229,6 +254,7 @@ export async function mostrarMovimento([id, tipoNovo]) {
     if (!m.valor) { erroEl.textContent = 'Coloque o valor.'; return; }
     if (!m.data) { erroEl.textContent = 'Coloque a data.'; return; }
     if (m.tipo === 'retirada') { m.conta = 'pf'; m.categoria = 'retirada'; }
+    if (!podeSerDeObra(m)) delete m.orcamentoId;
     if (novo && m.dividaId) {
       const d = await lerDivida(m.dividaId);
       if (d) { d.saldo = Math.max(0, d.saldo - m.valor); await salvarDivida(d); }
@@ -239,7 +265,7 @@ export async function mostrarMovimento([id, tipoNovo]) {
   };
 
   montarTela({
-    titulo: novo ? (m.tipo === 'entrada' ? 'Nova entrada' : m.tipo === 'retirada' ? 'Empresa → você' : 'Novo gasto') : 'Lançamento',
+    titulo: daObra ? 'Gasto da obra' : novo ? (m.tipo === 'entrada' ? 'Nova entrada' : m.tipo === 'retirada' ? 'Empresa → você' : 'Novo gasto') : 'Lançamento',
     ajuda: 'movimento',
     corpo: [caixa],
     voltar: { acao: () => history.back() },

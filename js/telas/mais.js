@@ -49,6 +49,7 @@ export async function abrirMais() {
       itemLista({ ico: '📝', titulo: 'Novo orçamento', sub: 'Preço de uma obra para um cliente', acao: seguir(() => ir('novo-orcamento')) }),
       itemLista({ ico: '💰', titulo: 'Recebi dinheiro', sub: 'O cliente pagou', acao: seguir(receber) }),
       itemLista({ ico: '➖', titulo: 'Gastei', sub: 'Mercado, gasolina, material, conta', acao: seguir(() => ir('movimento/novo/saida')) }),
+      itemLista({ ico: '🧮', titulo: 'Calcular material', sub: 'Quanto comprar de cimento, areia, bloco, piso', acao: seguir(() => ir('material')) }),
       etapas.length ? itemLista({ ico: '📅', titulo: 'Dia do parceiro', sub: 'Marcar o dia em que ele trabalhou', acao: seguir(marcarDia) }) : null
     ].filter(Boolean))
   ]);
