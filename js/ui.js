@@ -1,8 +1,10 @@
 // ui.js — peças de tela reaproveitadas: montar tela (topo, menu de baixo), campos, janela de ajuda/confirmar, recado.
 import { brl, digitosParaCentavos } from './formato.js';
 import { textoAjuda } from './ajuda.js';
+import { icone, comIcones } from './icones.js';
 
-/** Cria elemento. props: class, text, on<Evento>, value, checked, hidden, disabled, demais viram atributo. */
+/** Cria elemento. props: class, text, on<Evento>, value, checked, hidden, disabled, demais viram atributo.
+ * Emoji conhecido dentro do texto vira o desenho do app (icones.js). */
 export function h(tag, props = {}, ...filhos) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -15,7 +17,9 @@ export function h(tag, props = {}, ...filhos) {
   }
   for (const f of filhos.flat()) {
     if (f === null || f === undefined || f === false) continue;
-    el.append(f instanceof Node ? f : document.createTextNode(String(f)));
+    if (f instanceof Node) el.append(f);
+    else if (tag === 'option' || tag === 'textarea') el.append(String(f));
+    else el.append(...comIcones(f));
   }
   return el;
 }
@@ -42,8 +46,8 @@ let ajudaAtual = 'geral';
 const ABA_DA_ROTA = {
   inicio: 'inicio',
   orcs: 'orcamentos', 'novo-orcamento': 'orcamentos', orc: 'orcamentos', etapa: 'orcamentos', 'orc-ver': 'orcamentos', dias: 'orcamentos', cobrar: 'orcamentos',
-  recebimentos: 'recebidos', recebimento: 'recebidos', relatorio: 'recebidos', notas: 'recebidos', nota: 'recebidos',
-  financas: 'financas', movimento: 'financas', movimentos: 'financas', contas: 'financas', conta: 'financas', dividas: 'financas', divida: 'financas', retirada: 'financas', plano: 'financas',
+  recebimentos: 'dinheiro', recebimento: 'dinheiro', relatorio: 'dinheiro', notas: 'dinheiro', nota: 'dinheiro',
+  financas: 'dinheiro', movimento: 'dinheiro', movimentos: 'dinheiro', contas: 'dinheiro', conta: 'dinheiro', dividas: 'dinheiro', divida: 'dinheiro', retirada: 'dinheiro', plano: 'dinheiro',
   impostos: 'impostos', obrigacoes: 'impostos', das: 'impostos', dasn: 'impostos', ir: 'impostos', aprender: 'impostos'
 };
 /** Telas de topo (as do menu de baixo): sem seta de voltar. */
@@ -65,7 +69,14 @@ export function montarTela({ titulo, ajuda = 'geral', corpo = [], voltar, proxim
   ajudaAtual = ajuda;
   const rota = (location.hash.replace(/^#\/?/, '') || 'inicio').split('/')[0];
   const aba = ABA_DA_ROTA[rota];
-  document.querySelectorAll('#abas a').forEach(a => a.classList.toggle('ativa', a.dataset.aba === aba));
+  document.querySelectorAll('#abas a').forEach(a => {
+    a.classList.toggle('ativa', a.dataset.aba === aba);
+    if (a.dataset.aba === aba) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  // a tela inicial tem o topo laranja, junto com o painel do mês; as outras têm o topo claro
+  const noInicio = rota === 'inicio';
+  document.body.classList.toggle('tela-inicio', noInicio);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', noInicio ? '#b93c0b' : '#ffffff');
   document.body.classList.toggle('sem-abas', rota === 'assistente');
   document.getElementById('btn-config').classList.toggle('ativa', ['config', 'precos', 'custos', 'ferramentas', 'transporte', 'parceiro', 'backup'].includes(rota));
   acaoVoltar = voltar ? voltar.acao : null;
@@ -186,6 +197,23 @@ export function fecharJanela() {
   if (dlg.open) dlg.close();
 }
 
+/** Folha com título e conteúdo livre (ex.: menu do "+"). Fecha no X, tocando fora ou no voltar do celular. */
+export function abrirFolha(titulo, conteudo) {
+  return abrirJanela([h('h2', {}, titulo), ...conteudo], [botao('✖', 'Fechar', fecharJanela)]);
+}
+
+/** Tocar fora da janela = cancelar (chamado uma vez por app.js). */
+export function fecharAoTocarFora() {
+  const dlg = document.getElementById('janela');
+  dlg.addEventListener('click', (e) => {
+    if (e.target !== dlg) return;
+    const r = dlg.getBoundingClientRect();
+    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return;
+    dlg.dispatchEvent(new Event('cancel'));
+    fecharJanela();
+  });
+}
+
 /** Janela com título, conteúdo e botão "Entendi". */
 export function mostrarJanela(titulo, conteudo) {
   const corpo = [h('h2', {}, titulo), ...conteudo];
@@ -228,7 +256,7 @@ export function perguntarOpcoes(pergunta, opcoes, extra = []) {
 let timerRecado;
 export function recado(texto, ms = 2200) {
   const el = document.getElementById('recado');
-  el.textContent = texto;
+  el.replaceChildren(...comIcones(texto));
   el.classList.add('visivel');
   clearTimeout(timerRecado);
   timerRecado = setTimeout(() => el.classList.remove('visivel'), ms);
@@ -275,7 +303,7 @@ export function escolha(opcoes, atual, aoEscolher) {
     h('button', {
       type: 'button', class: 'btn-rapido', 'aria-pressed': String(o.valor === valor),
       onClick: () => { valor = o.valor; desenhar(); if (aoEscolher) aoEscolher(valor); }
-    }, o.ico ? `${o.ico} ${o.texto}` : o.texto))].filter(Boolean));
+    }, o.ico ? icone(o.ico) || o.ico : null, o.texto))].filter(Boolean));
   desenhar();
   caixa.valor = () => valor;
   caixa.mudar = (v) => { valor = v; desenhar(); };
@@ -293,11 +321,11 @@ export function segmento(opcoes, atual, aoMudar) {
   return caixa;
 }
 
-/** Linha de lista clicável: ícone, título, subtítulo, valor à direita. */
-export function itemLista({ ico, titulo, sub, valor, valorSub, classeValor = '', acao }) {
+/** Linha de lista clicável: ícone, título, subtítulo, valor à direita. tom: 'ruim' | 'atencao' | 'bom' (cor do ícone) · extra: elemento embaixo do subtítulo. */
+export function itemLista({ ico, titulo, sub, valor, valorSub, classeValor = '', acao, tom = '', extra }) {
   return h(acao ? 'button' : 'div', { type: acao ? 'button' : undefined, class: 'lista-item', onClick: acao },
-    ico ? h('span', { class: 'ico', 'aria-hidden': 'true' }, ico) : null,
-    h('span', { class: 'meio' }, h('strong', {}, titulo), sub ? h('span', {}, sub) : null),
+    ico ? h('span', { class: `ico ${tom ? 'tom-' + tom : ''}`, 'aria-hidden': 'true' }, ico) : null,
+    h('span', { class: 'meio' }, h('strong', {}, titulo), sub ? h('span', {}, sub) : null, extra),
     valor !== undefined && valor !== null ? h('span', { class: 'valor ' + classeValor }, valor, valorSub ? h('span', {}, valorSub) : null) : null);
 }
 
@@ -313,8 +341,21 @@ export function secao(titulo, link) {
 
 /** Número em destaque (painel). */
 export function kpi(rotulo, valor, { sub, classe = '', acao } = {}) {
-  return h('div', { class: `kpi ${classe} ${acao ? 'kpi-link' : ''}`, onClick: acao, role: acao ? 'button' : undefined },
+  return h(acao ? 'button' : 'div', { type: acao ? 'button' : undefined, class: `kpi ${classe} ${acao ? 'kpi-link' : ''}`, onClick: acao },
     h('small', {}, rotulo), h('strong', {}, valor), sub ? h('span', {}, sub) : null);
+}
+
+/** Andamento em tijolos: um tijolo por etapa, cheio quando a etapa já foi cobrada (terminou). */
+export function tijolos(feitas, total, texto = `${feitas} de ${total} ${total === 1 ? 'etapa' : 'etapas'}`) {
+  if (!total) return null;
+  return h('span', { class: 'andamento' },
+    h('span', { class: 'tijolos', 'aria-hidden': 'true' }, ...Array.from({ length: total }, (_, i) => h('i', { class: i < feitas ? 'cheio' : '' }))),
+    h('span', { class: 'andamento-texto' }, texto));
+}
+
+/** Troca entre as duas telas da aba Dinheiro. */
+export function abasDinheiro(atual) {
+  return segmento([{ valor: 'recebimentos', texto: 'Recebidos' }, { valor: 'financas', texto: 'Finanças' }], atual, (v) => ir(v));
 }
 
 /** Campo de data (calendário do celular). */

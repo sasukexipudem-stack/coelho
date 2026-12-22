@@ -1,5 +1,6 @@
-// inicio.js — tela inicial (painel): números do mês, limite do MEI, o que precisa de atenção, obras e atalhos.
-import { h, botao, montarTela, ir, confirmar, itemLista, lista, secao, kpi, selo } from '../ui.js';
+// inicio.js — tela inicial: dinheiro do mês em destaque, o que lançar, o que precisa de atenção, obras com andamento e limite do MEI.
+import { h, botao, montarTela, ir, confirmar, itemLista, lista, secao, tijolos } from '../ui.js';
+import { receber } from './mais.js';
 import { temExemplo, apagarExemplo } from '../exemplo.js';
 import { carregarObrigacoes } from '../lembretes.js';
 import { obrigacoesUrgentes } from '../obrigacoes.js';
@@ -9,11 +10,11 @@ import { lerPerfil, lerConfig, lerMeta, regras, listarOrcamentos, listarClientes
 import { tetoDoAno, tetoComTolerancia, faixaTeto, projecaoAnual, totalOrcamento } from '../calculos.js';
 import { resumoMes } from '../financas.js';
 import { situacaoConta } from './financas.js';
-import { brl, dataBR, hojeISO, nomeMes } from '../formato.js';
+import { brl, hojeISO, nomeMes } from '../formato.js';
 
 const TEXTO_FAIXA = {
   verde: 'Tudo certo. Você está longe do limite.',
-  amarelo: 'Atenção: você já passou de 70% do limite do ano. Se achar que vai passar, fale com um contador.',
+  amarelo: 'Você já usou mais de 70% do limite do ano. Se achar que vai passar, fale com um contador.',
   vermelho: 'Cuidado: você está perto do limite do MEI. Fale com um contador antes de receber mais.',
   passou: 'Você passou do limite do MEI. Até 20% acima, você paga a diferença e vira microempresa (ME) no ano que vem. Procure um contador.',
   grave: 'Você passou mais de 20% do limite. O MEI pode ser cancelado desde o começo do ano. Procure um contador agora.'
@@ -44,11 +45,11 @@ function cartaoTeto(perfil, recebido, hoje) {
   const { pct, faixa } = faixaTeto(recebido, teto, r.toleranciaExcesso);
   const proj = projecaoAnual(recebido, hoje, perfil.dataAbertura);
   return h('div', { class: 'cartao' },
-    h('div', { class: 'linha-valor', style: 'border:0;padding:0' }, h('strong', {}, `Limite do MEI em ${ano}`), h('strong', { class: faixa === 'verde' ? 'valor-pos' : 'valor-neg' }, `${Math.round(pct * 100)}%`)),
+    h('div', { class: 'linha-valor', style: 'border:0;padding:0' }, h('strong', {}, `Limite do MEI em ${ano}`), h('strong', { class: { verde: 'valor-pos', amarelo: 'valor-atencao' }[faixa] || 'valor-neg' }, `${Math.round(pct * 100)}%`)),
     h('div', { class: 'barra', role: 'img', 'aria-label': `${Math.round(pct * 100)} por cento do limite` },
       h('div', { class: faixa, style: `width:${Math.min(100, pct * 100)}%` })),
     h('p', { class: 'pequeno' }, `${brl(recebido)} de ${brl(teto)}` + (recebido > 0 && !proj.poucosDados ? ` · no ritmo atual, ${brl(proj.valor)} no fim do ano` : '')),
-    faixa === 'verde' ? null : h('p', { class: 'erro pequeno' }, TEXTO_FAIXA[faixa]),
+    faixa === 'verde' ? null : h('p', { class: faixa === 'amarelo' ? 'valor-atencao' : 'erro' }, TEXTO_FAIXA[faixa]),
     faixa === 'passou' || faixa === 'grave'
       ? h('p', { class: 'pequeno' }, `Limite com a margem de 20%: ${brl(tetoComTolerancia(r, teto))}.`)
       : null,
@@ -72,7 +73,7 @@ async function avisoExemplo() {
 /** Itens de "Precisa de atenção": cada um vira uma linha clicável. */
 async function pendencias({ perfil, config, r, recebimentos, orcamentos, clientes, contas, movimentos, hoje }) {
   const itens = [];
-  const add = (ico, titulo, sub, rota, ruim) => itens.push(itemLista({ ico, titulo, sub, classeValor: ruim ? 'valor-neg' : '', acao: () => ir(rota) }));
+  const add = (ico, titulo, sub, rota, ruim) => itens.push(itemLista({ ico, titulo, sub, tom: ruim ? 'ruim' : 'atencao', acao: () => ir(rota) }));
   if (r.aproximado) add('⚠️', `Regras do MEI de ${hoje.slice(0, 4)} ainda não estão no app`, 'Os valores podem estar errados. Atualize o app.', 'impostos', true);
   if (!config.diaria) add('💵', 'Falta colocar o valor da sua diária', 'Sem ela o orçamento não calcula', 'precos');
   else {
@@ -81,13 +82,13 @@ async function pendencias({ perfil, config, r, recebimentos, orcamentos, cliente
   }
   const { lista: obrig, notas } = await carregarObrigacoes();
   for (const o of obrigacoesUrgentes(obrig).slice(0, 4)) {
-    add(o.situacao === 'atrasado' ? '⚠️' : '⏰', o.titulo, textoPrazo(o, hoje), o.tipo === 'das' ? 'das/' + o.ref : o.tipo === 'dasn' ? 'dasn/' + o.ref : 'relatorio/' + o.ref);
+    add(o.situacao === 'atrasado' ? '⚠️' : '⏰', o.titulo, textoPrazo(o, hoje), o.tipo === 'das' ? 'das/' + o.ref : o.tipo === 'dasn' ? 'dasn/' + o.ref : 'relatorio/' + o.ref, o.situacao === 'atrasado');
   }
   if (notas.length) add('🧾', `${notas.length} ${notas.length === 1 ? 'nota fiscal para emitir' : 'notas fiscais para emitir'}`, 'Passo a passo com os dados prontos', 'notas');
   const mes = hoje.slice(0, 7);
   const contasAbertas = contas.filter(c => c.ativa !== false).map(c => ({ c, ...situacaoConta(c, mes, movimentos, hoje) }))
     .filter(x => x.situacao === 'atrasada' || (x.situacao === 'aberta' && x.vence <= somarDiasISO(hoje, 3)));
-  for (const { c, situacao } of contasAbertas.slice(0, 3)) add(situacao === 'atrasada' ? '⚠️' : '🗓️', `${c.nome}: ${brl(c.valor)}`, situacao === 'atrasada' ? `Venceu dia ${c.dia}` : `Vence dia ${c.dia}`, 'financas');
+  for (const { c, situacao } of contasAbertas.slice(0, 3)) add(situacao === 'atrasada' ? '⚠️' : '🗓️', `${c.nome}: ${brl(c.valor)}`, situacao === 'atrasada' ? `Venceu dia ${c.dia}` : `Vence dia ${c.dia}`, 'financas', situacao === 'atrasada');
   const meta = await lerMeta('backup');
   const deVerdade = (l) => l.some(x => !x.exemplo && !String(x.reciboId || '').startsWith('exemplo-'));
   if (precisaLembrarBackup({ ultimo: meta.ultimo, hoje, temDados: deVerdade(orcamentos) || deVerdade(recebimentos) || deVerdade(clientes) })) {
@@ -116,44 +117,47 @@ export async function mostrar() {
   const ativos = orcamentos.filter(o => ['andamento', 'aprovado', 'enviado', 'rascunho'].includes(o.situacao))
     .sort((a, b) => ['andamento', 'aprovado', 'enviado', 'rascunho'].indexOf(a.situacao) - ['andamento', 'aprovado', 'enviado', 'rascunho'].indexOf(b.situacao));
   const itens = await pendencias({ perfil, config, r, recebimentos, orcamentos, clientes, contas, movimentos, hoje });
-  const [, m, d] = hoje.split('-').map(Number);
+  const m = Number(hoje.slice(5, 7));
+  const parteMes = (rotulo, valor, rota) => h('button', { type: 'button', onClick: () => ir(rota) }, h('small', {}, rotulo), h('strong', {}, valor));
 
   montarTela({
     titulo: `Olá, ${perfil.nome.split(' ')[0] || ''}!`,
     ajuda: 'inicio',
     corpo: [
+      h('section', { class: 'mes', 'aria-label': 'Resumo do mês' },
+        h('button', { type: 'button', class: 'mes-total', onClick: () => ir('recebimentos') },
+          h('small', {}, `Recebido em ${nomeMes(m).toLowerCase()}`), h('strong', {}, brl(resumo.pj.entrou))),
+        h('div', { class: 'mes-partes' },
+          parteMes('Falta receber', brl(aReceber.reduce((s, x) => s + x.valor, 0)), 'recebimentos'),
+          parteMes(resumo.pf.sobra < 0 ? 'Faltou na sua conta' : 'Sobrou na sua conta', brl(Math.abs(resumo.pf.sobra)), 'financas'))),
+      h('div', { class: 'lancar' },
+        botao('📝', 'Novo orçamento', () => ir('novo-orcamento')),
+        botao('💰', 'Recebi', receber),
+        botao('➖', 'Gastei', () => ir('movimento/novo/saida'))),
       await avisoExemplo(),
-      h('p', { class: 'pequeno', style: 'margin:0 2px' }, `${d} de ${nomeMes(m).toLowerCase()} de ${ano}`),
-      h('div', { class: 'kpis' },
-        kpi(`Recebido em ${nomeMes(m).toLowerCase()}`, brl(resumo.pj.entrou), { classe: 'bom', acao: () => ir('recebimentos') }),
-        kpi('A receber', brl(aReceber.reduce((s, x) => s + x.valor, 0)), { sub: `${aReceber.length} ${aReceber.length === 1 ? 'cobrança' : 'cobranças'}`, acao: () => ir('recebimentos') }),
-        kpi('Sua conta no mês', brl(resumo.pf.sobra), { sub: resumo.pf.sobra < 0 ? 'faltou' : 'sobrou', classe: resumo.pf.sobra < 0 ? 'ruim' : '', acao: () => ir('financas') }),
-        devendo.length ? kpi('Dívidas', brl(devendo.reduce((s, x) => s + x.saldo, 0)), { classe: 'ruim', acao: () => ir('dividas') }) : null),
-      cartaoTeto(perfil, recebidoNoAno(recebimentos, ano), hoje),
-      h('div', { class: 'atalhos' },
-        botao('📝', 'Novo orçamento', () => ir('novo-orcamento'), 'btn-principal'),
-        botao('💰', 'Recebi dinheiro', () => ir('recebimentos')),
-        botao('➖', 'Lançar gasto', () => ir('movimento/novo/saida'))),
 
-      itens.length ? secao(`🔔 Precisa de atenção (${itens.length})`) : null,
+      itens.length ? secao(`Precisa de atenção (${itens.length})`) : null,
       itens.length ? lista(itens) : null,
 
-      secao('🧱 Obras e orçamentos', { texto: 'Ver todos', acao: () => ir('orcs') }),
+      secao('Obras e orçamentos', { texto: 'Ver todos', acao: () => ir('orcs') }),
       lista(ativos.slice(0, 5).map(o => {
         const s = SITUACOES_ORCAMENTO[o.situacao];
+        const emObra = ['andamento', 'aprovado'].includes(o.situacao);
         return itemLista({
-          ico: s.ico, titulo: `${nomeCliente(o.clienteId)}`, sub: `Nº ${o.numero} · ${s.nome}`,
+          ico: s.ico, tom: emObra ? 'marca' : '', titulo: nomeCliente(o.clienteId), sub: `Nº ${o.numero} · ${s.nome}`,
+          extra: emObra ? tijolos(o.etapas.filter(e => e.situacao === 'cobrada').length, o.etapas.length) : null,
           valor: brl(totalOrcamento(o)), acao: () => ir(o.situacao === 'rascunho' ? `orc/${o.id}/resumo` : 'orc-ver/' + o.id)
         });
       }), 'Nenhuma obra em aberto. Toque em "Novo orçamento".'),
 
-      aReceber.length ? secao('💰 Falta receber', { texto: 'Ver tudo', acao: () => ir('recebimentos') }) : null,
-      aReceber.length ? lista(aReceber.slice(0, 4).map(x => itemLista({ ico: '⏳', titulo: x.descricao, sub: x.tomador?.nome || '', valor: brl(x.valor), acao: () => ir('recebimentos') }))) : null,
+      secao('Seu MEI e suas dívidas'),
+      cartaoTeto(perfil, recebidoNoAno(recebimentos, ano), hoje),
+      devendo.length ? lista([itemLista({
+        ico: '💳', titulo: 'Dívidas', sub: `${devendo.length} em aberto · ver o plano para sair delas`,
+        valor: brl(devendo.reduce((s, x) => s + x.saldo, 0)), classeValor: 'valor-neg', acao: () => ir('dividas')
+      })]) : null,
 
-      h('div', { class: 'cartao' },
-        h('h3', {}, '📚 Aprenda a cuidar do dinheiro'),
-        h('p', { class: 'pequeno' }, 'Cliente → conta PJ → conta PF, impostos, imposto de renda e como sair das dívidas.'),
-        botao('📚', 'Abrir os guias', () => ir('aprender'), 'btn-pequeno'))
+      lista([itemLista({ ico: '📚', titulo: 'Aprenda a cuidar do dinheiro', sub: 'Conta da empresa, impostos, imposto de renda e dívidas', acao: () => ir('aprender') })])
     ]
   });
 }

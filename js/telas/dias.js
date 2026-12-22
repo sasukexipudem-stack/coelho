@@ -104,7 +104,7 @@ export async function mostrar([orcId, etapaId, mesParam]) {
         h('strong', {}, `${nomeMes(mes)} ${ano}`),
         mesProx <= hoje.slice(0, 7) ? botao('▶', 'Mês depois', () => ir(base + mesProx), 'btn-pequeno') : h('span')),
       grade,
-      h('p', { class: 'pequeno' }, '🟩 marcado nesta etapa · contorno = marcado em outra etapa')
+      h('p', { class: 'pequeno' }, h('i', { class: 'legenda' }), ' marcado nesta etapa · contorno = marcado em outra etapa')
     ],
     voltar: { acao: () => ir('orc-ver/' + orc.id) },
     proximo: travada ? null : { ico: '💰', texto: 'Ir para cobrar', classe: '', acao: () => ir(`cobrar/${orc.id}/${etapa.id}`) }

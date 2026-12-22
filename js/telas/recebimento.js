@@ -2,8 +2,10 @@
 // Campos: o que foi feito, valor, dia, forma, cliente (tomador) e nota fiscal (emitida + número).
 // Valor só muda nos lançados à mão: os que vieram de etapa ou de recibo seguem a cobrança.
 import { h, botao, montarTela, campoTexto, campoDinheiro, confirmar, recado, ir } from '../ui.js';
-import { lerRecebimento, salvarRecebimento, apagarRecebimento, novoRecebimento, FORMAS_PAGAMENTO } from '../dados.js';
+import { lerRecebimento, listarRecebimentos, salvarRecebimento, apagarRecebimento, novoRecebimento, FORMAS_PAGAMENTO, regras } from '../dados.js';
 import { brl, hojeISO, mascaraCPF } from '../formato.js';
+import { precisaNota } from '../obrigacoes.js';
+import { desfazer } from './recebimentos.js';
 
 export async function mostrar([id]) {
   const novo = id === 'novo';
@@ -50,6 +52,15 @@ export async function mostrar([id]) {
     ir('recebimentos');
   };
 
+  // volta para "a receber" a partir do que está gravado (ignora o que foi digitado e não salvo)
+  const desfazerBtn = !novo && r.situacao === 'recebido'
+    ? botao('↩️', 'Desfazer: voltar para "a receber"', async () => {
+      const lista = await listarRecebimentos();
+      const gravado = lista.find(x => x.id === r.id);
+      if (gravado && await desfazer(gravado, lista)) { recado('✔ Voltou para "a receber"'); ir('recebimentos'); }
+    })
+    : null;
+
   const apagarBtn = !novo && (manual || r.origem === 'recibo-parceiro')
     ? botao('🗑️', 'Apagar este recebimento', async () => {
       if (await confirmar(`Apagar "${r.descricao}" de ${brl(r.valor)}? Ele sai do limite do MEI e do relatório.`, { sim: 'Sim, apagar', icoSim: '🗑️', perigo: true })) {
@@ -81,7 +92,8 @@ export async function mostrar([id]) {
       h('h3', {}, '🧾 Nota fiscal'),
       nota,
       erroEl,
-      !novo && r.situacao === 'recebido' && !r.notaEmitida && r.pedeNota ? botao('🧾', 'Ver como emitir a nota', () => ir('nota/' + r.id)) : null,
+      !novo && r.situacao === 'recebido' && !r.notaEmitida && (r.pedeNota || precisaNota(r, regras)) ? botao('🧾', 'Ver como emitir a nota', () => ir('nota/' + r.id)) : null,
+      desfazerBtn,
       apagarBtn
     ],
     voltar: { acao: () => (novo ? ir('recebimentos') : salvar()) },

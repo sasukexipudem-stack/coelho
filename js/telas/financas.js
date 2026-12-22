@@ -1,7 +1,7 @@
 // financas.js (tela) — controle financeiro: painel do mês (#/financas[/<AAAA-MM>]), lançamentos (#/movimentos/<mês>),
 // um lançamento (#/movimento/<id> ou #/movimento/novo/<saida|entrada|retirada>) e o "salário" PJ → PF (#/retirada).
 // As contas ficam em js/financas.js; contas fixas em contas.js; dívidas em dividas.js.
-import { h, botao, montarTela, campoTexto, campoDinheiro, campoData, confirmar, recado, ir, escolha, segmento, itemLista, lista, secao, kpi, navMes, perguntarOpcoes } from '../ui.js';
+import { h, botao, montarTela, campoTexto, campoDinheiro, campoData, confirmar, recado, ir, escolha, segmento, itemLista, lista, secao, kpi, navMes, perguntarOpcoes, abasDinheiro } from '../ui.js';
 import {
   listarRecebimentos, listarMovimentos, lerMovimento, salvarMovimento, apagarMovimento, novoMovimento,
   listarContas, listarDividas, lerDivida, salvarDivida, lerMeta, salvarMeta, CATEGORIAS, categoria, regras
@@ -67,9 +67,10 @@ export async function mostrar([mesParam]) {
   const doMes = movimentos.filter(m => (m.data || '').startsWith(mes));
 
   montarTela({
-    titulo: 'Finanças',
+    titulo: 'Dinheiro',
     ajuda: 'financas',
     corpo: [
+      abasDinheiro('financas'),
       navMes(mes, (m) => ir('financas/' + m)),
       h('div', { class: 'atalhos' },
         botao('➖', 'Gasto', () => ir('movimento/novo/saida'), 'btn-principal'),
@@ -104,6 +105,7 @@ export async function mostrar([mesParam]) {
         ico: situacao === 'paga' ? '✅' : situacao === 'atrasada' ? '⚠️' : categoria('saida', c.categoria).ico,
         titulo: c.nome,
         sub: situacao === 'paga' ? `Paga em ${dataBR(movimento.data)}` : situacao === 'atrasada' ? `Venceu dia ${c.dia} — toque se já pagou` : `Vence dia ${c.dia} — toque quando pagar`,
+        tom: { paga: 'bom', atrasada: 'ruim' }[situacao],
         valor: brl(situacao === 'paga' ? movimento.valor : c.valor),
         classeValor: situacao === 'atrasada' ? 'valor-neg' : '',
         acao: situacao === 'paga' ? () => ir('movimento/' + movimento.id) : async () => { if (await pagarConta(c, mes)) recarregar(); }

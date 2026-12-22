@@ -50,7 +50,7 @@ export async function mostrar() {
 
       secao('📅 Para fazer', { texto: 'Todas as obrigações', acao: () => irPara('obrigacoes') }),
       lista(urgentes.map(o => itemLista({
-        ico: o.situacao === 'atrasado' ? '⚠️' : '⏰', titulo: o.titulo, sub: textoPrazo(o, obrig.hoje),
+        ico: o.situacao === 'atrasado' ? '⚠️' : '⏰', titulo: o.titulo, sub: textoPrazo(o, obrig.hoje), tom: o.situacao === 'atrasado' ? 'ruim' : 'atencao',
         valor: o.valor ? brl(o.valor) : undefined, classeValor: o.situacao === 'atrasado' ? 'valor-neg' : '',
         acao: () => irPara(o.tipo === 'das' ? 'das/' + o.ref : o.tipo === 'dasn' ? 'dasn/' + o.ref : 'relatorio/' + o.ref)
       })), '✔ Nada atrasado nem vencendo nos próximos dias.'),

@@ -4,13 +4,14 @@
 const AJUDA = {
   geral: {
     titulo: 'Como usar',
-    texto: 'O menu de baixo leva às 5 partes do app: Início, Orçamentos, Recebidos, Finanças e Impostos. Dá para trocar a qualquer hora.\n' +
+    texto: 'O menu de baixo leva às partes do app: Início, Orçamentos, Dinheiro (Recebidos e Finanças) e Impostos. Dá para trocar a qualquer hora.\n' +
+      'O botão "+" no meio do menu lança qualquer coisa de qualquer tela: orçamento novo, dinheiro que recebeu, gasto ou dia do parceiro.\n' +
       'A seta ← no alto volta para a tela anterior. A engrenagem ⚙ abre Meus dados e preços e o Backup.\n' +
-      'Quando uma tela tem um botão azul fixo embaixo (Próximo, Salvar), é ele que segue.'
+      'Quando uma tela tem um botão laranja fixo embaixo (Próximo, Salvar), é ele que segue.'
   },
   inicio: {
     titulo: 'Tela inicial',
-    texto: 'O painel mostra o mês: quanto recebeu, quanto falta receber, como está a sua conta pessoal e as dívidas. Toque em qualquer número para ver o detalhe.\n' +
+    texto: 'O painel mostra o mês: quanto recebeu, quanto falta receber, e quanto sobrou na sua conta. Os três botões logo abaixo lançam o que é de todo dia. Toque em qualquer número para ver o detalhe.\n' +
       'A barra é o limite do MEI no ano: o quanto você ainda pode faturar sem sair do MEI.\n' +
       '"Precisa de atenção" junta tudo o que vence ou está atrasado: DAS, relatório, notas, contas da casa e backup.'
   },

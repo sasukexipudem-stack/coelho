@@ -1,6 +1,6 @@
 // orcamentos.js — "Meus orçamentos" (#/orcs) e o detalhe de um orçamento (#/orc-ver/<id>).
 // No detalhe: mudar situação, registrar entrada, e por etapa: dias do parceiro e cobrar.
-import { h, botao, montarTela, confirmar, perguntarOpcoes, recado, ir, selo, campoTexto, segmento, secao, lista, itemLista } from '../ui.js';
+import { h, botao, montarTela, confirmar, perguntarOpcoes, recado, ir, selo, campoTexto, segmento, secao, lista, itemLista, kpi, tijolos } from '../ui.js';
 import {
   listarOrcamentos, salvarOrcamento, apagarOrcamento, listarClientes, lerCliente, listarParceiros,
   SITUACOES_ORCAMENTO, FORMAS_PAGAMENTO, novoRecebimento, salvarRecebimento, lerRecebimento
@@ -14,7 +14,7 @@ function seloSituacao(s) {
   return selo(`${x.ico} ${x.nome}`, 'sit-' + s);
 }
 
-const SITUACAO_ETAPA = { aberta: '🔨 Aberta', cobrada: '💰 Cobrada' };
+const SITUACAO_ETAPA = { aberta: 'Aberta', cobrada: '✔ Cobrada' };
 
 /** Pergunta como o dinheiro chegou e em que dia. Devolve { forma, data } ou null. */
 export async function perguntarRecebimento(texto) {
@@ -34,8 +34,8 @@ export async function mostrarLista([filtroParam]) {
   const nomeCliente = (id) => clientes.find(c => c.id === id)?.nome || 'Sem cliente';
   const filtro = filtroParam || 'abertos';
   const GRUPOS = {
-    abertos: [['🧱 Em obra', ['andamento', 'aprovado']], ['📤 Esperando o cliente', ['enviado']], ['✏️ Rascunhos', ['rascunho']]],
-    terminados: [['✅ Concluídos', ['concluido']], ['❌ Recusados', ['recusado']]]
+    abertos: [['Em obra', ['andamento', 'aprovado']], ['Esperando o cliente', ['enviado']], ['Rascunhos', ['rascunho']]],
+    terminados: [['Concluídos', ['concluido']], ['Recusados', ['recusado']]]
   };
   const soma = (sits) => orcs.filter(o => sits.includes(o.situacao)).reduce((t, o) => t + totalOrcamento(o), 0);
   const conta = (sits) => orcs.filter(o => sits.includes(o.situacao)).length;
@@ -43,9 +43,8 @@ export async function mostrarLista([filtroParam]) {
   const aprovados = conta(['aprovado', 'andamento', 'concluido']);
   const corpo = [
     h('div', { class: 'kpis' },
-      h('div', { class: 'kpi' }, h('small', {}, 'Em obra'), h('strong', {}, brl(soma(['aprovado', 'andamento']))), h('span', {}, `${conta(['aprovado', 'andamento'])} obras`)),
-      h('div', { class: 'kpi' }, h('small', {}, 'Esperando resposta'), h('strong', {}, brl(soma(['enviado']))), h('span', {}, `${conta(['enviado'])} orçamentos`)),
-      h('div', { class: 'kpi' }, h('small', {}, 'Aprovação'), h('strong', {}, enviados ? `${Math.round(aprovados / enviados * 100)}%` : '—'), h('span', {}, `${aprovados} de ${enviados} enviados`))),
+      kpi('Em obra', brl(soma(['aprovado', 'andamento'])), { sub: `${conta(['aprovado', 'andamento'])} ${conta(['aprovado', 'andamento']) === 1 ? 'obra' : 'obras'}` }),
+      kpi('Esperando resposta', brl(soma(['enviado'])), { sub: `${conta(['enviado'])} ${conta(['enviado']) === 1 ? 'orçamento' : 'orçamentos'}` })),
     botao('📝', 'Novo orçamento', () => ir('novo-orcamento'), 'btn-principal'),
     segmento([{ valor: 'abertos', texto: 'Em aberto' }, { valor: 'terminados', texto: 'Terminados' }], filtro, (v) => ir('orcs/' + v))
   ];
@@ -55,10 +54,13 @@ export async function mostrarLista([filtroParam]) {
     corpo.push(secao(`${titulo} (${doGrupo.length})`));
     corpo.push(lista(doGrupo.map(o => {
       const cobradas = o.etapas.filter(e => e.situacao === 'cobrada').length;
+      const emObra = ['andamento', 'aprovado'].includes(o.situacao);
       return itemLista({
         ico: SITUACOES_ORCAMENTO[o.situacao]?.ico,
+        tom: { andamento: 'marca', aprovado: 'marca', concluido: 'bom', enviado: 'atencao' }[o.situacao],
         titulo: nomeCliente(o.clienteId),
-        sub: `Nº ${o.numero} · ${o.etapas.length} ${o.etapas.length === 1 ? 'etapa' : 'etapas'}${cobradas ? ` (${cobradas} cobrada${cobradas > 1 ? 's' : ''})` : ''} · ${dataBR((o.criadoEm || '').slice(0, 10))}`,
+        sub: `Nº ${o.numero}${emObra ? '' : ` · ${o.etapas.length} ${o.etapas.length === 1 ? 'etapa' : 'etapas'}`} · ${dataBR((o.criadoEm || '').slice(0, 10))}`,
+        extra: emObra ? tijolos(cobradas, o.etapas.length) : null,
         valor: brl(totalOrcamento(o)),
         acao: () => ir(o.situacao === 'rascunho' ? `orc/${o.id}/resumo` : 'orc-ver/' + o.id)
       });
@@ -67,6 +69,7 @@ export async function mostrarLista([filtroParam]) {
   if (!orcs.some(o => (GRUPOS[filtro] || GRUPOS.abertos).some(([, sits]) => sits.includes(o.situacao)))) {
     corpo.push(lista([], filtro === 'abertos' ? 'Nenhum orçamento em aberto. Toque em "Novo orçamento".' : 'Nenhum orçamento terminado ainda.'));
   }
+  if (enviados) corpo.push(h('p', { class: 'pequeno', style: 'text-align:center;margin-top:18px' }, `De cada 10 orçamentos que você manda, ${Math.round(aprovados / enviados * 10)} viram obra (${aprovados} de ${enviados}).`));
   montarTela({ titulo: 'Orçamentos', ajuda: 'orcamentos', corpo });
 }
 
@@ -80,12 +83,12 @@ export async function mostrarDetalhe([id]) {
   const mudar = async (sit) => { orc.situacao = sit; await salvarOrcamento(orc); recarregar(); };
   const corpo = [];
 
-  corpo.push(h('div', { class: 'cartao' },
-    h('h2', {}, `Orçamento Nº ${orc.numero}`),
-    h('p', { class: 'instrucao' }, cliente?.nome || 'Sem cliente'),
+  const emObra = ['aprovado', 'andamento', 'concluido'].includes(orc.situacao);
+  corpo.push(h('div', { class: 'cartao obra' },
+    h('div', { class: 'obra-topo' }, h('h2', {}, cliente?.nome || 'Sem cliente'), seloSituacao(orc.situacao)),
     cliente?.endereco ? h('p', { class: 'pequeno' }, cliente.endereco) : null,
-    h('div', { class: 'linha-valor' }, h('span', {}, 'Total da mão de obra'), h('strong', { class: 'destaque' }, brl(totalOrcamento(orc)))),
-    h('p', {}, seloSituacao(orc.situacao))));
+    h('p', { class: 'obra-total' }, h('strong', {}, brl(totalOrcamento(orc))), h('span', { class: 'pequeno' }, ' de mão de obra')),
+    emObra ? tijolos(orc.etapas.filter(e => e.situacao === 'cobrada').length, orc.etapas.length) : null));
 
   const editar = botao('✏️', 'Mudar o orçamento', async () => {
     if (orc.situacao === 'aprovado' && !await confirmar('O cliente já aprovou. Mudar mesmo assim? Lembre de mandar o PDF novo para ele.', { sim: 'Sim, mudar' })) return;
@@ -102,10 +105,10 @@ export async function mostrarDetalhe([id]) {
     corpo.push(botao('✏️', 'Continuar o orçamento', () => ir(`orc/${orc.id}/${orc.clienteId ? 'etapas' : 'cliente'}`), 'btn-principal'), apagarBtn);
   } else if (orc.situacao === 'enviado') {
     corpo.push(h('h3', {}, 'O cliente respondeu?'),
-      h('div', { class: 'escolhas' },
-        botao('👍', 'Cliente aprovou', () => mudar('aprovado'), 'btn-principal'),
-        botao('❌', 'Cliente não quis', async () => { if (await confirmar('Marcar que o cliente não quis o orçamento?', { sim: 'Sim, marcar' })) mudar('recusado'); })),
-      editar, reenviar, apagarBtn);
+      h('div', { class: 'grade-opcoes' },
+        botao('👍', 'Aprovou', () => mudar('aprovado'), 'btn-principal'),
+        botao('❌', 'Não quis', async () => { if (await confirmar('Marcar que o cliente não quis o orçamento?', { sim: 'Sim, marcar' })) mudar('recusado'); })),
+      h('h3', {}, 'Outras opções'), reenviar, editar, apagarBtn);
   } else if (orc.situacao === 'recusado') {
     corpo.push(botao('↩️', 'O cliente mudou de ideia', () => mudar('enviado')), apagarBtn);
   } else {
@@ -146,11 +149,11 @@ export async function mostrarDetalhe([id]) {
         h('p', {}, selo(SITUACAO_ETAPA[e.situacao] || e.situacao, 'et-' + e.situacao),
           parc ? h('span', { class: 'pequeno' }, ` 🤝 ${parc.nome}: ${e.diasParceiro.length} ${e.diasParceiro.length === 1 ? 'dia marcado' : 'dias marcados'}`) : null));
       if (e.situacao === 'aberta') {
+        card.append(botao('💰', 'Etapa terminou: cobrar', () => ir(`cobrar/${orc.id}/${e.id}`), n === orc.etapas.findIndex(x => x.situacao === 'aberta') ? 'btn-principal' : ''));
         if (e.parceiroId) card.append(botao('📅', `Dias que ${parc?.nome || 'o parceiro'} trabalhou`, () => ir(`dias/${orc.id}/${e.id}`)));
-        card.append(botao('💰', 'Etapa terminou: cobrar', () => ir(`cobrar/${orc.id}/${e.id}`), 'btn-principal'));
       } else {
         card.append(h('p', { class: 'pequeno' }, `Cobrada em ${dataBR((e.cobradaEm || '').slice(0, 10))}: você ${brl(e.divisao.parteResponsavel)}${e.divisao.parteParceiro ? `, parceiro ${brl(e.divisao.parteParceiro)}` : ''}.`));
-        card.append(botao('💰', 'Ver a cobrança', () => ir(`cobrar/${orc.id}/${e.id}`)));
+        card.append(botao('💰', 'Ver a cobrança', () => ir(`cobrar/${orc.id}/${e.id}`), 'btn-pequeno'));
       }
       corpo.push(card);
     });

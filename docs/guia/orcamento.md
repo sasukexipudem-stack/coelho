@@ -27,6 +27,7 @@
 - Compartilhar o PDF de verdade no WhatsApp só testado no celular (no PC cai para baixar).
 
 ## Decisões e mudanças (mais nova primeiro)
+- D22 (v0.10.0, 22/12/2026): lista e detalhe mostram o andamento em `tijolos` (1 por etapa, cheio = cobrada). "Aprovação" virou frase no fim da lista.
 - D18 (v0.7.0, 20/12/2026): fluxo em 4 passos (cliente → obra → etapas → resumo; entrada/material/validade opcionais pelo resumo). Etapa numa tela só, com dias por serviço e equipe (só eu / eu e parceiro / parceiro + ajudante), conta ao vivo e botão "Como é a conta". PDF avisa que a parte do parceiro é paga direto a ele. Pedido do usuário: o tio recebe direto do cliente.
 - D17 (v0.6.0, 20/12/2026): `trilha` de passos clicável no alto; resumo virou central com "✏️ Mudar" em cada parte (`orc/<id>/<passo>/r` volta ao resumo); etapa aberta do resumo volta ao resumo (`sessionStorage.etapaVolta`). Lista com números e filtro Em aberto/Terminados.
 - D10 (v0.2.0, 18/12/2026): orçamento por etapas (substitui "parte do parceiro" do PROMPT). Pagamento sempre por etapa + entrada opcional. Material vai como lista de compras sem preço.

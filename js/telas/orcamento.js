@@ -386,7 +386,7 @@ export async function mostrar([id, passo = 'cliente', volta]) {
           divisao.some(d => d.parc) ? h('div', { class: 'cartao' },
             h('h3', { style: 'margin:0 0 6px' }, '💸 Quem recebe do cliente (previsto)'),
             ...divisao.map(d => h('div', { class: 'linha-valor' }, h('span', {}, d.nome),
-              h('strong', {}, `você ${brl(d.voce)}${d.parc ? ` · ${d.parc.nome} ${brl(d.parte)}` : ''}`))),
+              h('strong', { class: 'quebra' }, `você ${brl(d.voce)}${d.parc ? ` · ${d.parc.nome} ${brl(d.parte)}` : ''}`))),
             h('div', { class: 'linha-valor' }, h('strong', {}, 'Fica para você no fim'), h('strong', { class: 'valor-pos' }, brl(divisao.reduce((t, d) => t + d.sobra, 0)))),
             h('p', { class: 'pequeno' }, 'A parte do parceiro o cliente paga direto a ele (o PDF já avisa o cliente). Os valores certos saem na cobrança de cada etapa, pelos dias marcados.')) : null,
           h('h2', { style: 'margin:14px 0 6px' }, '➕ Opcional'),

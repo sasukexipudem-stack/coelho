@@ -62,7 +62,6 @@ export async function mostrar() {
         lista.lastChild.querySelector('input')?.focus();
       })
     ],
-    voltar: { acao: () => ir('config') },
-    proximo: { ico: '🏠', texto: 'Início', acao: () => ir('inicio') }
+    voltar: { acao: () => ir('config') }
   });
 }

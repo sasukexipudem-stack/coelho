@@ -2,7 +2,7 @@
 // "Recebi" (tudo ou só uma parte), "Desfazer", serviço sem orçamento, relatório do mês,
 // e "Receber recibo do parceiro" (importa o .txt mandado pelo app do responsável pela obra).
 // Só conta no limite do MEI o que está "recebido" (no dia em que recebeu).
-import { h, botao, montarTela, confirmar, recado, ir, selo, campoDinheiro, perguntarOpcoes } from '../ui.js';
+import { h, botao, montarTela, confirmar, recado, ir, selo, campoDinheiro, perguntarOpcoes, itemLista, lista as caixaLista, secao, kpi, abasDinheiro } from '../ui.js';
 import { listarRecebimentos, salvarRecebimento, apagarRecebimento, novoRecebimento, FORMAS_PAGAMENTO, regras } from '../dados.js';
 import { precisaNota } from '../obrigacoes.js';
 import { separarParcela, recebidoPorMes } from '../calculos.js';
@@ -34,7 +34,7 @@ async function importarRecibo(arquivo) {
 }
 
 /** "Recebi": pergunta se foi tudo ou uma parte, depois forma e data. Devolve true se gravou. */
-async function marcarRecebido(r) {
+export async function marcarRecebido(r) {
   const quanto = await perguntarOpcoes(`O cliente pagou os ${brl(r.valor)} todos?`, [
     { ico: '✅', texto: 'Sim, recebi tudo', valor: 'tudo', classe: 'btn-principal' },
     { ico: '➗', texto: 'Recebi só uma parte', valor: 'parte' }
@@ -67,7 +67,7 @@ async function marcarRecebido(r) {
 }
 
 /** "Desfazer": volta para a receber; se a etapa ainda tem um resto a receber, junta com ele. */
-async function desfazer(r, lista) {
+export async function desfazer(r, lista) {
   if (!await confirmar(`Voltar "${r.descricao}" (${brl(r.valor)}) para "a receber"?`, { sim: 'Sim, voltar' })) return false;
   const irmao = r.orcamentoId && r.etapaId && lista.find(x => x !== r && x.situacao === 'a-receber' && x.orcamentoId === r.orcamentoId && x.etapaId === r.etapaId);
   if (irmao) {
@@ -104,7 +104,7 @@ export async function mostrar([anoParam]) {
   const cartaoAReceber = (r) => h('div', { class: 'cartao' },
     h('div', { class: 'linha-valor' }, h('span', {}, r.descricao), h('strong', {}, brl(r.valor))),
     r.origem === 'recibo-parceiro' ? h('p', { class: 'pequeno' }, '🤝 Veio do recibo do parceiro') : null,
-    botao('✅', 'Recebi este dinheiro', async () => { if (await marcarRecebido(r)) recarregar(); }, 'btn-principal'),
+    botao('✔', 'Recebi este dinheiro', async () => { if (await marcarRecebido(r)) recarregar(); }, 'btn-principal'),
     r.origem === 'recibo-parceiro'
       ? botao('🗑️', 'Apagar (o responsável pediu)', async () => {
         if (await confirmar(`Apagar "${r.descricao}" de ${brl(r.valor)}? Use só se o responsável pela obra pediu (ele vai mandar um recibo novo).`, { sim: 'Sim, apagar', icoSim: '🗑️', perigo: true })) {
@@ -113,13 +113,14 @@ export async function mostrar([anoParam]) {
       }, 'btn-perigo')
       : null);
 
-  const cartaoRecebido = (r) => h('div', { class: 'cartao' },
-    h('button', { type: 'button', class: 'cartao-botao sem-borda', onClick: () => ir('recebimento/' + r.id), 'aria-label': `${r.descricao}, ${brl(r.valor)}. Tocar para ver ou mudar.` },
-      h('div', { class: 'linha-valor' }, h('span', {}, r.descricao), h('strong', {}, brl(r.valor))),
-      h('p', { class: 'pequeno' }, `${dataBR(r.data)} · ${FORMAS_PAGAMENTO[r.forma] || ''} `, seloNota(r), ' ✏️')),
-    h('div', { class: 'linha-acoes' },
-      precisaNota(r, regras) ? botao('🧾', 'Emitir a nota', () => ir('nota/' + r.id), 'btn-pequeno') : null,
-      botao('↩️', 'Desfazer', async () => { if (await desfazer(r, lista)) recarregar(); }, 'btn-pequeno')));
+  // uma linha por recebimento; mudar, desfazer e nota ficam dentro dele
+  const linhaRecebido = (r) => {
+    const [ico, ...forma] = (FORMAS_PAGAMENTO[r.forma] || '💰').split(' ');
+    return itemLista({
+      ico, titulo: r.descricao, sub: [dataBR(r.data), forma.join(' ')].filter(Boolean).join(' · '),
+      extra: seloNota(r), valor: brl(r.valor), acao: () => ir('recebimento/' + r.id)
+    });
+  };
 
   // recebidos agrupados por mês, com o total de cada mês
   const porMes = recebidoPorMes(lista, ano);
@@ -130,7 +131,7 @@ export async function mostrar([anoParam]) {
     const nome = nomeMes(m);
     blocosMes.push(h('div', { class: 'linha-valor mes-titulo' },
       h('strong', {}, nome.charAt(0).toUpperCase() + nome.slice(1)), h('strong', {}, brl(porMes[m - 1]))),
-      ...doMes.map(cartaoRecebido));
+      caixaLista(doMes.map(linhaRecebido)));
   }
 
   const somaAReceber = aReceber.reduce((s, r) => s + r.valor, 0);
@@ -140,26 +141,26 @@ export async function mostrar([anoParam]) {
   const mesRelatorio = ano === anoAtual ? mesPassado : `${ano}-12`;
 
   montarTela({
-    titulo: 'Dinheiro recebido',
+    titulo: 'Dinheiro',
     ajuda: 'recebimentos',
     corpo: [
-      h('div', { class: 'cartao' },
-        h('div', { class: 'linha-valor' }, h('span', {}, `Recebido em ${ano}`), h('strong', { class: 'destaque' }, brl(somaAno))),
-        h('div', { class: 'linha-valor' }, h('span', {}, 'Falta receber'), h('strong', {}, brl(somaAReceber)))),
-      botao('➕', 'Recebi de um serviço sem orçamento', () => ir('recebimento/novo'), 'btn-principal'),
-      botao('📊', 'Relatório do mês', () => ir('relatorio/' + mesRelatorio)),
-      h('h2', {}, '⏳ A receber'),
+      abasDinheiro('recebimentos'),
+      h('div', { class: 'kpis' }, kpi('Falta receber', brl(somaAReceber)), kpi(`Recebido em ${ano}`, brl(somaAno), { classe: 'bom' })),
+      secao('A receber'),
       aReceber.length ? null : h('p', { class: 'pequeno' }, 'Nada a receber agora. Quando cobrar uma etapa, ela aparece aqui.'),
       ...aReceber.map(cartaoAReceber),
-      botao('📥', 'Receber recibo do parceiro', () => arquivo.click()),
-      h('p', { class: 'pequeno' }, 'Quando você trabalha na obra de outra pessoa, ela manda um arquivo "Recibo_etapa…" pelo WhatsApp. Baixe o arquivo e escolha ele aqui.'),
+      h('div', { class: 'escolhas' },
+        botao('➕', 'Recebi de um serviço sem orçamento', () => ir('recebimento/novo')),
+        botao('📊', 'Relatório do mês', () => ir('relatorio/' + mesRelatorio)),
+        botao('📥', 'Receber recibo do parceiro', () => arquivo.click())),
+      h('p', { class: 'pequeno' }, 'Recibo do parceiro: quando você trabalha na obra de outra pessoa, ela manda um arquivo "Recibo_etapa…" pelo WhatsApp. Baixe o arquivo e escolha ele aqui.'),
       arquivo,
       h('div', { class: 'cal-mes' },
         botao('◀', String(ano - 1), () => ir('recebimentos/' + (ano - 1)), 'btn-pequeno'),
-        h('h2', {}, `✅ Recebido em ${ano}`),
+        h('h2', {}, `Recebido em ${ano}`),
         ano < anoAtual ? botao('▶', String(ano + 1), () => ir('recebimentos/' + (ano + 1)), 'btn-pequeno') : h('span')),
       recebidos.length
-        ? h('p', { class: 'pequeno' }, 'Toque num recebimento para ver, mudar ou marcar que o cliente pediu nota fiscal.')
+        ? h('p', { class: 'pequeno' }, 'Toque num recebimento para ver, mudar, desfazer ou cuidar da nota fiscal.')
         : h('p', { class: 'pequeno' }, `Nada recebido em ${ano}.`),
       ...blocosMes
     ],

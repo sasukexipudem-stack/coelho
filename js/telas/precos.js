@@ -2,6 +2,7 @@
 // Usados no assistente de primeiro uso e nas telas "Meus preços", "Gastos do mês",
 // "Ferramentas e EPI" e "Transporte até a obra".
 import { h, botao, montarTela, campoTexto, campoDinheiro, campoContador, confirmar, recado, ir } from '../ui.js';
+import { icone } from '../icones.js';
 import { lerConfig, salvarConfig, regras, UNIDADES, GRUPOS_EQUIPAMENTO, MODOS_TRANSPORTE, EQUIPAMENTOS_SUGERIDOS } from '../dados.js';
 import { novoId } from '../db.js';
 import { dasMensal, custoFixoMensal, custoPorDia, equipamentoMensal, custoDeslocamento } from '../calculos.js';
@@ -143,7 +144,7 @@ function blocoEquipamentos(config, aoMudar) {
           onClick: () => {
             i.usa = !i.usa;
             marcar.setAttribute('aria-pressed', String(i.usa));
-            marcar.querySelector('.ico').textContent = i.usa ? '✅' : '⬜';
+            marcar.querySelector('.ico').replaceChildren(icone(i.usa ? '✅' : '⬜'));
             aoMudar(); atualizarTotal();
           }
         }, h('span', { class: 'ico', 'aria-hidden': 'true' }, i.usa ? '✅' : '⬜'),
@@ -276,8 +277,7 @@ export async function mostrarPrecos() {
       h('p', { class: 'instrucao' }, 'Quanto você cobra por metro quadrado de cada serviço.'),
       blocoServicos(config, salvar)
     ],
-    voltar: { acao: () => ir('config') },
-    proximo: { ico: '🏠', texto: 'Início', acao: () => ir('inicio') }
+    voltar: { acao: () => ir('config') }
   });
 }
 
@@ -296,8 +296,7 @@ export async function mostrarCustos() {
       h('h2', {}, '➗ Quanto isso pesa por dia'),
       rateio.el
     ],
-    voltar: { acao: () => ir('config') },
-    proximo: { ico: '🏠', texto: 'Início', acao: () => ir('inicio') }
+    voltar: { acao: () => ir('config') }
   });
 }
 
@@ -309,8 +308,7 @@ export async function mostrarFerramentas() {
     titulo: 'Ferramentas e EPI',
     ajuda: 'ferramentas',
     corpo: [blocoEquipamentos(config, salvar)],
-    voltar: { acao: () => ir('custos') },
-    proximo: { ico: '🏠', texto: 'Início', acao: () => ir('inicio') }
+    voltar: { acao: () => ir('custos') }
   });
 }
 
@@ -331,7 +329,6 @@ export async function mostrarTransporte() {
       h('p', { class: 'instrucao' }, 'Em cada orçamento o app pergunta a distância e calcula o gasto de ida e volta.'),
       area
     ],
-    voltar: { acao: () => ir('config') },
-    proximo: { ico: '🏠', texto: 'Início', acao: () => ir('inicio') }
+    voltar: { acao: () => ir('config') }
   });
 }

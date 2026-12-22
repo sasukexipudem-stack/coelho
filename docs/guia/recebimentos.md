@@ -25,6 +25,7 @@
 - Nada por enquanto.
 
 ## Decisões e mudanças (mais nova primeiro)
+- D22 (v0.10.0, 22/12/2026): recebidos em linhas (tocar abre); "Desfazer" e "Ver como emitir a nota" foram para dentro do recebimento. `marcarRecebido` e `desfazer` exportados. Alternador Recebidos/Finanças no alto.
 - D15 (v0.4.0, 19/12/2026): botões para o guia da nota, selo "Sem nota (PF)", marcar relatório como guardado.
 - D13 (v0.3.0, 18/12/2026): fase 3 — pagamento em partes, editar recebimento, serviço sem orçamento, recebidos por mês, relatório mensal em PDF no modelo oficial.
 - D12 (v0.2.0, 18/12/2026): tela mínima de recebimentos antecipada da fase 3 para fechar o ciclo da cobrança por etapa.

@@ -1,6 +1,6 @@
 # Guia do projeto Coelho — ÍNDICE (para novas sessões)
 
-Estado em 21/12/2026: **v0.9.1** publicada no GitHub Pages (6 fases feitas + ajustes). Tem: PWA offline com menu de baixo e telas em painel, orçamento em 4 passos com etapa numa tela só (dias por serviço, quem trabalha: só eu / eu e o parceiro / parceiro + ajudante; o parceiro recebe direto do cliente), parceiro, recebimentos, relatório, obrigações, nota fiscal **só quando o cliente pede**, backup, finanças (PJ e PF, contas fixas, dívidas, salário) e impostos (IR com convênio da esposa e dependentes, guias; **sem MEI** simula INSS, carnê-leão e ISS de autônomo e compara com o MEI; **passou do limite** → tela virar ME com impostos da microempresa, passo a passo e documentos). Sem voz.
+Estado em 22/12/2026: **v0.10.0** publicada no GitHub Pages (6 fases feitas + ajustes). Tem: PWA offline com menu de baixo e telas em painel, orçamento em 4 passos com etapa numa tela só (dias por serviço, quem trabalha: só eu / eu e o parceiro / parceiro + ajudante; o parceiro recebe direto do cliente), parceiro, recebimentos, relatório, obrigações, nota fiscal **só quando o cliente pede**, backup, finanças (PJ e PF, contas fixas, dívidas, salário) e impostos (IR com convênio da esposa e dependentes, guias; **sem MEI** simula INSS, carnê-leão e ISS de autônomo e compara com o MEI; **passou do limite** → tela virar ME com impostos da microempresa, passo a passo e documentos). Sem voz. Visual refeito na v0.10.0 (ícones próprios, botão "+"). **Combinado com o usuário, ainda por fazer:** PDF mais bonito, Pix copia e cola com valor e QR; calculadora de material, agenda, lucro por obra; gráficos, modo escuro, recibo de pagamento, ficha do cliente, fotos, serviço extra, quanto posso gastar hoje, reserva. **Recusados por ele:** lembrar cliente de pagar, orçamento sem resposta, repetir orçamento, senha no app.
 
 App de orçamentos, controle do MEI e finanças pessoais para um pedreiro autônomo **leigo em finanças e com dívidas** (Android, Chrome). Sem backend: tudo fica no IndexedDB do celular. Pedido original completo: [PROMPT.md](PROMPT.md) (leia só a seção da fase que vai fazer).
 
@@ -29,7 +29,7 @@ App de orçamentos, controle do MEI e finanças pessoais para um pedreiro autôn
 | instalar, offline, service worker, rotas, aviso de nova versão, ícones | [pwa](docs/guia/pwa.md) | `index.html`, `sw.js`, `manifest.webmanifest`, `js/app.js` |
 | banco (IndexedDB), stores, modelo de dados, valores padrão | [dados](docs/guia/dados.md) | `js/db.js`, `js/dados.js` |
 | regras do MEI, DAS, teto, projeção, rateio dos custos | [fiscal](docs/guia/fiscal.md) | `config-fiscal.js`, `js/calculos.js` |
-| botões, campos, menu de baixo, peças de painel, janela, "?", CSS, máscaras | [ui](docs/guia/ui.md) | `js/ui.js`, `js/ajuda.js`, `js/formato.js`, `css/app.css` |
+| botões, campos, menu de baixo, peças de painel, janela, "?", CSS, máscaras | [ui](docs/guia/ui.md) | `js/ui.js`, `js/icones.js`, `js/telas/mais.js`, `js/ajuda.js`, `js/formato.js`, `css/app.css` |
 | assistente de primeiro uso (nome → MEI → … → gastos) | [primeiro-uso](docs/guia/primeiro-uso.md) | `js/telas/assistente.js` |
 | tela inicial, barra do limite, avisos | [inicio](docs/guia/inicio.md) | `js/telas/inicio.js` |
 | Meus dados, preços, gastos do mês, ferramentas/EPI, transporte até a obra, onde ficam os dados | [configuracoes](docs/guia/configuracoes.md) | `js/telas/configuracoes.js`, `js/telas/precos.js` |
@@ -49,7 +49,7 @@ App de orçamentos, controle do MEI e finanças pessoais para um pedreiro autôn
 ## 3. Arquivos-base
 | Caminho | O que é |
 |---|---|
-| `index.html` | casca: topo (←, título, ?, ⚙), `#app`, `#rodape` (botão fixo), `#abas` (menu de baixo), `<dialog id="janela">`, `#recado` |
+| `index.html` | casca: topo (←, título, ajuda, engrenagem), `#app`, `#rodape` (botão fixo), `#abas` (menu de baixo), `<dialog id="janela">`, `#recado` |
 | `js/app.js` | início do app e tabela `ROTAS` (`#/nome/parametro`) |
 | `config-fiscal.js` | regras por ano (`FISCAL[ano]`) |
 | `PROMPT.md` | pedido original com todas as fases |

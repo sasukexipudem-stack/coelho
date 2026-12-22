@@ -130,8 +130,7 @@ async function mostrarPerfil() {
       botao('🖼️', perfil.logo ? 'Trocar a logo' : 'Escolher uma logo', () => arquivoLogo.click()),
       tirarLogo
     ],
-    voltar: { acao: () => ir('config') },
-    proximo: { ico: '🏠', texto: 'Início', acao: () => ir('inicio') }
+    voltar: { acao: () => ir('config') }
   });
 }
 

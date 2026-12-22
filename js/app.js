@@ -1,7 +1,9 @@
 // app.js — liga tudo: service worker, rotas (#/nome/parametro), botões do topo, primeiro uso.
 import { pedirPersistencia } from './db.js';
 import { lerMeta, salvarMeta } from './dados.js';
-import { mostrarAjuda, voltarTopo, ir, fecharJanela } from './ui.js';
+import { mostrarAjuda, voltarTopo, ir, fecharJanela, fecharAoTocarFora } from './ui.js';
+import { icone } from './icones.js';
+import { abrirMais } from './telas/mais.js';
 import * as inicio from './telas/inicio.js';
 import * as assistente from './telas/assistente.js';
 import * as configuracoes from './telas/configuracoes.js';
@@ -117,6 +119,9 @@ function prepararAtualizacao() {
 }
 
 async function iniciar() {
+  document.querySelectorAll('[data-ico]').forEach(el => el.prepend(icone(el.dataset.ico)));
+  fecharAoTocarFora();
+  document.getElementById('btn-mais').addEventListener('click', abrirMais);
   document.getElementById('btn-ajuda').addEventListener('click', () => mostrarAjuda());
   document.getElementById('btn-voltar').addEventListener('click', voltarTopo);
   window.addEventListener('hashchange', navegar);

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#c2410c">
+  <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Orçamentos de obra e controle do MEI">
   <title>Orçamentos</title>
   <link rel="manifest" href="manifest.webmanifest">
@@ -13,14 +13,14 @@
 </head>
 <body>
   <header id="topo">
-    <button id="btn-voltar" class="btn-topo" type="button" aria-label="Voltar" hidden>←</button>
+    <button id="btn-voltar" class="btn-topo" type="button" aria-label="Voltar" data-ico="seta-esquerda" hidden></button>
     <h1 id="titulo">Orçamentos</h1>
-    <button id="btn-ajuda" class="btn-topo" type="button" aria-label="Ajuda" title="Ajuda">?</button>
-    <a id="btn-config" class="btn-topo" href="#/config" aria-label="Meus dados e preços" title="Meus dados e preços">⚙</a>
+    <button id="btn-ajuda" class="btn-topo" type="button" aria-label="Ajuda" title="Ajuda" data-ico="duvida"></button>
+    <a id="btn-config" class="btn-topo" href="#/config" aria-label="Meus dados e preços" title="Meus dados e preços" data-ico="engrenagem"></a>
   </header>
 
   <div id="aviso-atualizar" hidden>
-    <button type="button" id="btn-atualizar">🔄 Nova versão do app. Toque aqui para atualizar.</button>
+    <button type="button" id="btn-atualizar">Nova versão do app. Toque aqui para atualizar.</button>
   </div>
 
   <main id="app">
@@ -30,11 +30,11 @@
   <footer id="rodape"></footer>
 
   <nav id="abas" aria-label="Menu">
-    <a href="#/inicio" data-aba="inicio"><span aria-hidden="true">🏠</span>Início</a>
-    <a href="#/orcs" data-aba="orcamentos"><span aria-hidden="true">📝</span>Orçamentos</a>
-    <a href="#/recebimentos" data-aba="recebidos"><span aria-hidden="true">💰</span>Recebidos</a>
-    <a href="#/financas" data-aba="financas"><span aria-hidden="true">📊</span>Finanças</a>
-    <a href="#/impostos" data-aba="impostos"><span aria-hidden="true">🧾</span>Impostos</a>
+    <a href="#/inicio" data-aba="inicio" data-ico="casa">Início</a>
+    <a href="#/orcs" data-aba="orcamentos" data-ico="orcamento">Orçamentos</a>
+    <button type="button" id="btn-mais" aria-haspopup="dialog"><span data-ico="mais"></span>Novo</button>
+    <a href="#/recebimentos" data-aba="dinheiro" data-ico="moedas">Dinheiro</a>
+    <a href="#/impostos" data-aba="impostos" data-ico="nota">Impostos</a>
   </nav>
 
   <dialog id="janela">
