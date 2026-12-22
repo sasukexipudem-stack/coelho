@@ -18,10 +18,12 @@
 
 - Conferir o site publicado: o painel de navegador do app Claude **não** registra service worker de site de fora (erro "unknown error occurred when fetching the script", até para arquivo que não existe). Use o Chrome de verdade com perfil temporário (`--headless=new --user-data-dir=<pasta temporária>`): abra o site, feche e abra de novo com `--host-resolver-rules="MAP * ~NOTFOUND"` (sem internet nenhuma).
 
+- Testar a **troca de versão com dados** (celular que já tinha a versão antiga): `git archive <commit antigo>` e `git archive HEAD` em duas pastas, um servidor simples que troca de uma para a outra e o Chrome de verdade com `--host-resolver-rules="MAP coelho.test 127.0.0.1"` e `--unsafely-treat-insecure-origin-as-secure=http://coelho.test:<porta>`. No localhost não serve: lá o service worker busca primeiro na rede. Confira a faixa azul, a quantidade de registros antes e depois e os arquivos guardados.
+
 ## Em aberto / não testado
 - Teste offline real no celular (modo avião) — roteiro no README.
 
 ## Decisões e mudanças (mais nova primeiro)
-- D25 (v0.13.0, 22/12/2026): todas as telas varridas no navegador (claro e escuro, 375 e 340 px): contraste, largura, tela vazia e erros.
+- D25 (v0.13.0, 22/12/2026): todas as telas varridas no navegador (claro e escuro, 375 e 340 px): contraste, largura, tela vazia e erros. No Chrome de verdade: instalar do zero e trocar da v0.12.0 para a v0.13.0 com dados (nada se perdeu), depois tudo sem internet.
 - D24 (v0.12.0, 22/12/2026): site publicado testado no Chrome 159 do computador, com e sem internet.
 - D8 (v0.1.0, 18/12/2026): primeira publicação.
