@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resumoMes, mesesParaQuitar, ordenarDividas, planoQuitacao, sugestaoRetirada, planoDoMes, estimativaIR, mediaDiaADia } from '../js/financas.js';
+import { resumoMes, mesesParaQuitar, ordenarDividas, planoQuitacao, sugestaoRetirada, planoDoMes, estimativaIR, mediaDiaADia, historicoDaDivida, paraOndeFoi } from '../js/financas.js';
+import { escala, curto } from '../js/graficos.js';
 
 import { FISCAL } from '../config-fiscal.js';
 
@@ -17,8 +18,8 @@ test('resumo do mês separa PJ e PF; retirada sai da PJ e entra na PF', () => {
       { tipo: 'entrada', conta: 'pf', categoria: 'bico', valor: 150_00, data: '2026-12-10' }
     ]
   });
-  assert.deepEqual(r.pj, { entrou: 3000_00, saiu: 86_05, retirado: 2000_00, sobra: 913_95 });
-  assert.deepEqual(r.pf, { entrou: 2150_00, saiu: 600_00, sobra: 1550_00 });
+  assert.deepEqual(r.pj, { entrou: 3000_00, saiu: 86_05, retirado: 2000_00, guardado: 0, sobra: 913_95 });
+  assert.deepEqual(r.pf, { entrou: 2150_00, saiu: 600_00, guardado: 0, sobra: 1550_00 });
   assert.equal(r.porCategoria.mercado, 600_00);
 });
 
@@ -55,6 +56,41 @@ test('plano de quitação: extra acelera e a parcela da que acabou vai para a pr
   assert.ok(planoQuitacao(d, 200_00, 'avalanche').jurosTotal <= planoQuitacao(d, 200_00, 'bola-de-neve').jurosTotal);
   // sem dinheiro para os juros: não acaba
   assert.equal(planoQuitacao([{ id: 'x', saldo: 1000_00, jurosMes: 15, parcela: 100_00 }], 0).semFim, true);
+});
+
+test('gráfico da dívida: saldo mês a mês e o que já foi anotado', () => {
+  const p = planoQuitacao([{ id: 'a', saldo: 1000_00, jurosMes: 0, parcela: 400_00 }], 100_00);
+  assert.deepEqual(p.saldos, [1000_00, 500_00, 0]);
+  assert.deepEqual([p.meses, p.saldos.length], [2, 3]);
+  const juros = planoQuitacao([{ id: 'a', saldo: 1000_00, jurosMes: 10, parcela: 300_00 }]);
+  assert.equal(juros.saldos[1], 800_00);
+  assert.equal(juros.saldos.at(-1), 0);
+  // mês sem anotação repete o anterior; o último é o de hoje
+  assert.deepEqual(historicoDaDivida({ id: 'historicoDividas', '2026-09': 900_00, '2026-11': 700_00, '2026-12': 650_00 }, '2026-12', 600_00), { inicio: '2026-09', valores: [900_00, 900_00, 700_00, 600_00] });
+  assert.deepEqual(historicoDaDivida({}, '2026-12', 600_00), { inicio: '2026-12', valores: [600_00] });
+  assert.deepEqual(historicoDaDivida({ '2026-09': 0, '2026-10': 700_00, '2026-11': 0 }, '2026-12', 600_00), { inicio: '2026-10', valores: [700_00, 0, 600_00] });
+  assert.deepEqual(historicoDaDivida({ '2026-01': 900_00 }, '2026-12', 600_00, 3), { inicio: '2026-09', valores: [900_00, 900_00, 900_00, 600_00] });
+});
+
+test('para onde foi o dinheiro: partes e comparação com o mesmo dia do mês passado', () => {
+  const m = (categoria, valor, data, campos = {}) => ({ tipo: 'saida', conta: 'pf', categoria, valor, data, ...campos });
+  const mov = [m('mercado', 300_00, '2026-12-05'), m('moradia', 100_00, '2026-12-10', { conta: 'pj' }), m('mercado', 200_00, '2026-11-05'), m('moradia', 100_00, '2026-11-28'), { tipo: 'retirada', valor: 999_00, data: '2026-12-05' }, { tipo: 'reserva', valor: 5_00, data: '2026-12-05' }];
+  const r = paraOndeFoi(mov, '2026-12', 22);
+  assert.deepEqual([r.total, r.antes, r.subiu], [400_00, 200_00, { id: 'mercado', valor: 100_00 }]);
+  assert.deepEqual(r.categorias, [{ id: 'mercado', valor: 300_00, parte: 0.75 }, { id: 'moradia', valor: 100_00, parte: 0.25 }]);
+  assert.equal(paraOndeFoi(mov, '2026-12').antes, 300_00);
+  assert.equal(paraOndeFoi(mov, '2026-11').subiu, null);      // não tem mês anterior para comparar
+  assert.deepEqual(paraOndeFoi([], '2026-12').categorias, []);
+});
+
+test('eixo do gráfico com números redondos', () => {
+  for (const max of [1, 87_00, 950_00, 4769_80, 5850_00, 12345_67, 81000_00, 999999_99]) {
+    const { topo, passo } = escala(max);
+    assert.ok(topo >= max && topo / passo <= 4 && Number.isInteger(Math.round(topo / passo * 1e6) / 1e6), `${max}: ${topo} ${passo}`);
+  }
+  assert.deepEqual(escala(5850_00), { topo: 6000_00, passo: 2000_00 });
+  assert.deepEqual(escala(0), { topo: 100_00, passo: 50_00 });
+  assert.deepEqual([curto(0), curto(800_00), curto(2500_00), curto(20000_00)], ['0', '800', '2,5 mil', '20 mil']);
 });
 
 test('sugestão de salário PJ → PF', () => {

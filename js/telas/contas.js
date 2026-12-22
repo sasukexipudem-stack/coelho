@@ -1,8 +1,30 @@
 // contas.js (tela) — contas fixas do mês (aluguel, luz, água…): lista (#/contas) e uma conta (#/conta/<id> ou #/conta/nova).
-// Pagar uma conta cria um lançamento com contaId (ver financas.js: pagarConta, situacaoConta).
-import { h, botao, montarTela, campoTexto, campoDinheiro, confirmar, recado, ir, escolha, segmento, itemLista, lista } from '../ui.js';
-import { listarContas, lerConta, salvarConta, apagarConta, novaConta, CATEGORIAS, categoria } from '../dados.js';
-import { brl } from '../formato.js';
+// Pagar uma conta cria um lançamento com contaId (pagarConta); situacaoConta diz se a do mês está paga, atrasada ou aberta.
+import { h, botao, montarTela, campoTexto, campoDinheiro, confirmar, recado, ir, escolha, segmento, itemLista, lista, perguntarOpcoes } from '../ui.js';
+import { listarContas, lerConta, salvarConta, apagarConta, novaConta, salvarMovimento, novoMovimento, CATEGORIAS, categoria } from '../dados.js';
+import { venceEm, mesDoPagamento } from '../gastar.js';
+import { brl, hojeISO } from '../formato.js';
+
+/** Situação de uma conta fixa no mês: paga (com o lançamento), atrasada ou aberta. */
+export function situacaoConta(conta, mes, movimentos, hoje = hojeISO()) {
+  const pago = movimentos.find(m => m.contaId === conta.id && mesDoPagamento(m) === mes);
+  if (pago) return { situacao: 'paga', movimento: pago };
+  const vence = venceEm(mes, conta.dia);
+  return { situacao: vence < hoje ? 'atrasada' : 'aberta', vence };
+}
+
+/** Marca uma conta fixa como paga (cria o lançamento). Se já venceu, pergunta se pagou hoje ou no dia certo. Devolve true se gravou. */
+export async function pagarConta(conta, mes) {
+  const hoje = hojeISO(), vence = venceEm(mes, conta.dia), adiantada = mes > hoje.slice(0, 7);
+  const campo = campoDinheiro({ rotulo: 'Valor pago', valor: conta.valor });
+  const data = await perguntarOpcoes(`Pagou "${conta.nome}"?`, hoje.startsWith(mes) && vence < hoje
+    ? [{ ico: '✔', texto: 'Paguei hoje', valor: hoje, classe: 'btn-principal' }, { ico: '📅', texto: `Paguei no dia ${Number(vence.slice(8))}`, valor: vence }]
+    : [{ ico: '✔', texto: 'Sim, paguei', valor: hoje.startsWith(mes) || adiantada ? hoje : vence, classe: 'btn-principal' }], [campo]);
+  if (!data) return false;
+  await salvarMovimento(novoMovimento({ tipo: 'saida', conta: conta.conta || 'pf', categoria: conta.categoria, valor: campo.valor() || conta.valor, data, descricao: conta.nome, contaId: conta.id, ...(adiantada ? { contaMes: mes } : {}) }));
+  recado('✔ Conta paga', 2000);
+  return true;
+}
 
 export async function mostrarLista() {
   const contas = await listarContas();

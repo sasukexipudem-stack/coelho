@@ -23,7 +23,7 @@ const L_NEGRITO = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 2
 
 // Caracteres fora do Latin-1 que existem na WinAnsi.
 const WINANSI_EXTRA = { '€': 0x80, '…': 0x85, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '–': 0x96, '—': 0x97, '−': 0x2d, '×': 0xd7 };
-const LARGURA_ESPECIAL = { 0xb2: 333, 0xb0: 400, 0xba: 365, 0xaa: 370, 0xb7: 278, 0x95: 350, 0x96: 556, 0x97: 1000, 0x85: 1000, 0x80: 556 };
+const LARGURA_ESPECIAL = { 0xa0: 278, 0xb2: 333, 0xb0: 400, 0xba: 365, 0xaa: 370, 0xb7: 278, 0x95: 350, 0x96: 556, 0x97: 1000, 0x85: 1000, 0x80: 556 };
 
 /** Texto JS → bytes WinAnsi (como string de 1 byte por caractere). Tira emoji; o que não existe vira '?'. */
 export function paraWinAnsi(s) {

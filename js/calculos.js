@@ -189,6 +189,16 @@ export function ratearEntrada(entrada, valores) {
 }
 
 /**
+ * Parte da entrada que é descontada em cada etapa. Conta só o valor combinado no começo: serviço extra (item.extra) entra
+ * depois e não muda a divisão, senão o desconto das etapas já cobradas não bateria mais. A sobra dos centavos fica na última etapa com valor.
+ */
+export function entradaPorEtapa(orc) {
+  const base = orc.etapas.map(e => valorEtapa({ ...e, itens: (e.itens || []).filter(i => !i.extra) }, orc.deslocamentoModo));
+  const partes = ratearEntrada(orc.entrada?.valor || 0, base.filter(v => v > 0));
+  return base.map(v => v > 0 ? partes.shift() : 0);
+}
+
+/**
  * Divisão na conclusão da etapa (o cliente paga cada um direto, por Pix).
  * parteParceiro = dias × diária do parceiro; parteResponsavel = valor a cobrar − parteParceiro.
  * (parteResponsavel é a "parte do pai" quando o pai é o responsável pela obra.)

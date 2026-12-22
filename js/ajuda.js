@@ -11,7 +11,8 @@ const AJUDA = {
   },
   inicio: {
     titulo: 'Tela inicial',
-    texto: 'O painel mostra o mês: quanto recebeu, quanto falta receber, e quanto sobrou na sua conta. Os três botões logo abaixo lançam o que é de todo dia. Toque em qualquer número para ver o detalhe.\n' +
+    texto: 'O painel mostra o mês: quanto recebeu, quanto falta receber e o seu dinheiro. Os três botões logo abaixo lançam o que é de todo dia. Toque em qualquer número para ver o detalhe.\n' +
+      '"Posso gastar hoje" é quanto dá para gastar no dia a dia sem faltar para as contas.\n' +
       'A barra é o limite do MEI no ano: o quanto você ainda pode faturar sem sair do MEI.\n' +
       '"Hoje" mostra a obra e os compromissos do dia.\n' +
       '"Precisa de atenção" junta tudo o que vence ou está atrasado: DAS, relatório, notas, contas da casa, datas de obra e backup.'
@@ -87,7 +88,8 @@ const AJUDA = {
   },
   configuracoes: {
     titulo: 'Meus dados e preços',
-    texto: 'Aqui você muda os seus dados, os preços e os gastos do mês. Tudo é salvo sozinho, na hora.'
+    texto: 'Aqui você muda os seus dados, os preços e os gastos do mês. Tudo é salvo sozinho, na hora.\n' +
+      'No fim da tela, em Cor da tela, dá para deixar o app claro, escuro ou igual ao celular.'
   },
   perfil: {
     titulo: 'Meus dados',
@@ -122,7 +124,7 @@ const AJUDA = {
   dados: {
     titulo: 'Onde ficam os seus dados',
     texto: 'Tudo o que você coloca no app fica só neste celular. Não vai para a internet.\n' +
-      'Se perder o celular sem ter feito cópia (backup), perde tudo. A cópia de segurança chega numa próxima atualização do app.\n' +
+      'Se perder o celular sem ter feito cópia (backup), perde tudo. Faça a cópia em Meus dados e preços → Backup, uma vez por semana.\n' +
       'O exemplo coloca dados de mentira para você ver o app funcionando. Tire o exemplo antes de usar de verdade.'
   },
   parceiro: {
@@ -189,7 +191,36 @@ const AJUDA = {
     texto: 'No alto: quanto tem em obra, quanto está esperando resposta e quantos orçamentos os clientes aprovam.\n' +
       'Rascunho abre no resumo, onde dá para mudar qualquer parte direto.\n' +
       'Toque em um orçamento para ver, mudar, mandar de novo ou cobrar uma etapa.\n' +
-      'A Agenda mostra qual obra é em cada dia. "Quanto rende cada obra" compara o que sobra por dia.'
+      'A Agenda mostra qual obra é em cada dia. Clientes mostra quanto cada um já pagou e quanto falta. "Quanto rende cada obra" compara o que sobra por dia.'
+  },
+  clientes: {
+    titulo: 'Clientes',
+    texto: 'Todos os clientes do app. Quem tem alguma coisa para pagar aparece primeiro, com o valor.\n' +
+      'Toque no nome para ver as obras, o que ele já pagou, ligar, mandar WhatsApp ou abrir o mapa.\n' +
+      'O cliente também entra aqui sozinho quando você faz um orçamento para ele.'
+  },
+  cliente: {
+    titulo: 'Cliente',
+    texto: 'Já pagou: tudo o que você marcou como recebido dele. Falta pagar: o que já foi cobrado e ainda não caiu, mais a entrada combinada.\n' +
+      'Ligar, WhatsApp e Mapa usam o telefone e o endereço dele. Para mudar, abra "Dados do cliente".\n' +
+      'Toque num pagamento para mandar o recibo em PDF.\n' +
+      'Só dá para apagar um cliente que não tem orçamento.'
+  },
+  extra: {
+    titulo: 'Serviço a mais',
+    texto: 'O cliente pediu uma coisa que não estava no orçamento? Escreva o que é, o valor e os dias a mais, e mande para ele aprovar.\n' +
+      'A mensagem mostra o total novo da obra. Quando ele responder SIM, toque em Aprovou.\n' +
+      'O serviço pode entrar numa etapa que está aberta (o cliente paga junto com ela) ou numa etapa nova, cobrada separado.\n' +
+      'Na cobrança, ele aparece escrito como serviço extra. A entrada que o cliente já deu continua valendo do mesmo jeito.\n' +
+      'Enquanto a etapa não foi cobrada, dá para tirar da obra.'
+  },
+  fotos: {
+    titulo: 'Fotos da obra',
+    texto: 'Escolha se a foto é de antes, durante ou depois e toque em Tirar foto. As que já estão no celular entram por Escolher da galeria, várias de uma vez.\n' +
+      'Toque numa foto para ver grande, mandar, salvar no celular, mudar de lugar ou apagar.\n' +
+      'Com uma de antes e uma de depois, o app monta uma imagem só com as duas e o seu nome e telefone.\n' +
+      'A foto tirada por aqui fica só no app. Se a câmera fechar o app antes de guardar, tire com a câmera do celular e escolha da galeria.\n' +
+      'As fotos não vão no backup normal. Em Backup tem a cópia só delas.'
   },
   agenda: {
     titulo: 'Agenda',
@@ -238,6 +269,7 @@ const AJUDA = {
     titulo: 'Dinheiro recebido',
     texto: 'Em A receber ficam as etapas cobradas. Quando o dinheiro cair, toque em Recebi. Para cobrar, toque em Cobrar com Pix: aparece o QR Code com o valor. Se o cliente pagou só uma parte, escolha Recebi só uma parte: o resto continua a receber.\n' +
       'Só o que você marcou como recebido conta no limite do MEI.\n' +
+      'O gráfico mostra quanto entrou em cada mês do ano. Toque num mês para ver o valor.\n' +
       'Fez um servicinho sem orçamento? Toque em Recebi de um serviço sem orçamento.\n' +
       'Toque num recebimento para mudar o dia, o cliente ou marcar a nota fiscal.\n' +
       'Se você trabalhou na obra de outra pessoa, ela manda um arquivo de recibo pelo WhatsApp. Toque em Receber recibo do parceiro e escolha o arquivo.'
@@ -246,6 +278,7 @@ const AJUDA = {
     titulo: 'Recebimento',
     texto: 'Aqui você confere o dinheiro que entrou: o que foi feito, o valor, o dia, como recebeu e o cliente.\n' +
       'Nota fiscal: cliente pessoa física só precisa se pedir. Se pediu, toque em "Pediu nota"; depois de emitir, marque "Sim, já emiti" e coloque o número.\n' +
+      '"Mandar recibo" faz um PDF dizendo que o cliente pagou. O recibo não substitui a nota fiscal.\n' +
       'O valor de uma etapa cobrada não muda aqui: para corrigir, use Desfazer e destrave a etapa.'
   },
   relatorio: {
@@ -288,14 +321,30 @@ const AJUDA = {
     texto: 'Backup é uma cópia de segurança de tudo do app.\n' +
       'Toque em Fazer backup agora e mande o arquivo para você mesmo no WhatsApp, ou salve no Google Drive.\n' +
       'Se trocar de celular: instale o app no novo, baixe o arquivo Backup_Coelho do WhatsApp ou do Drive e toque em Escolher o arquivo do backup.\n' +
-      'Faça uma vez por semana. O app avisa na tela inicial quando passar de 7 dias.'
+      'Faça uma vez por semana. O app avisa na tela inicial quando passar de 7 dias.\n' +
+      'As fotos das obras pesam e têm uma cópia separada, no fim desta tela. Trazer as fotos de volta não apaga nada.'
   },
   financas: {
     titulo: 'Finanças',
     texto: 'Aqui você controla o dinheiro em duas contas: a da empresa (PJ, o seu MEI) e a sua (PF).\n' +
       'O cliente paga na PJ (entra sozinho, pelo que você marca em Recebidos). Da PJ você passa um salário fixo para a PF. Da PF saem as contas da casa.\n' +
       'Plano do mês: salário − contas essenciais − parcelas das dívidas = o que sobra. Se faltar, o app avisa o que fazer.\n' +
-      'Contas do mês: toque na conta quando pagar.'
+      'Contas do mês: toque na conta quando pagar.\n' +
+      'Para onde foi o dinheiro: os gastos do mês por tipo, do maior para o menor. Toque num deles para ver a lista.'
+  },
+  gastar: {
+    titulo: 'Posso gastar hoje',
+    texto: 'É quanto dá para gastar no dia a dia (mercado, lanche, lazer) sem faltar para as contas.\n' +
+      'Você diz quanto tem agora. O app tira as contas, as parcelas e o DAS que vencem até a véspera do seu salário e divide o que sobra pelos dias.\n' +
+      'O que você lança em "Gastei" desconta sozinho. Se gastar menos hoje, amanhã dá para gastar mais.\n' +
+      'O número só é certo se o "Você tem" estiver certo. De vez em quando, confira no app do banco e toque em "Corrigir".'
+  },
+  reserva: {
+    titulo: 'Dinheiro guardado',
+    texto: 'Aqui você anota o que separou: a reserva para os meses com pouco serviço e o dinheiro do DAS.\n' +
+      'Quando você marca "Recebi", o app sugere quanto separar. É melhor guardar um pouco sempre, assim que o dinheiro entra, do que esperar sobrar.\n' +
+      'O app não mexe no seu dinheiro: passe o valor no banco para uma conta ou caixinha separada.\n' +
+      'Ao marcar o DAS como pago, o que estava separado para ele sai daqui sozinho.'
   },
   movimento: {
     titulo: 'Lançar',
@@ -318,7 +367,7 @@ const AJUDA = {
     titulo: 'Dívidas',
     texto: 'Coloque tudo o que deve, com o saldo de hoje, a parcela e os juros por mês.\n' +
       'Mais cara primeiro: paga menos juros no total. Menor primeiro: acaba uma mais rápido e dá ânimo. Nos dois, pague a parcela de todas e ponha o que sobrar na primeira da lista.\n' +
-      'O simulador mostra quando você fica livre colocando um valor a mais por mês.'
+      'Em "Quando você fica livre", coloque quanto a mais dá para pagar por mês. O gráfico compara: a linha cinza é só com as parcelas; a laranja, com o valor a mais. Passe o dedo nele para ver cada mês.'
   },
   impostos: {
     titulo: 'Impostos',

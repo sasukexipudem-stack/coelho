@@ -5,8 +5,11 @@
 export const TIPO_BACKUP = 'coelho-backup';
 export const VERSAO_BACKUP = 1;
 
-/** Coisas do próprio celular que não vão no backup (permissão de aviso, proteção, data do último backup). */
-export const META_DO_CELULAR = ['persistencia', 'lembretes', 'backup', 'exemplo'];
+/** Metas que o exemplo troca: são guardadas antes de carregar e voltam ao tirar (exemplo.js). */
+export const METAS_DO_EXEMPLO = ['financas', 'agenda', 'reserva', 'saldo', 'historicoDividas'];
+
+/** Coisas do próprio celular que não vão no backup (permissão de aviso, proteção, data do último backup e da cópia das fotos). */
+export const META_DO_CELULAR = ['persistencia', 'lembretes', 'backup', 'copiaFotos', 'exemplo'];
 
 /**
  * Tira o exemplo de uma cópia do banco: some com os registros `exemplo: true`
@@ -28,7 +31,7 @@ export function semExemplo(stores) {
   if (ex.config) trocar('config', 'principal', ex.config);
   if (ex.assistente) trocar('meta', 'assistente', ex.assistente);
   trocar('meta', 'obrigacoes', ex.obrigacoes?.desde ? ex.obrigacoes : null);
-  for (const m of ['financas', 'agenda']) trocar('meta', m, ex[m] && Object.keys(ex[m]).length > 1 ? ex[m] : null);
+  for (const m of METAS_DO_EXEMPLO) trocar('meta', m, ex[m] && Object.keys(ex[m]).length > 1 ? ex[m] : null);
   return out;
 }
 

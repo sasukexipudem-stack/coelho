@@ -8,8 +8,10 @@ import {
   listarClientes, lerCliente, salvarCliente, novoCliente, novaEtapa, listarParceiros, ETAPAS_SUGERIDAS, regras
 } from '../dados.js';
 import { custoDeslocamento, valorEtapa, totalOrcamento, custoPorDia, contaDoOrcamento, diasDaEquipe } from '../calculos.js';
-import { brl, mascaraTelefone, mascaraCPF } from '../formato.js';
+import { diasSemExtra } from '../extra.js';
+import { brl } from '../formato.js';
 import { botoesTransporte, camposTransporte } from './precos.js';
+import { camposCliente } from './clientes.js';
 import { pdfOrcamento } from '../documentos.js';
 import { compartilharArquivo, baixarArquivo } from '../compartilhar.js';
 
@@ -26,11 +28,11 @@ export async function carregarOrc(id) {
   return orc;
 }
 
-/** Recalcula o deslocamento de cada etapa (km do orçamento × dias da etapa). */
+/** Recalcula o deslocamento de cada etapa (km do orçamento × dias da etapa, sem os dias de serviço extra). */
 export function atualizarDeslocamentos(orc, config) {
   for (const e of orc.etapas) {
     if (e.situacao !== 'aberta') continue;
-    e.deslocamento = orc.deslocamentoModo === 'nao' ? 0 : custoDeslocamento(config.transporte, orc.km || 0, e.diasEstimados || 0);
+    e.deslocamento = orc.deslocamentoModo === 'nao' ? 0 : custoDeslocamento(config.transporte, orc.km || 0, diasSemExtra(e));
   }
 }
 
@@ -75,6 +77,15 @@ export async function novo() {
   let orc = orcs.find(o => o.situacao === 'rascunho' && !o.clienteId && !o.etapas.length);
   if (!orc) { orc = await novoOrcamento(); await salvarOrcamento(orc); }
   location.replace(`#/orc/${orc.id}/cliente`);
+}
+
+/** Orçamento novo já com o cliente escolhido (aberto pela ficha dele). */
+export async function novoPara(clienteId) {
+  const orcs = await listarOrcamentos();
+  const orc = orcs.find(o => o.situacao === 'rascunho' && !o.etapas.length && (!o.clienteId || o.clienteId === clienteId)) || await novoOrcamento();
+  orc.clienteId = clienteId;
+  await salvarOrcamento(orc);
+  ir(`orc/${orc.id}/obra`);
 }
 
 function passosValidos(config) {
@@ -147,26 +158,13 @@ export async function mostrar([id, passo = 'cliente', volta]) {
           area.querySelector('.cartao input')?.focus();
         }));
         if (atual) {
-          const salvarC = () => salvarCliente(atual);
           filhos.push(h('div', { class: 'cartao' },
             h('h3', {}, '👤 Dados do cliente'),
-            campoTexto({ rotulo: 'Nome', valor: atual.nome, aoMudar: (v) => {
-              atual.nome = v; salvarC();
+            ...camposCliente(atual, () => {
+              salvarCliente(atual);
               const rotuloBtn = area.querySelector('.escolhas .btn-principal span:last-child');
-              if (rotuloBtn) rotuloBtn.textContent = v || '(sem nome)';
-            } }),
-            campoTexto({
-              rotulo: 'Telefone (WhatsApp)', tipo: 'tel', teclado: 'tel', valor: atual.telefone, placeholder: '(00) 00000-0000',
-              aoMudar: (v, input) => { input.value = mascaraTelefone(v); atual.telefone = input.value; salvarC(); }
-            }),
-            campoTexto({ rotulo: 'Endereço da obra', valor: atual.endereco, aoMudar: (v) => { atual.endereco = v; salvarC(); } }),
-            h('label', { class: 'campo-check' },
-              h('input', { type: 'checkbox', checked: !!atual.pedeNota, onChange: (ev) => { atual.pedeNota = ev.target.checked; salvarC(); desenhar(); } }),
-              h('span', {}, '🧾 Este cliente quer nota fiscal', h('small', {}, 'Pessoa física só precisa se pedir. Os recebimentos dele já entram na lista de notas.'))),
-            atual.pedeNota ? campoTexto({
-              rotulo: 'CPF (para a nota)', teclado: 'numeric', valor: mascaraCPF(atual.cpf),
-              aoMudar: (v, input) => { input.value = mascaraCPF(v); atual.cpf = input.value; salvarC(); }
-            }) : null));
+              if (rotuloBtn) rotuloBtn.textContent = atual.nome || '(sem nome)';
+            })));
         }
         area.replaceChildren(...[...filhos].filter(Boolean));
       };

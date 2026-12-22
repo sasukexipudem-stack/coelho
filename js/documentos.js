@@ -1,10 +1,13 @@
-// documentos.js — monta o PDF do orçamento, o PDF e a mensagem de cobrança da etapa e o recibo para o parceiro.
+// documentos.js — monta o PDF do orçamento, o PDF e a mensagem de cobrança da etapa, o recibo de pagamento para o cliente
+// e o recibo da etapa para o parceiro (este é um arquivo para o app dele).
 // Nada de divisão interna no PDF do orçamento: só etapas, serviços com quantidade e valores das etapas.
 import { DocPDF, LARGURA, ALTURA, MARGEM, larguraTexto, quebrar } from './pdf.js';
 import { brl, dataBR, diaDe, hojeISO, nomeMes } from './formato.js';
 import { valorEtapa, totalOrcamento } from './calculos.js';
+import { extrasDaEtapa } from './extra.js';
 import { pixDe, NOME_TIPO_CHAVE } from './pix.js';
 import { gerarQR, faixasQR } from './qr.js';
+import { reaisPorExtenso } from './extenso.js';
 
 // Cores dos PDFs que vão para o cliente (as mesmas do app).
 const MARCA = '#b93c0b', MARCA_CLARA = '#fdf0e9', TINTA = '#1d2125', SUAVE = '#5b636b', RISCO = '#d5d8da';
@@ -23,7 +26,7 @@ export function nomeArquivo(prefixo, cliente, data, ext = 'pdf') {
 export function textoItem(item) {
   if (item.tipo === 'm2') return `${item.descricao || 'Serviço'}: ${fmtNum.format(item.quantidade || 0)} ${item.unidade || 'm²'}`;
   if (item.tipo === 'diaria') return `${item.descricao || 'Diárias'}: ${item.quantidade} ${item.quantidade === 1 ? 'dia' : 'dias'}`;
-  return item.descricao || 'Serviço por preço fechado';
+  return (item.extra ? 'Serviço extra: ' : '') + (item.descricao || 'Serviço por preço fechado');
 }
 
 function somarDias(iso, dias) {
@@ -214,6 +217,22 @@ export function pagamentos({ perfil, parceiro, divisao, recebido = 0 }) {
   return l;
 }
 
+/** Mensagem pedindo a aprovação de um serviço a mais. extra: { descricao, valor, dias }. */
+export function textoExtra({ cliente, orc, extra }) {
+  const total = totalOrcamento(orc);
+  return [
+    `Olá${cliente?.nome ? ', ' + cliente.nome.split(' ')[0] : ''}! Sobre a obra (orçamento Nº ${orc.numero}), você pediu um serviço a mais:`,
+    '',
+    `• ${extra.descricao}`,
+    `• Valor: *${brl(extra.valor)}*`,
+    extra.dias ? `• Tempo: mais ${extra.dias} ${extra.dias === 1 ? 'dia' : 'dias'} de obra` : '• Sem aumentar os dias da obra',
+    '',
+    `O total da mão de obra passa de ${brl(total)} para *${brl(total + extra.valor)}*.`,
+    '',
+    'Posso fazer? Responda *SIM* para eu colocar na obra.'
+  ].join('\n');
+}
+
 /** Mensagem de WhatsApp da cobrança da etapa (negrito com *). O código copia e cola vai em outra mensagem, sozinho. */
 export function textoCobranca({ perfil, parceiro, cliente, etapa, divisao, recebido = 0 }) {
   const pg = pagamentos({ perfil, parceiro, divisao, recebido });
@@ -222,6 +241,8 @@ export function textoCobranca({ perfil, parceiro, cliente, etapa, divisao, receb
     `A etapa *${etapa.nome}* da obra foi concluída. ✅`,
     ''
   ];
+  const extras = extrasDaEtapa(etapa).map(x => `${x.descricao} (${brl(x.valor)})`);
+  if (extras.length) linhas.push(extras.length === 1 ? `Inclui o serviço extra que você aprovou: ${extras[0]}.` : ['Inclui os serviços extras que você aprovou:', ...extras.map(x => '• ' + x), ''].join('\n'));
   if (divisao.descontoEntrada) linhas.push(`Já descontado ${brl(divisao.descontoEntrada)} da entrada.`);
   if (recebido) linhas.push(`Já recebi ${brl(recebido)} desta etapa.`);
   const falta = divisao.aCobrar - recebido;
@@ -240,14 +261,17 @@ export function pdfCobranca({ perfil, parceiro, cliente, orc, etapa, divisao, re
   clienteEValor(doc, cliente, 'A pagar agora', brl(divisao.aCobrar - recebido), `Etapa concluída: ${etapa.nome}`.slice(0, 44));
 
   const linhaValor = (rot, v, negrito = false) => {
-    doc.espaco(24);
-    doc.y += 22;
-    doc.texto(MARGEM, doc.y - 7, rot, { tam: 11, negrito, cor: TINTA });
-    doc.texto(xd, doc.y - 7, v, { tam: 11, negrito, alinhar: 'dir', cor: TINTA });
+    const linhas = quebrar(rot, LARG - 110, 11, negrito);
+    doc.espaco(10 + linhas.length * 14);
+    linhas.forEach((l, i) => doc.texto(MARGEM, doc.y + 15 + i * 14, l, { tam: 11, negrito, cor: TINTA }));
+    doc.texto(xd, doc.y + 15, v, { tam: 11, negrito, alinhar: 'dir', cor: TINTA });
+    doc.y += 8 + linhas.length * 14;
     doc.linha(MARGEM, doc.y, xd, doc.y, { esp: 0.6, cor: RISCO });
   };
   titulo(doc, `Etapa: ${etapa.nome}`);
-  linhaValor('Valor da etapa', brl(divisao.valorEtapa));
+  const extras = extrasDaEtapa(etapa), combinado = divisao.valorEtapa - extras.reduce((s, x) => s + x.valor, 0);
+  if (combinado) linhaValor(extras.length ? 'Valor combinado no orçamento' : 'Valor da etapa', brl(combinado));
+  for (const x of extras) linhaValor(`Serviço extra: ${x.descricao}`, brl(x.valor));
   if (divisao.descontoEntrada) linhaValor('Já pago na entrada', '− ' + brl(divisao.descontoEntrada));
   if (recebido) linhaValor('Já pago desta etapa', '− ' + brl(recebido));
   linhaValor('A pagar agora', brl(divisao.aCobrar - recebido), true);
@@ -282,6 +306,55 @@ export function pdfCobranca({ perfil, parceiro, cliente, orc, etapa, divisao, re
 
   rodape(doc, perfil, 'Cobrança');
   return { blob: doc.gerar(), nome: nomeArquivo('Cobranca', cliente?.nome, data) };
+}
+
+const COMO_PAGOU = { pix: 'por Pix', dinheiro: 'em dinheiro', cartao: 'no cartão', transferencia: 'por transferência bancária' };
+
+/** A que se refere o pagamento: "etapa Alvenaria (orçamento Nº 905)", "entrada da obra (…)" ou o que foi escrito no serviço sem orçamento. */
+export function motivoPagamento(r, orc, { falta = 0, restante = false } = {}) {
+  if (!orc) return (r.descricao || 'serviço de pedreiro').trim().replace(/\.$/, '');
+  const numero = ` (orçamento Nº\u00a0${orc.numero})`;   // espaço que não quebra a linha
+  if (r.etapaId === 'entrada') return 'entrada da obra' + numero;
+  const etapa = orc.etapas.find(e => e.id === r.etapaId);
+  const parte = r.parcial || falta > 0 ? 'parte da ' : restante ? 'restante da ' : '';
+  return `${parte}etapa ${etapa?.nome || ''}`.trim() + numero;
+}
+
+/**
+ * Recibo de pagamento para o cliente ("Recebi de…"). r = recebimento com situacao 'recebido'.
+ * cliente: { nome, cpf, endereco?, telefone? } · falta: quanto ele ainda deve da mesma etapa · restante: já tinha pago uma parte dela.
+ * Devolve { blob, nome }.
+ */
+export function pdfRecibo({ perfil, cliente, r, orc, falta = 0, restante = false, hoje = hojeISO() }) {
+  const doc = new DocPDF();
+  const xd = LARGURA - MARGEM;
+  const como = COMO_PAGOU[r.forma] || '';
+  cabecalho(doc, perfil, 'RECIBO', orc ? `Orçamento Nº ${orc.numero}` : 'Pagamento', dataBR(r.data));
+  clienteEValor(doc, cliente, 'Valor recebido', brl(r.valor), [como && como[0].toUpperCase() + como.slice(1), `${como ? 'em' : 'Em'} ${dataBR(r.data)}`].filter(Boolean).join(', '));
+
+  titulo(doc, 'Recibo de pagamento', 60);
+  const texto = { tam: 12, entre: 1.55, cor: TINTA };
+  doc.paragrafo(`Recebi de ${cliente?.nome || ''}${cliente?.cpf ? `, CPF ${cliente.cpf},` : ''} o valor de ${brl(r.valor).replace(' ', '\u00a0')} (${reaisPorExtenso(r.valor)})${como ? ', ' + como : ''}, no dia ${dataBR(r.data)}, referente a: ${motivoPagamento(r, orc, { falta, restante })}.`, texto);
+  doc.y += 6;
+  doc.paragrafo(falta > 0 ? `Fica pago o valor acima. Desta etapa ainda falta pagar ${brl(falta)}.` : 'Com este recibo, o valor acima fica pago.', texto);
+
+  const [ano, mes, dia] = hoje.split('-').map(Number);
+  doc.espaco(150);
+  doc.y += 26;
+  doc.paragrafo([perfil.cidade, `${dia} de ${nomeMes(mes)} de ${ano}`].filter(Boolean).join(', ') + '.', { tam: 11, cor: TINTA });
+  doc.y += 58;
+  doc.linha(MARGEM, doc.y, MARGEM + 270, doc.y, { cor: SUAVE });
+  doc.y += 15;
+  doc.texto(MARGEM, doc.y, perfil.nome || '', { tam: 11, negrito: true, cor: TINTA });
+  const documento = perfil.cnpj ? `CNPJ: ${perfil.cnpj}` : perfil.cpf ? `CPF: ${perfil.cpf}` : '';
+  if (documento) { doc.y += 14; doc.texto(MARGEM, doc.y, documento, { tam: 10, cor: SUAVE }); }
+  doc.y += 26;
+  doc.linha(MARGEM, doc.y, xd, doc.y, { esp: 0.6, cor: RISCO });
+  doc.y += 6;
+  doc.paragrafo(r.notaEmitida && r.numeroNota ? `Nota fiscal deste pagamento: Nº ${r.numeroNota}.` : 'Este recibo mostra que o pagamento foi feito. Ele não é nota fiscal.', { tam: 9.5, cor: SUAVE });
+
+  rodape(doc, perfil, 'Recibo');
+  return { blob: doc.gerar(), nome: nomeArquivo('Recibo_pagamento', cliente?.nome, r.data) };
 }
 
 /**

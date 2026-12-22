@@ -2,7 +2,7 @@
 // A CADA PUBLICAÇÃO: suba VERSAO (senão o celular continua com os arquivos antigos)
 // e, se criou arquivo novo, acrescente em ARQUIVOS.
 
-const VERSAO = 'v0.12.0';
+const VERSAO = 'v0.13.0';
 const CACHE = `coelho-${VERSAO}`;
 
 const ARQUIVOS = [
@@ -32,12 +32,30 @@ const ARQUIVOS = [
   'js/lembretes.js',
   'js/backup.js',
   'js/financas.js',
+  'js/clientes.js',
+  'js/extenso.js',
+  'js/fotos.js',
+  'js/extra.js',
+  'js/imagem.js',
+  'js/zip.js',
+  'js/exemplo-fotos.js',
+  'js/gastar.js',
+  'js/reserva.js',
+  'js/graficos.js',
+  'js/tema.js',
   'js/telas/inicio.js',
   'js/telas/mais.js',
   'js/telas/agenda.js',
   'js/telas/lucro.js',
   'js/telas/material.js',
   'js/telas/pix.js',
+  'js/telas/clientes.js',
+  'js/telas/recibo.js',
+  'js/telas/fotos.js',
+  'js/telas/extra.js',
+  'js/telas/gastar.js',
+  'js/telas/reserva.js',
+  'js/telas/copia-fotos.js',
   'js/telas/assistente.js',
   'js/telas/configuracoes.js',
   'js/telas/precos.js',
@@ -67,7 +85,8 @@ const ARQUIVOS = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)));
+  // cache: 'reload' = sempre do servidor; senão o navegador pode misturar arquivo velho (guardado por 10 min) com novo
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS.map(a => new Request(a, { cache: 'reload' })))));
   // não chama skipWaiting aqui: o app mostra "Nova versão, toque para atualizar"
 });
 

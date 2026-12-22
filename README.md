@@ -2,13 +2,15 @@
 
 App para celular Android para o pedreiro MEI:
 
-- **Orçamentos** de obra por etapas (m², diária ou preço fechado), com parceiro, PDF e WhatsApp.
-- **Recebidos** e limite do MEI no ano.
-- **Finanças**: conta da empresa (PJ) e conta pessoal (PF), salário fixo da empresa para você, contas da casa, dívidas com plano para sair delas.
+- **Orçamentos** de obra por etapas (m², diária ou preço fechado), com parceiro, PDF e WhatsApp. Agenda das obras, calculadora de material, serviço a mais e quanto cada obra rende por dia.
+- **Clientes**: quanto cada um já pagou e quanto deve, com ligar, WhatsApp e mapa. Fotos de antes e depois da obra.
+- **Recebidos** mês a mês, cobrança com Pix e QR Code, recibo de pagamento e limite do MEI no ano.
+- **Finanças**: conta da empresa (PJ) e conta pessoal (PF), salário fixo da empresa para você, contas da casa, dívidas com plano para sair delas, quanto dá para gastar hoje e reserva para os meses fracos.
 - **Impostos**: DAS, nota fiscal, declaração anual, estimativa do imposto de renda e guias explicando tudo (inclusive como pagar menos imposto do jeito certo).
 
 O menu de baixo leva às 5 partes. O **?** no alto explica cada tela.
 
+- Tela clara ou escura (segue o celular, ou escolha em ⚙ → Cor da tela).
 - Funciona **sem internet** depois de instalado.
 - **Sem servidor:** os dados ficam só no celular de quem usa. Cada pessoa (pai e tio) tem os seus dados no próprio celular.
 - Link do app: **https://sasukexipudem-stack.github.io/coelho/**
@@ -37,6 +39,7 @@ Quando sair uma versão nova, ao abrir o app com internet aparece uma **faixa az
 ### Cuidados
 - **Não** use "Limpar dados" do Chrome nem desinstale o app: isso apaga tudo.
 - Os dados ficam só neste celular. Faça **backup** (⚙ → Backup) pelo menos 1 vez por semana e mande para o seu WhatsApp ou Google Drive. O app lembra.
+- As **fotos das obras** não vão no backup, porque pesam. Elas têm uma cópia só delas, na mesma tela.
 - As contas de imposto são **estimativas**. Valores marcados `CONFERIR` em `config-fiscal.js` devem ser checados com um contador ou com o Sebrae (0800 570 0800, atende o MEI de graça).
 
 ---

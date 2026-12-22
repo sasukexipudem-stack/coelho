@@ -31,6 +31,11 @@ import * as aprender from './telas/aprender.js';
 import * as material from './telas/material.js';
 import * as agenda from './telas/agenda.js';
 import * as lucro from './telas/lucro.js';
+import * as clientes from './telas/clientes.js';
+import * as fotos from './telas/fotos.js';
+import * as extra from './telas/extra.js';
+import * as gastar from './telas/gastar.js';
+import * as reserva from './telas/reserva.js';
 
 // Para uma tela nova: crie js/telas/<nome>.js com export async function mostrar(parametros),
 // importe aqui, ponha em ROTAS e acrescente o arquivo em sw.js (ARQUIVOS).
@@ -60,9 +65,11 @@ const ROTAS = {
   dasn: guias.mostrarDASN,              // #/dasn/<ano>
   backup: backup.mostrar,
   financas: financas.mostrar,           // #/financas[/<AAAA-MM>]
-  movimentos: financas.mostrarMovimentos, // #/movimentos/<AAAA-MM>[/<pf|pj|todos>]
+  movimentos: financas.mostrarMovimentos, // #/movimentos/<AAAA-MM>[/<pf|pj|todos|cat-(categoria)>]
   movimento: financas.mostrarMovimento, // #/movimento/<id> ou /novo/<saida|entrada|retirada>[/<orcId>]
   retirada: financas.mostrarRetirada,
+  gastar: gastar.mostrar,               // quanto posso gastar hoje
+  reserva: reserva.mostrar,             // reserva dos meses fracos e DAS separado
   contas: contas.mostrarLista,
   conta: contas.mostrar,                // #/conta/<id> ou /nova
   dividas: dividas.mostrarLista,
@@ -75,6 +82,10 @@ const ROTAS = {
   agenda: agenda.mostrar,               // #/agenda[/<AAAA-MM>]
   lucro: lucro.mostrar,                 // #/lucro[/<orcId>] — quanto cada obra rende por dia
   material: material.mostrar,           // #/material[/<orcId>] — calculadora de material
+  clientes: clientes.mostrarLista,
+  cliente: clientes.mostrar,            // #/cliente/<id> ou /novo
+  fotos: fotos.mostrar,                 // #/fotos/<orcId>
+  extra: extra.mostrar,                 // #/extra/<orcId>/novo ou /<id>[/mudar]
   'em-breve': emBreve.mostrar
 };
 

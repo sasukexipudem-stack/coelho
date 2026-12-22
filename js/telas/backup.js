@@ -6,6 +6,7 @@ import { lerTudo, substituirTudo, STORES } from '../db.js';
 import { montarBackup, lerBackup, resumoBackup, nomeBackup, diasSemBackup, META_DO_CELULAR } from '../backup.js';
 import { temExemplo } from '../exemplo.js';
 import { compartilharArquivo, baixarArquivo, lerArquivoTexto } from '../compartilhar.js';
+import { cartaoCopiaFotos } from './copia-fotos.js';
 import { dataBR, hojeISO } from '../formato.js';
 
 const ERROS = {
@@ -83,7 +84,7 @@ export async function mostrar() {
     corpo: [
       h('h2', {}, '💾 Cópia de segurança'),
       h('p', { class: 'instrucao' }, 'Seus dados ficam só neste celular. Se perder o celular sem backup, perde tudo.'),
-      h('p', {}, 'O backup é um arquivo com tudo do app: orçamentos, clientes, dinheiro recebido e seus preços. Faça uma vez por semana.'),
+      h('p', {}, 'O backup é um arquivo com tudo do app: orçamentos, clientes, dinheiro recebido e seus preços. Só as fotos das obras ficam de fora: elas têm uma cópia separada, mais embaixo. Faça uma vez por semana.'),
       situacao,
 
       h('section', { class: 'cartao' },
@@ -98,7 +99,9 @@ export async function mostrar() {
         h('h3', {}, '📥 Trazer o backup de volta'),
         h('p', {}, 'Use quando trocar de celular ou se o app foi apagado. Baixe o arquivo "Backup_Coelho…" do WhatsApp ou do Drive e escolha ele aqui.'),
         botao('📥', 'Escolher o arquivo do backup', () => arquivo.click()),
-        arquivo)
+        arquivo),
+
+      await cartaoCopiaFotos(mostrar)
     ],
     voltar: { acao: () => history.length > 1 ? history.back() : ir('config') }
   });

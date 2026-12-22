@@ -1,10 +1,11 @@
 // configuracoes.js — menu "Meus dados e preços", tela "Meus dados" (perfil) e "Onde ficam meus dados".
 // Rotas: #/config, #/config/perfil, #/config/dados. Preços e gastos ficam em precos.js.
-import { h, botao, montarTela, campoTexto, ir, confirmar, mostrarJanela, recado } from '../ui.js';
+import { h, botao, montarTela, campoTexto, ir, confirmar, mostrarJanela, recado, segmento } from '../ui.js';
 import { lerPerfil, salvarPerfil, lerMeta, salvarMeta } from '../dados.js';
 import { pedirPersistencia } from '../db.js';
 import { temExemplo, carregarExemplo, apagarExemplo, reciboDeExemplo } from '../exemplo.js';
 import { baixarArquivo } from '../compartilhar.js';
+import { logoReduzida } from '../imagem.js';
 import { mascaraCNPJ, validaCNPJ, mascaraTelefone, mascaraCPF } from '../formato.js';
 import { salvadorAutomatico } from './precos.js';
 import { passosAbrirMEI } from './assistente.js';
@@ -26,30 +27,13 @@ export async function mostrar([sub]) {
         botao('🔨', 'Ferramentas e EPI', () => ir('ferramentas')),
         botao('💾', 'Backup (cópia de segurança)', () => ir('backup')),
         botao('🔒', 'Onde ficam os meus dados', () => ir('config/dados')),
-        botao('🧪', 'Ver o app com um exemplo', () => ir('config/dados')))
+        botao('🧪', 'Ver o app com um exemplo', () => ir('config/dados'))),
+      h('div', { class: 'cartao' },
+        h('h3', {}, '🌙 Cor da tela'),
+        segmento([{ valor: 'auto', texto: 'Automática' }, { valor: 'claro', texto: '☀️ Clara' }, { valor: 'escuro', texto: '🌙 Escura' }], window.tema.escolhido(), window.tema.escolher),
+        h('p', { class: 'pequeno' }, 'Automática: igual ao seu celular. A escura cansa menos a vista à noite. O PDF do cliente sai sempre claro.'))
     ],
     voltar: { acao: () => ir('inicio') }
-  });
-}
-
-/** Diminui a foto da logo para no máximo 400 px (o banco não fica pesado). */
-function reduzirImagem(arquivo) {
-  return new Promise((ok, erro) => {
-    const img = new Image();
-    img.onload = () => {
-      const escala = Math.min(1, 400 / Math.max(img.width, img.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.width * escala);
-      c.height = Math.round(img.height * escala);
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, c.width, c.height);
-      ctx.drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(img.src);
-      ok(c.toDataURL('image/jpeg', 0.85));
-    };
-    img.onerror = erro;
-    img.src = URL.createObjectURL(arquivo);
   });
 }
 
@@ -98,7 +82,7 @@ async function mostrarPerfil() {
     const f = arquivoLogo.files[0];
     if (!f) return;
     try {
-      perfil.logo = await reduzirImagem(f);
+      perfil.logo = await logoReduzida(f);
       previaLogo.src = perfil.logo; previaLogo.hidden = false; tirarLogo.hidden = false;
       salvar();
     } catch {

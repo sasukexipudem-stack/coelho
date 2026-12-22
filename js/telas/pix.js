@@ -1,6 +1,6 @@
 // pix.js (tela) — peças do Pix: campo da chave (com conferência), QR Code na tela e os botões de mandar/copiar o código.
 // As contas ficam em js/pix.js (chave e código) e js/qr.js (desenho do QR).
-import { h, botao, campoTexto, escolha, copiarTexto, recado, abrirFolha, ir } from '../ui.js';
+import { h, botao, campoTexto, escolha, copiarTexto, recado, abrirFolha, ir, depoisDaTela } from '../ui.js';
 import { lerChavePix, pixDe, NOME_TIPO_CHAVE } from '../pix.js';
 import { mascaraCPF, mascaraTelefone, brl } from '../formato.js';
 import { gerarQR, faixasQR } from '../qr.js';
@@ -71,6 +71,6 @@ export function cartaoPix({ pessoa, valor, id, telefone, titulo = `${brl(valor)}
 export function abrirPix(dados) {
   const cartao = cartaoPix(dados);
   if (cartao) { abrirFolha('Receber por Pix', [cartao]); return; }
+  depoisDaTela(() => recado('Coloque aqui a sua chave Pix certa. Depois é só voltar.', 5000));
   ir('config/perfil');
-  setTimeout(() => recado('Coloque aqui a sua chave Pix certa. Depois é só voltar.', 5000), 500); // trocar de tela apaga o recado
 }

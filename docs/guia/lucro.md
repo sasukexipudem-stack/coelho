@@ -22,4 +22,5 @@
 - Gasto lançado só em parte (ex.: um tanque de quatro) deixa a obra terminada parecendo melhor do que foi. A tela mostra quantos gastos entraram.
 
 ## Decisões e mudanças (mais nova primeiro)
+- D25 (v0.13.0, 22/12/2026): serviço a mais aprovado entra no valor e nos dias da obra ([extra](extra.md)).
 - D24 (v0.12.0, 22/12/2026): área criada (etapa C).

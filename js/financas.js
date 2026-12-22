@@ -4,11 +4,13 @@
 // Caminho do dinheiro: cliente paga na conta PJ (do MEI) → o MEI paga o DAS e os gastos da obra pela PJ
 // → passa um "salário" fixo para a conta PF (pessoal) → as contas da casa saem da PF.
 
-/** Resumo de um mês. recebimentos: os do app (só 'recebido' contam como entrada da PJ). */
+import { somarMeses } from './obrigacoes.js';
+
+/** Resumo de um mês. recebimentos: os do app (só 'recebido' contam como entrada da PJ). guardado: o que foi separado (reserva.js), menos o que voltou. */
 export function resumoMes({ mes, recebimentos = [], movimentos = [] }) {
   const doMes = (d) => (d || '').startsWith(mes);
-  const pj = { entrou: 0, saiu: 0, retirado: 0 };
-  const pf = { entrou: 0, saiu: 0 };
+  const pj = { entrou: 0, saiu: 0, retirado: 0, guardado: 0 };
+  const pf = { entrou: 0, saiu: 0, guardado: 0 };
   const porCategoria = {};
   for (const r of recebimentos) if (r.situacao === 'recebido' && doMes(r.data)) pj.entrou += r.valor || 0;
   for (const m of movimentos) {
@@ -17,10 +19,11 @@ export function resumoMes({ mes, recebimentos = [], movimentos = [] }) {
     if (m.tipo === 'retirada') { pj.retirado += v; pf.entrou += v; continue; }
     const lado = m.conta === 'pj' ? pj : pf;
     if (m.tipo === 'entrada') lado.entrou += v;
+    else if (m.tipo === 'reserva') lado.guardado += m.sentido === 'tirar' ? -v : v;
     else { lado.saiu += v; porCategoria[m.categoria || 'outros'] = (porCategoria[m.categoria || 'outros'] || 0) + v; }
   }
-  pj.sobra = pj.entrou - pj.saiu - pj.retirado;
-  pf.sobra = pf.entrou - pf.saiu;
+  pj.sobra = pj.entrou - pj.saiu - pj.retirado - pj.guardado;
+  pf.sobra = pf.entrou - pf.saiu - pf.guardado;
   return { mes, pj, pf, porCategoria };
 }
 
@@ -64,12 +67,12 @@ export function ordenarDividas(dividas, metodo = 'avalanche') {
  * Simula o plano: todo mês paga a parcela mínima de cada dívida e põe `extra` na primeira da ordem.
  * Quando uma acaba, a parcela dela passa a ir para a próxima ("efeito bola de neve").
  * Dívida sem parcela (ex.: emprestado de alguém) só recebe o que sobra do extra.
- * Devolve { meses, jurosTotal, quitadas: [{ id, mes }], semFim }.
+ * Devolve { meses, jurosTotal, quitadas: [{ id, mes }], semFim, saldos } — saldos[n] = quanto ainda deve ao todo daqui a n meses.
  */
 export function planoQuitacao(dividas, extra = 0, metodo = 'avalanche', limite = 600) {
   const ordem = ordenarDividas(dividas, metodo).map(d => ({ id: d.id, saldo: d.saldo, juros: d.jurosMes || 0, parcela: d.parcela || 0 }));
   const orcamento = ordem.reduce((s, d) => s + d.parcela, 0) + Math.max(0, extra);
-  const quitadas = [];
+  const quitadas = [], total = () => ordem.reduce((s, d) => s + d.saldo, 0), saldos = [total()];
   let mes = 0, jurosTotal = 0;
   while (ordem.some(d => d.saldo > 0) && mes < limite) {
     mes++;
@@ -93,21 +96,51 @@ export function planoQuitacao(dividas, extra = 0, metodo = 'avalanche', limite =
       d.saldo -= pago; caixa -= pago;
     }
     for (const d of ordem) if (d.saldo <= 0 && !quitadas.some(q => q.id === d.id)) quitadas.push({ id: d.id, mes });
+    saldos.push(total());
   }
   const semFim = ordem.some(d => d.saldo > 0);
-  return { meses: semFim ? Infinity : mes, jurosTotal: semFim ? Infinity : jurosTotal, quitadas, semFim };
+  return { meses: semFim ? Infinity : mes, jurosTotal: semFim ? Infinity : jurosTotal, quitadas, semFim, saldos };
+}
+
+/**
+ * Quanto devia ao todo, mês a mês, até hoje: { inicio: 'AAAA-MM', valores } (o último é o de hoje).
+ * anotado: { 'AAAA-MM': total } (meta historicoDividas). Mês sem anotação repete o anterior. No máximo `limite` meses para trás.
+ * Começa no primeiro mês com dívida: antes disso a pessoa só não tinha anotado.
+ */
+export function historicoDaDivida(anotado, mesHoje, totalHoje, limite = 12) {
+  const antes = Object.keys(anotado || {}).filter(m => /^\d{4}-\d{2}$/.test(m) && m < mesHoje).sort();
+  while (antes.length && !anotado[antes[0]]) antes.shift();
+  const maisAntigo = somarMeses(mesHoje, -limite), valores = [];
+  let inicio = antes[0] || mesHoje, ultimo = 0;
+  for (let m = inicio; m < mesHoje; m = somarMeses(m, 1)) { ultimo = anotado[m] ?? ultimo; if (m >= maisAntigo) valores.push(ultimo); }
+  if (inicio < maisAntigo) inicio = maisAntigo;
+  return { inicio, valores: [...valores, totalHoje] };
+}
+
+/**
+ * Para onde foi o dinheiro num mês: { total, categorias: [{ id, valor, parte }], antes, subiu }.
+ * antes: total do mês anterior; com `ateDia` (mês em andamento), compara só até o mesmo dia. subiu: { id, valor } que mais aumentou (R$ 20 ou mais).
+ */
+export function paraOndeFoi(movimentos, mes, ateDia = 31) {
+  const soma = (m) => resumoMes({ mes: m, movimentos: movimentos.filter(x => Number((x.data || '').slice(8)) <= ateDia) }).porCategoria;
+  const agora = soma(mes), passado = soma(somarMeses(mes, -1));
+  const total = Object.values(agora).reduce((s, v) => s + v, 0), antes = Object.values(passado).reduce((s, v) => s + v, 0);
+  const categorias = Object.entries(agora).map(([id, valor]) => ({ id, valor, parte: valor / total })).sort((a, b) => b.valor - a.valor);
+  const subiu = categorias.map(c => ({ id: c.id, valor: c.valor - (passado[c.id] || 0) })).sort((a, b) => b.valor - a.valor)[0];
+  return { total, categorias, antes, subiu: antes && subiu?.valor >= 20_00 ? subiu : null };
 }
 
 /**
  * Quanto passar por mês da conta PJ para a PF (o seu "salário").
  * Pega a média recebida nos meses com dado, tira o DAS, os gastos da obra e uma reserva para os meses fracos.
+ * pctRecebido: a parte de cada recebimento que a pessoa escolheu guardar (reserva.js); sem ela, 15% do que sobra.
  */
-export function sugestaoRetirada({ recebidoPorMes = [], gastosPJMes = 0, das = 0, reserva = 0.15 }) {
+export function sugestaoRetirada({ recebidoPorMes = [], gastosPJMes = 0, das = 0, reserva = 0.15, pctRecebido }) {
   const meses = recebidoPorMes.filter(v => v > 0);
   if (!meses.length) return { media: 0, valor: 0, reservaMes: 0, poucosDados: true };
   const media = Math.round(meses.reduce((s, v) => s + v, 0) / meses.length);
   const livre = Math.max(0, media - das - gastosPJMes);
-  const reservaMes = Math.round(livre * reserva);
+  const reservaMes = pctRecebido ? Math.min(livre, Math.round(media * pctRecebido / 100)) : Math.round(livre * reserva);
   const valor = Math.floor((livre - reservaMes) / 1000) * 1000; // arredonda para baixo em R$ 10
   return { media, livre, reservaMes, valor: Math.max(0, valor), poucosDados: meses.length < 3 };
 }

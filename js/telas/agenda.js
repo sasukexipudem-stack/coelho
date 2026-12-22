@@ -11,8 +11,8 @@ import { hojeISO, nomeMes } from '../formato.js';
 const SEMANA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const DIA_CURTO = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const DIA_LONGO = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-// só para separar as obras (verde, amarelo e vermelho são de situação). As 4 se distinguem também no daltonismo, e cada obra leva uma letra
-const CORES = ['#2446b8', '#8a6a00', '#8f1d7c', '#0a7ea6'];
+// só para separar as obras (verde, amarelo e vermelho são de situação). As 4 (css/app.css, claro e escuro) se distinguem também no daltonismo, e cada obra leva uma letra
+const CORES = ['var(--obra-1)', 'var(--obra-2)', 'var(--obra-3)', 'var(--obra-4)'];
 const SEMANA_LIVRE = 5;
 
 /** "sex 08/01" */

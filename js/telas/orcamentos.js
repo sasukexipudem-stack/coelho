@@ -3,7 +3,7 @@
 import { h, botao, montarTela, confirmar, perguntarOpcoes, recado, ir, selo, campoTexto, segmento, secao, lista, itemLista, kpi, tijolos, abasObras } from '../ui.js';
 import {
   listarOrcamentos, salvarOrcamento, apagarOrcamento, listarClientes, lerCliente, listarParceiros,
-  SITUACOES_ORCAMENTO, FORMAS_PAGAMENTO, novoRecebimento, salvarRecebimento, lerRecebimento, lerPerfil
+  SITUACOES_ORCAMENTO, FORMAS_PAGAMENTO, novoRecebimento, salvarRecebimento, lerRecebimento, lerPerfil, listarFotos
 } from '../dados.js';
 import { valorEtapa, totalOrcamento } from '../calculos.js';
 import { brl, dataBR, diaDe, hojeISO } from '../formato.js';
@@ -11,6 +11,11 @@ import { carregarOrc, podeEditar, enviarPDF } from './orcamento.js';
 import { abrirPix } from './pix.js';
 import { cartaoAgenda, textoSeAprovar } from './agenda.js';
 import { linhaLucro } from './lucro.js';
+import { botoesContato } from './clientes.js';
+import { depoisDeReceber } from './recibo.js';
+import { cartaoFotos } from './fotos.js';
+import { parteExtras } from './extra.js';
+import { frasesExtras } from '../extra.js';
 import { textoMateriais } from '../documentos.js';
 import { abrirWhatsApp } from '../compartilhar.js';
 
@@ -88,7 +93,7 @@ export async function mostrarLista([filtroParam]) {
 export async function mostrarDetalhe([id]) {
   const orc = await carregarOrc(id);
   if (!orc) return;
-  const [cliente, parceiros] = await Promise.all([lerCliente(orc.clienteId), listarParceiros()]);
+  const [cliente, parceiros, perfil] = await Promise.all([lerCliente(orc.clienteId), listarParceiros(), lerPerfil()]);
   const recarregar = () => mostrarDetalhe([orc.id]);
   const mudar = async (sit) => { orc.situacao = sit; await salvarOrcamento(orc); recarregar(); };
   const corpo = [];
@@ -98,7 +103,8 @@ export async function mostrarDetalhe([id]) {
     h('div', { class: 'obra-topo' }, h('h2', {}, cliente?.nome || 'Sem cliente'), seloSituacao(orc.situacao)),
     cliente?.endereco ? h('p', { class: 'pequeno' }, cliente.endereco) : null,
     h('p', { class: 'obra-total' }, h('strong', {}, brl(totalOrcamento(orc))), h('span', { class: 'pequeno' }, ' de mão de obra')),
-    emObra ? tijolos(orc.etapas.filter(e => e.situacao === 'cobrada').length, orc.etapas.length) : null));
+    emObra ? tijolos(orc.etapas.filter(e => e.situacao === 'cobrada').length, orc.etapas.length) : null,
+    botoesContato(cliente, perfil, { ficha: true })));
 
   const editar = botao('✏️', 'Mudar o orçamento', async () => {
     if (orc.situacao === 'aprovado' && !await confirmar('O cliente já aprovou. Mudar mesmo assim? Lembre de mandar o PDF novo para ele.', { sim: 'Sim, mudar' })) return;
@@ -106,7 +112,8 @@ export async function mostrarDetalhe([id]) {
   });
   const reenviar = botao('📤', 'Enviar o PDF pelo WhatsApp', async () => { await enviarPDF(orc); recarregar(); });
   const apagarBtn = botao('🗑️', 'Apagar este orçamento', async () => {
-    if (await confirmar(`Apagar o orçamento Nº ${orc.numero}${cliente ? ' de ' + cliente.nome : ''}? Não dá para desfazer.`, { sim: 'Sim, apagar', icoSim: '🗑️', perigo: true })) {
+    const fotos = (await listarFotos(orc.id)).length;
+    if (await confirmar(`Apagar o orçamento Nº ${orc.numero}${cliente ? ' de ' + cliente.nome : ''}${fotos ? ` e ${fotos === 1 ? 'a foto dele' : `as ${fotos} fotos dele`}` : ''}? Não dá para desfazer.`, { sim: 'Sim, apagar', icoSim: '🗑️', perigo: true })) {
       await apagarOrcamento(orc.id); recado('Orçamento apagado'); ir('orcs');
     }
   }, 'btn-perigo');
@@ -120,9 +127,10 @@ export async function mostrarDetalhe([id]) {
       h('div', { class: 'grade-opcoes' },
         botao('👍', 'Aprovou', () => mudar('aprovado'), 'btn-principal'),
         botao('❌', 'Não quis', async () => { if (await confirmar('Marcar que o cliente não quis o orçamento?', { sim: 'Sim, marcar' })) mudar('recusado'); })),
+      await cartaoFotos(orc),
       h('h3', {}, 'Outras opções'), reenviar, editar, apagarBtn);
   } else if (orc.situacao === 'recusado') {
-    corpo.push(botao('↩️', 'O cliente mudou de ideia', () => mudar('enviado')), apagarBtn);
+    corpo.push(botao('↩️', 'O cliente mudou de ideia', () => mudar('enviado')), await cartaoFotos(orc), apagarBtn);
   } else {
     // aprovado, andamento, concluido
     if (orc.entrada?.valor) {
@@ -143,9 +151,9 @@ export async function mostrarDetalhe([id]) {
             orc.entrada.recebimentoId = rec.id;
             if (orc.situacao === 'aprovado') orc.situacao = 'andamento';
             await salvarOrcamento(orc);
-            recado('✔ Entrada registrada'); recarregar();
+            depoisDeReceber(rec); recarregar();
           }, 'btn-principal'),
-          botao('📱', 'Cobrar a entrada com Pix', async () => abrirPix({ pessoa: await lerPerfil(), valor: orc.entrada.valor, id: `ORC${orc.numero}ENTRADA`, telefone: cliente?.telefone }))));
+          botao('📱', 'Cobrar a entrada com Pix', () => abrirPix({ pessoa: perfil, valor: orc.entrada.valor, id: `ORC${orc.numero}ENTRADA`, telefone: cliente?.telefone }))));
       } else {
         const rec = await lerRecebimento(orc.entrada.recebimentoId);
         corpo.push(h('p', { class: 'pequeno' }, rec?.situacao === 'recebido'
@@ -163,7 +171,8 @@ export async function mostrarDetalhe([id]) {
       const card = h('div', { class: 'cartao' },
         h('div', { class: 'linha-valor' }, h('strong', {}, `${n + 1}. ${e.nome}`), h('strong', {}, brl(valorEtapa(e, orc.deslocamentoModo)))),
         h('p', {}, selo(SITUACAO_ETAPA[e.situacao] || e.situacao, 'et-' + e.situacao),
-          parc ? h('span', { class: 'pequeno' }, ` 🤝 ${parc.nome}: ${e.diasParceiro.length} ${e.diasParceiro.length === 1 ? 'dia marcado' : 'dias marcados'}`) : null));
+          parc ? h('span', { class: 'pequeno' }, ` 🤝 ${parc.nome}: ${e.diasParceiro.length} ${e.diasParceiro.length === 1 ? 'dia marcado' : 'dias marcados'}`) : null),
+        ...frasesExtras(e, brl).map(t => h('p', { class: 'pequeno' }, t)));
       if (e.situacao === 'aberta') {
         card.append(botao('💰', 'Etapa terminou: cobrar', () => ir(`cobrar/${orc.id}/${e.id}`), n === orc.etapas.findIndex(x => x.situacao === 'aberta') ? 'btn-principal' : ''));
         if (e.parceiroId) card.append(botao('📅', `Dias que ${parc?.nome || 'o parceiro'} trabalhou`, () => ir(`dias/${orc.id}/${e.id}`)));
@@ -173,7 +182,7 @@ export async function mostrarDetalhe([id]) {
       }
       corpo.push(card);
     });
-    corpo.push(h('h3', {}, 'Outras opções'), reenviar);
+    corpo.push(...parteExtras(orc), await cartaoFotos(orc), h('h3', {}, 'Outras opções'), reenviar);
     if (orc.materiais?.length) {
       corpo.push(botao('🧺', 'Mandar a lista de material', () => abrirWhatsApp(cliente?.telefone, textoMateriais({ cliente, itens: orc.materiais, aproximado: orc.materiais.some(m => m.calc) }))));
     }

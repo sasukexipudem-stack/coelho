@@ -1,22 +1,64 @@
 // dividas.js (tela) — dívidas: plano para sair delas (#/dividas) e uma dívida (#/divida/<id> ou #/divida/nova).
 // Contas em js/financas.js (ordenarDividas, planoQuitacao, mesesParaQuitar, jurosDoMes).
 import { h, botao, montarTela, campoTexto, campoDinheiro, campoDecimal, confirmar, recado, ir, escolha, segmento, itemLista, lista, secao, kpi, perguntarOpcoes } from '../ui.js';
-import { listarDividas, lerDivida, salvarDivida, apagarDivida, novaDivida, TIPOS_DIVIDA, lerMeta, salvarMeta, salvarMovimento, novoMovimento } from '../dados.js';
-import { ordenarDividas, planoQuitacao, mesesParaQuitar, jurosDoMes } from '../financas.js';
+import { listarDividas, lerDivida, salvarDivida, apagarDivida, anotarDivida, novaDivida, TIPOS_DIVIDA, lerMeta, salvarMeta, salvarMovimento, novoMovimento } from '../dados.js';
+import { ordenarDividas, planoQuitacao, mesesParaQuitar, jurosDoMes, historicoDaDivida } from '../financas.js';
+import { somarMeses } from '../obrigacoes.js';
+import { linhas, chaveLinha } from '../graficos.js';
 import { brl, hojeISO, nomeMes } from '../formato.js';
 
 const pct = (n) => String(Math.round((n || 0) * 10) / 10).replace('.', ',') + '%';
 
+const mesesTexto = (n) => `${n} ${n === 1 ? 'mês' : 'meses'}`;
+/** "outubro de 2028", daqui a n meses */
+const mesDaqui = (n) => { const m = somarMeses(hojeISO().slice(0, 7), n); return `${nomeMes(Number(m.slice(5))).toLowerCase()} de ${m.slice(0, 4)}`; };
 function quandoAcaba(meses) {
   if (meses === Infinity) return 'nunca (o que você paga não cobre os juros)';
-  if (meses === 0) return 'já está quitada';
-  const [a, m] = hojeISO().split('-').map(Number);
-  const d = new Date(Date.UTC(a, m - 1 + meses, 1));
-  return `${meses} ${meses === 1 ? 'mês' : 'meses'} (${nomeMes(d.getUTCMonth() + 1).toLowerCase()} de ${d.getUTCFullYear()})`;
+  return meses === 0 ? 'já está quitada' : `${mesesTexto(meses)} (${mesDaqui(meses)})`;
+}
+/** Linha "Só com as parcelas … 22 meses / outubro de 2028". */
+const linhaFim = (chave, rotulo, plano) => h('div', { class: 'linha-valor' },
+  h('span', {}, chaveLinha(chave), rotulo),
+  h('strong', { class: 'fim-divida' }, plano.semFim ? 'não acaba' : mesesTexto(plano.meses), plano.semFim ? null : h('small', {}, mesDaqui(plano.meses))));
+
+/** Até quantos meses para a frente o gráfico vai. */
+const MAX_MESES = 60;
+
+/**
+ * Gráfico da dívida ao todo: o que já foi (linha escura), só com as parcelas (cinza) e com o valor a mais (laranja).
+ * sem, com: planoQuitacao(); com = null quando não tem valor a mais.
+ */
+function graficoDivida({ anotado, total, sem, com }) {
+  const mesHoje = hojeISO().slice(0, 7);
+  const passado = historicoDaDivida(anotado, mesHoje, total);
+  const hoje = passado.valores.length - 1;
+  // vai até a dívida acabar; quando não acaba, mostra 2 anos crescendo
+  const alcance = Math.min(MAX_MESES, Math.max(12, ...[sem, com].filter(Boolean).map(p => p.semFim ? 24 : p.meses)));
+  const futuro = (p) => [...Array(hoje).fill(null), ...p.saldos.slice(0, alcance + 1)];
+  const vazio = (l) => [...l, ...Array(Math.max(0, hoje + alcance + 1 - l.length)).fill(null)];
+  const nome = (i) => mesDaqui(i - hoje);
+  const quanto = (p, i) => p.saldos[i - hoje] ?? 0;
+  const fim = hoje + alcance;
+  return linhas({
+    marcas: [hoje, fim, 0, Math.round((hoje + fim) / 2)],
+    series: [
+      { classe: 'g-sem', valores: vazio(futuro(sem)) },
+      ...(com ? [{ classe: 'g-com', valores: vazio(futuro(com)) }] : []),
+      { classe: 'g-passado', valores: vazio(passado.valores) }
+    ],
+    inicial: hoje, maximo: Math.max(total * 1.15, ...passado.valores),
+    resumo: 'Quanto você deve ao todo, mês a mês',
+    rotuloX: (i) => i === hoje ? 'hoje' : `${somarMeses(passado.inicio, i).slice(5)}/${somarMeses(passado.inicio, i).slice(2, 4)}`,
+    ler: (i) => i <= hoje
+      ? [h('strong', {}, brl(passado.valores[i])), h('span', {}, i === hoje ? 'é o que você deve hoje' : `em ${nome(i)}`)]
+      : [h('strong', {}, com ? chaveLinha('g-com') : null, brl(quanto(com || sem, i))), h('span', {}, `em ${nome(i)}`),
+        com ? h('span', { class: 'g-outra' }, chaveLinha('g-sem'), `${brl(quanto(sem, i))} só com as parcelas`) : null]
+  });
 }
 
 export async function mostrarLista() {
-  const [dividas, meta] = await Promise.all([listarDividas(), lerMeta('financas')]);
+  await anotarDivida();
+  const [dividas, meta, anotado] = await Promise.all([listarDividas(), lerMeta('financas'), lerMeta('historicoDividas')]);
   const metodo = meta.metodo || 'avalanche';
   const ordem = ordenarDividas(dividas, metodo);
   const quitadas = dividas.filter(d => !(d.saldo > 0));
@@ -30,8 +72,9 @@ export async function mostrarLista() {
     const com = planoQuitacao(ordem, extra, metodo);
     const nome = (id) => ordem.find(d => d.id === id)?.credor || 'sem nome';
     resultado.replaceChildren(...[
-      h('div', { class: 'linha-valor' }, h('span', {}, 'Só com as parcelas'), h('strong', {}, sem.semFim ? 'não acaba' : quandoAcaba(sem.meses))),
-      extra ? h('div', { class: 'linha-valor' }, h('span', {}, `Com ${brl(extra)} a mais por mês`), h('strong', { class: 'valor-pos' }, com.semFim ? 'não acaba' : quandoAcaba(com.meses))) : null,
+      graficoDivida({ anotado, total, sem, com: extra ? com : null }),
+      linhaFim('g-sem', 'Só com as parcelas', sem),
+      extra ? linhaFim('g-com', `Com ${brl(extra)} a mais por mês`, com) : null,
       !com.semFim && !sem.semFim && extra ? h('p', { class: 'pequeno' }, `Juros que você deixa de pagar: ${brl(sem.jurosTotal - com.jurosTotal)}.`) : null,
       com.semFim
         ? h('div', { class: 'aviso ruim' }, h('p', {}, 'Do jeito que está, a dívida cresce mais do que você paga. Procure o credor para renegociar (veja as dicas abaixo) ou aumente o valor por mês.'))

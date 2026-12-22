@@ -24,9 +24,20 @@ export function h(tag, props = {}, ...filhos) {
   return el;
 }
 
+/** Toque duplo, ou outro toque enquanto ainda está gravando, não repete a ação (senão lança duas vezes). */
+function semRepetir(acao) {
+  let ultimo = -Infinity, rodando = false;
+  return async (ev) => {
+    const agora = performance.now();
+    if (agora - ultimo < (rodando ? 4000 : 400)) return;
+    ultimo = agora; rodando = true;
+    try { await acao(ev); } finally { rodando = false; }
+  };
+}
+
 /** Botão com ícone + texto (regra: todo botão tem os dois). */
 export function botao(ico, texto, acao, classe = '') {
-  return h('button', { type: 'button', class: `btn ${classe}`, onClick: acao },
+  return h('button', { type: 'button', class: `btn ${classe}`, onClick: acao && semRepetir(acao) },
     h('span', { class: 'ico', 'aria-hidden': 'true' }, ico), h('span', {}, texto));
 }
 
@@ -45,15 +56,18 @@ let ajudaAtual = 'geral';
 /** Em que aba do menu de baixo cada rota fica. Rota que não está aqui não acende nenhuma. */
 const ABA_DA_ROTA = {
   inicio: 'inicio',
-  orcs: 'orcamentos', 'novo-orcamento': 'orcamentos', orc: 'orcamentos', etapa: 'orcamentos', 'orc-ver': 'orcamentos', dias: 'orcamentos', cobrar: 'orcamentos', material: 'orcamentos', agenda: 'orcamentos', lucro: 'orcamentos',
-  recebimentos: 'dinheiro', recebimento: 'dinheiro', relatorio: 'dinheiro', notas: 'dinheiro', nota: 'dinheiro',
+  orcs: 'orcamentos', 'novo-orcamento': 'orcamentos', orc: 'orcamentos', etapa: 'orcamentos', 'orc-ver': 'orcamentos', dias: 'orcamentos', cobrar: 'orcamentos', material: 'orcamentos', agenda: 'orcamentos', lucro: 'orcamentos', clientes: 'orcamentos', cliente: 'orcamentos', fotos: 'orcamentos', extra: 'orcamentos',
+  recebimentos: 'dinheiro', recebimento: 'dinheiro', relatorio: 'dinheiro', notas: 'dinheiro', nota: 'dinheiro', gastar: 'dinheiro', reserva: 'dinheiro',
   financas: 'dinheiro', movimento: 'dinheiro', movimentos: 'dinheiro', contas: 'dinheiro', conta: 'dinheiro', dividas: 'dinheiro', divida: 'dinheiro', retirada: 'dinheiro', plano: 'dinheiro',
   impostos: 'impostos', obrigacoes: 'impostos', das: 'impostos', dasn: 'impostos', ir: 'impostos', aprender: 'impostos'
 };
 /** Telas de topo (as do menu de baixo): sem seta de voltar. */
-const TELAS_DE_TOPO = ['inicio', 'orcs', 'agenda', 'recebimentos', 'financas', 'impostos'];
+const TELAS_DE_TOPO = ['inicio', 'orcs', 'agenda', 'clientes', 'recebimentos', 'financas', 'impostos'];
 
 let acaoVoltar = null;
+let aoMontar = null;
+/** Roda uma vez, logo depois que a próxima tela for desenhada (trocar de tela fecha a janela e apaga o recado). */
+export function depoisDaTela(fn) { aoMontar = fn; }
 /** Seta do topo: chamada por app.js. */
 export function voltarTopo() { if (acaoVoltar) acaoVoltar(); else history.back(); }
 
@@ -76,7 +90,7 @@ export function montarTela({ titulo, ajuda = 'geral', corpo = [], voltar, proxim
   // a tela inicial tem o topo laranja, junto com o painel do mês; as outras têm o topo claro
   const noInicio = rota === 'inicio';
   document.body.classList.toggle('tela-inicio', noInicio);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', noInicio ? '#b93c0b' : '#ffffff');
+  window.tema?.pintarBarra();   // js/tema.js
   document.body.classList.toggle('sem-abas', rota === 'assistente');
   document.getElementById('btn-config').classList.toggle('ativa', ['config', 'precos', 'custos', 'ferramentas', 'transporte', 'parceiro', 'backup'].includes(rota));
   acaoVoltar = voltar ? voltar.acao : null;
@@ -91,6 +105,9 @@ export function montarTela({ titulo, ajuda = 'geral', corpo = [], voltar, proxim
   }
   document.body.classList.toggle('com-rodape', !!proximo);
   window.scrollTo(0, 0);
+  const depois = aoMontar;
+  aoMontar = null;
+  if (depois) depois();
 }
 
 // ---------- campos ----------
@@ -256,6 +273,9 @@ export function perguntarOpcoes(pergunta, opcoes, extra = []) {
 let timerRecado;
 export function recado(texto, ms = 2200) {
   const el = document.getElementById('recado');
+  // com a janela aberta, o recado vai para dentro dela (senão fica escondido atrás)
+  const dlg = document.getElementById('janela'), pai = dlg.open ? dlg : document.body;
+  if (el.parentNode !== pai) pai.append(el);
   el.replaceChildren(...comIcones(texto));
   el.classList.add('visivel');
   clearTimeout(timerRecado);
@@ -353,14 +373,19 @@ export function tijolos(feitas, total, texto = `${feitas} de ${total} ${total ==
     h('span', { class: 'andamento-texto' }, texto));
 }
 
+/** Barra fina de quanto já juntou (0 a 100). O número sempre aparece escrito ao lado. */
+export function progresso(pct) {
+  return h('span', { class: 'barra-dia', 'aria-hidden': 'true' }, h('i', { class: 'marca', style: `width:${Math.min(100, Math.max(0, pct))}%` }));
+}
+
 /** Troca entre as duas telas da aba Dinheiro. */
 export function abasDinheiro(atual) {
   return segmento([{ valor: 'recebimentos', texto: 'Recebidos' }, { valor: 'financas', texto: 'Finanças' }], atual, (v) => ir(v));
 }
 
-/** Troca entre as duas telas da aba Orçamentos. */
+/** Troca entre as três telas da aba Orçamentos. */
 export function abasObras(atual) {
-  return segmento([{ valor: 'orcs', texto: 'Orçamentos' }, { valor: 'agenda', texto: 'Agenda' }], atual, (v) => ir(v));
+  return segmento([{ valor: 'orcs', texto: 'Orçamentos' }, { valor: 'agenda', texto: 'Agenda' }, { valor: 'clientes', texto: 'Clientes' }], atual, (v) => ir(v));
 }
 
 /** Campo de data (calendário do celular). */

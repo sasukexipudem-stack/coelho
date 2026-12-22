@@ -89,6 +89,12 @@ const DESENHOS = {
   lupa: '<circle cx="10.500" cy="10.500" r="6"/><path d="m15 15 5 5"/>',
   estrada: '<path d="M8 4 4 20M16 4l4 16M12 4.500v3M12 11v3M12 17v3"/>',
   lugar: '<path d="M12 21c-4.500-4.500-6.500-8-6.500-11a6.500 6.500 0 0 1 13 0c0 3-2 6.500-6.500 11z"/><circle cx="12" cy="10" r="2.300"/>',
+  mapa: '<path d="m3.500 6.500 5.500-2 6 2 5.500-2v13l-5.500 2-6-2-5.500 2z"/><path d="M9 4.500v13M15 6.500v13"/>',
+  telefone: '<path d="M8.700 3.800 10.500 8l-2 1.800a11 11 0 0 0 5.700 5.700l1.800-2 4.200 1.800v3a2.200 2.200 0 0 1-2.400 2.200A15.800 15.800 0 0 1 3.500 6.200 2.200 2.200 0 0 1 5.700 3.800z"/>',
+  camera: '<path d="M4 8h3.300l1.700-2.500h6L16.700 8H20a1 1 0 0 1 1 1v9.500a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.300" r="3.500"/>',
+  lua: '<path d="M19.800 14.300A8.300 8.300 0 0 1 9.700 4.200a8.300 8.300 0 1 0 10.100 10.100z"/>',
+  sol: '<circle cx="12" cy="12" r="4"/><path d="M12 3.300v2M12 18.700v2M3.300 12h2M18.700 12h2M5.900 5.900l1.400 1.400M16.700 16.700l1.400 1.400M18.100 5.900l-1.400 1.400M7.300 16.700l-1.400 1.400"/>',
+  cofrinho: '<path d="M5 12.800c0-3.400 3.300-5.600 7.200-5.600 1.100 0 2.100.2 3 .5l2.600-1.700v3.100c.9.800 1.500 1.700 1.800 2.700h1.600v3.500h-1.900c-.5.900-1.200 1.600-2 2.200V20h-2.800v-1.300a11 11 0 0 1-4.600 0V20H7.100v-2.500c-1.300-1.200-2.100-2.800-2.100-4.700z"/><path d="M10.300 10.200h3.400M16.300 11.800h.01M5 12.500c-1.100 0-1.800-.7-1.800-1.800"/>',
   caminhos: '<path d="M4 7h4l8 10h4M4 17h4l2.500-3M13.500 10 16 7h4"/><path d="m17.500 4.500 2.500 2.500-2.500 2.500M17.500 14.500 20 17l-2.500 2.500"/>'
 };
 
@@ -104,7 +110,8 @@ const EMOJIS = {
   '🙅': 'proibido', '🚫': 'proibido', '❓': 'duvida', '🤔': 'duvida', '👍': 'joinha', '🏦': 'banco', '🏛': 'banco', '💡': 'lampada', '⛽': 'gasolina',
   '✂': 'tesoura', '🔄': 'girar', '🔁': 'girar', '♻': 'girar', '➗': 'dividir', '🔌': 'tomada', '🦺': 'colete', '🛒': 'carrinho', '🧺': 'carrinho',
   '💊': 'remedio', '🎒': 'mochila', '🏷': 'etiqueta', '🛍': 'sacola', '🔤': 'letras', '💬': 'conversa', '🖼': 'imagem', '🔥': 'fogo', '⛄': 'neve', '🌧': 'chuva',
-  '🎯': 'alvo', '📂': 'pasta', '📁': 'pasta', '🚧': 'cone', '🩺': 'saude', '🔎': 'lupa', '🛣': 'estrada', '📍': 'lugar', '🔀': 'caminhos'
+  '🎯': 'alvo', '📂': 'pasta', '📁': 'pasta', '🚧': 'cone', '🩺': 'saude', '🔎': 'lupa', '🛣': 'estrada', '📍': 'lugar', '🔀': 'caminhos',
+  '🗺': 'mapa', '📞': 'telefone', '📷': 'camera', '🌙': 'lua', '☀': 'sol', '🐷': 'cofrinho'
 };
 // ← e → no meio de um texto ("Cliente → conta PJ") continuam sendo letra: só viram desenho quando estão sozinhas.
 const SO_SOZINHO = new Set(['←', '→']);
@@ -126,9 +133,9 @@ export function icone(qual) {
   return svg;
 }
 
-/** Texto com emojis → lista de nós (texto + desenhos). Usado por h() em ui.js. */
+/** Texto com emojis → lista de nós (texto + desenhos). Usado por h() em ui.js. O "R$" nunca fica numa linha e o número na outra. */
 export function comIcones(texto) {
-  const t = String(texto);
+  const t = String(texto).replace(/R\$ (?=\d)/g, 'R$\u00a0');
   const sozinho = t === t.trim() ? icone(t) : null;
   if (sozinho) return [sozinho];
   const nos = [];

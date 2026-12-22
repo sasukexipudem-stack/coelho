@@ -1,8 +1,10 @@
 // db.js — wrapper simples de IndexedDB. Cada store guarda objetos com a chave 'id'.
 // Para criar um store novo: acrescente o nome em STORES e suba VERSAO (o onupgradeneeded cria o que faltar).
 
+// As fotos das obras ficam em 'fotos', fora de STORES: pesam e por isso não entram no backup normal (têm uma cópia separada).
+
 const NOME = 'coelho';
-const VERSAO = 3;
+const VERSAO = 4;
 export const STORES = ['perfil', 'config', 'clientes', 'orcamentos', 'recebimentos', 'checklist', 'meta', 'parceiros', 'movimentos', 'contas', 'dividas'];
 
 let conexao = null;
@@ -16,6 +18,7 @@ function abrir() {
       for (const s of STORES) {
         if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: 'id' });
       }
+      if (!db.objectStoreNames.contains('fotos')) db.createObjectStore('fotos', { keyPath: 'id' }).createIndex('orcamentoId', 'orcamentoId');
     };
     req.onsuccess = () => {
       const db = req.result;
@@ -42,6 +45,8 @@ async function loja(store, modo) {
 
 export async function ler(store, id) { return pedido((await loja(store, 'readonly')).get(id)); }
 export async function todos(store) { return pedido((await loja(store, 'readonly')).getAll()); }
+/** Só os registros em que o campo do índice tem esse valor. */
+export async function porIndice(store, indice, valor) { return pedido((await loja(store, 'readonly')).index(indice).getAll(valor)); }
 export async function gravar(store, obj) { return pedido((await loja(store, 'readwrite')).put(obj)); }
 export async function apagar(store, id) { return pedido((await loja(store, 'readwrite')).delete(id)); }
 export async function limpar(store) { return pedido((await loja(store, 'readwrite')).clear()); }

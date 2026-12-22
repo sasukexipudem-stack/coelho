@@ -3,7 +3,7 @@
 **Abra esta página para:** rodar testes, testar no computador, publicar versão nova no GitHub Pages.
 
 ## Arquivos e funções
-- `tests/calculos.test.js`, `tests/formato.test.js` (`node:test`) → `npm test`.
+- `tests/*.test.js` (`node:test`, um por arquivo de conta) → `npm test`.
 - `tools/servidor.mjs` → `npm run servidor` (http://localhost:8090). Também em `.claude/launch.json` (nome `coelho`).
 - `tools/gerar-icones.mjs` → `npm run icones`.
 
@@ -22,5 +22,6 @@
 - Teste offline real no celular (modo avião) — roteiro no README.
 
 ## Decisões e mudanças (mais nova primeiro)
+- D25 (v0.13.0, 22/12/2026): todas as telas varridas no navegador (claro e escuro, 375 e 340 px): contraste, largura, tela vazia e erros.
 - D24 (v0.12.0, 22/12/2026): site publicado testado no Chrome 159 do computador, com e sem internet.
 - D8 (v0.1.0, 18/12/2026): primeira publicação.

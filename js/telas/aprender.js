@@ -46,7 +46,7 @@ const TEMAS = {
       ul(li('Aluguel, mercado, luz, água, escola, parcelas: tudo da sua conta pessoal.'),
         li('Não pague conta da casa direto com o dinheiro da empresa. Se precisar, faça uma transferência para você e lance como "Empresa → você".')),
       dica('info', 'Por que isso tudo? Porque misturando você não sabe se está ganhando ou perdendo, gasta o dinheiro do DAS sem perceber e complica o imposto de renda.'),
-      ligar('💵', 'Calcular meu salário', 'retirada')
+      h('div', { class: 'atalhos' }, ligar('💵', 'Calcular meu salário', 'retirada'), ligar('🐷', 'Guardar para os meses fracos', 'reserva'))
     ]
   },
   receber: {
@@ -181,15 +181,16 @@ const TEMAS = {
         li('Olhe o Plano do mês: salário − contas essenciais − parcelas = sobra ou falta.'),
         li('Faltou? Corte primeiro o que não é essencial (assinaturas, delivery, lazer pago). Depois, negocie as dívidas para parcelas menores.'),
         li('Sobrou? Junte uma pequena reserva (comece com R$ 500) e depois coloque o resto na dívida mais cara.')),
-      h3('Toda semana — 10 minutos'),
-      ul(li('Domingo: abra Finanças, veja o que pagou, o que falta e quanto sobrou.'),
+      h3('Todo dia e toda semana'),
+      ul(li('Todo dia: olhe no Início o "Posso gastar hoje". Ele já tira as contas que ainda vão vencer.'),
+        li('Domingo: abra Finanças, veja o que pagou, o que falta e quanto sobrou.'),
         li('Antes de comprar algo parcelado: a parcela cabe na sobra do Plano do mês? Se não, não compre.')),
       h3('Regras de ouro'),
       ul(li('Gastar menos do que entra — sempre.'),
         li('Não pegar dívida nova para pagar dívida velha, a não ser com juros bem menores.'),
         li('Reserva de emergência antes de qualquer "investimento".'),
         li('Cada dívida quitada: a parcela dela passa a ir para a próxima.')),
-      h('div', { class: 'atalhos' }, ligar('🗓️', 'Contas fixas', 'contas'), ligar('💳', 'Dívidas', 'dividas'), ligar('💵', 'Meu salário', 'retirada'))
+      h('div', { class: 'atalhos' }, ligar('🗓️', 'Contas fixas', 'contas'), ligar('💳', 'Dívidas', 'dividas'), ligar('💵', 'Meu salário', 'retirada'), ligar('🛒', 'Posso gastar hoje', 'gastar'), ligar('🐷', 'Reserva', 'reserva'))
     ]
   }
 };

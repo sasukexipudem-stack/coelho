@@ -3,11 +3,13 @@
 // Perfil, preços e o estado do assistente são copiados antes e voltam ao apagar.
 import { todos, gravar, apagar, novoId } from './db.js';
 import { lerPerfil, salvarPerfil, lerConfig, salvarConfig, lerMeta, salvarMeta, regras } from './dados.js';
-import { valorEtapa, ratearEntrada, dividirEtapa, tetoDoAno } from './calculos.js';
+import { valorEtapa, entradaPorEtapa, dividirEtapa, tetoDoAno } from './calculos.js';
 import { hojeISO } from './formato.js';
 import { reciboEtapa } from './documentos.js';
 import { listarObrigacoes, somarMeses } from './obrigacoes.js';
 import { dasMensal } from './calculos.js';
+import { fotosDeExemplo } from './exemplo-fotos.js';
+import { METAS_DO_EXEMPLO } from './backup.js';
 
 const PRECOS = { 'Assentamento de piso': 45_00, Reboco: 35_00, Contrapiso: 30_00, 'Alvenaria de bloco': 48_00, Chapisco: 12_00, 'Azulejo (revestimento de parede)': 50_00 };
 
@@ -29,13 +31,13 @@ export async function carregarExemplo() {
   const ano = Number(hoje.slice(0, 4));
   const perfil = await lerPerfil();
   const config = await lerConfig();
+  const metas = {};
+  for (const m of METAS_DO_EXEMPLO) metas[m] = structuredClone(await lerMeta(m));
   await salvarMeta('exemplo', {
-    carregado: true, em: new Date().toISOString(),
+    carregado: true, em: new Date().toISOString(), ...metas,
     perfil: structuredClone(perfil), config: structuredClone(config),
     assistente: structuredClone(await lerMeta('assistente')),
-    obrigacoes: structuredClone(await lerMeta('obrigacoes')),
-    financas: structuredClone(await lerMeta('financas')),
-    agenda: structuredClone(await lerMeta('agenda'))
+    obrigacoes: structuredClone(await lerMeta('obrigacoes'))
   });
 
   // perfil e preços: completa o que falta; MEI aberto há tempo para a barra do limite aparecer
@@ -92,9 +94,7 @@ export async function carregarExemplo() {
   const comParceiro = (e, dias) => Object.assign(e, { equipe: 'juntos', parceiroId: parceiro.id, diasParceiroEstimados: dias, diasEu: e.diasEstimados, diasAjustados: dias !== e.diasEstimados });
   /** Cobra a etapa como a tela "Cobrar" faz e devolve o recebimento a receber. */
   const cobrar = (orc, e, quando, cliente) => {
-    const valores = orc.etapas.map(x => valorEtapa(x, orc.deslocamentoModo));
-    const i = orc.etapas.indexOf(e);
-    const div = dividirEtapa({ valorEtapa: valores[i], descontoEntrada: ratearEntrada(orc.entrada.valor, valores)[i],
+    const div = dividirEtapa({ valorEtapa: valorEtapa(e, orc.deslocamentoModo), descontoEntrada: entradaPorEtapa(orc)[orc.etapas.indexOf(e)],
       dias: e.parceiroId ? e.diasParceiro.length : 0, diariaParceiro: e.parceiroId ? parceiro.diaria : 0 });
     const { bloqueio, ...guardar } = div;
     Object.assign(e, { situacao: 'cobrada', cobradaEm: instante(quando), divisao: { ...guardar, parceiroNome: e.parceiroId ? parceiro.nome : null }, reciboEnviado: !!e.parceiroId });
@@ -134,6 +134,7 @@ export async function carregarExemplo() {
   o5.entrada.recebimentoId = ent5.id;
   recebs.push(ent5);
   cobrar(o5, e5a, dia(-9), clientes.maria);
+  o5.extras = [{ id: novoId(), descricao: 'Tampar o vão da janela velha e rebocar', valor: 450_00, dias: 1, situacao: 'enviado', criadoEm: instante(dia(-1)), enviadoEm: instante(dia(-1)) }];
   orcs.push(o5);
   // 6. concluído: as duas etapas cobradas e recebidas, com nota
   const o6 = orcamento(clientes.sergio, 'concluido', [], { enviadoEm: instante(dia(-80)) });
@@ -145,6 +146,11 @@ export async function carregarExemplo() {
   Object.assign(cobrar(o6, e6b, dia(-48), clientes.sergio), { situacao: 'recebido', data: dia(-46), forma: 'transferencia', notaEmitida: true, numeroNota: '15' });
   orcs.push(o6);
   for (const o of orcs) { o.alteradoEm = new Date().toISOString(); await gravar('orcamentos', o); }
+  try {
+    for (const { obra, dias, ...f } of await fotosDeExemplo()) {
+      await gravar('fotos', { ...f, id: novoId(), orcamentoId: (obra === 'emObra' ? o5 : o6).id, data: dia(dias), criadoEm: instante(dia(dias)), ...ex });
+    }
+  } catch { /* sem as fotos o exemplo funciona igual */ }
 
   // trabalho na obra de outra pessoa (veio do recibo), ainda a receber
   recebs.push(recebimento({ descricao: 'Etapa Telhado — obra de Lúcia Prado (com Antônio)', valor: 1000_00, origem: 'recibo-parceiro', reciboId: 'exemplo-telhado',
@@ -224,7 +230,7 @@ async function exemploFinancas(hoje, obra) {
     for (const c of contas) if (passou(c.dia) && !(n === 0 && c.categoria === 'celular')) await mov({ tipo: 'saida', conta: 'pf', categoria: c.categoria, valor: c.valor, data: em(c.dia), descricao: c.nome, contaId: c.id });
     if (passou(20) && n < 0) await mov({ tipo: 'saida', conta: 'pj', categoria: 'das', valor: das, data: em(20), descricao: 'DAS' });
     for (const [d, cat, v, desc, conta] of [[3, 'mercado', 420_00, 'Mercado do mês', 'pf'], [12, 'combustivel', 180_00, 'Gasolina — obras', 'pj'], [14, 'mercado', 260_00, 'Mercado', 'pf'], [16, 'ferramentas', 95_00, 'Discos de corte', 'pj'], [22, 'saude', 70_00, 'Farmácia', 'pf'], [26, 'lazer', 120_00, 'Pizza com a família', 'pf']]) {
-      if (passou(d)) await mov({ tipo: 'saida', conta, categoria: cat, valor: v, data: em(d), descricao: desc });
+      if (n < 0 || d < diaHoje) await mov({ tipo: 'saida', conta, categoria: cat, valor: v, data: em(d), descricao: desc });
     }
     if (passou(12)) await mov({ tipo: 'saida', conta: 'pf', categoria: 'dividas', valor: 400_00, data: em(12), descricao: 'Parcela — Cartão de crédito', dividaId: dividas[0].id });
     if (passou(8)) await mov({ tipo: 'saida', conta: 'pf', categoria: 'dividas', valor: 190_00, data: em(8), descricao: 'Parcela — Carnê da loja', dividaId: dividas[1].id });
@@ -234,12 +240,22 @@ async function exemploFinancas(hoje, obra) {
   await mov({ tipo: 'saida', conta: 'pj', categoria: 'ferramentas', valor: 65_00, data: dia(-20, hoje), descricao: 'Aluguel do andaime', orcamentoId: obra.emObra });
   await mov({ tipo: 'saida', conta: 'pj', categoria: 'material', valor: 88_00, data: dia(-55, hoje), descricao: 'Rejunte que faltou', orcamentoId: obra.terminada });
   await salvarMeta('financas', { salario: 3000_00, diaSalario: 5, metodo: 'avalanche', extraDividas: 150_00 });
+
+  // reserva: um pouco de cada recebimento, um uso num mês fraco e parte do próximo DAS separada
+  const mesHoje = hoje.slice(0, 7);
+  const guardar = (valor, data, campos = {}) => data <= hoje ? mov({ tipo: 'reserva', para: 'reserva', sentido: 'guardar', conta: 'pj', categoria: 'reserva', valor, data, descricao: 'Guardado para mês fraco', ...campos }) : null;
+  for (const n of [-3, -2, -1, 0]) for (const [d, v] of [[6, 250_00], [19, 180_00]]) await guardar(v, `${somarMeses(mesHoje, n)}-${String(d).padStart(2, '0')}`);
+  await guardar(320_00, `${somarMeses(mesHoje, -1)}-27`, { sentido: 'tirar', conta: 'pf', descricao: 'Usei da reserva' });
+  await guardar(40_00, hoje, { para: 'das', ref: mesHoje, descricao: 'Separado para o próximo DAS' });
+  await salvarMeta('reserva', { pct: 10, das: true, lembrar: true, meta: 3000_00, inicial: 0 });
+  await salvarMeta('historicoDividas', Object.fromEntries([[-5, 8240_00], [-4, 7900_00], [-3, 7380_00], [-2, 6910_00], [-1, 6390_00]].map(([n, v]) => [somarMeses(mesHoje, n), v])));
+  await salvarMeta('saldo', { valor: 812_00, dia: hoje, quando: new Date().toISOString(), ate: '' });
 }
 
 /** Apaga tudo o que o exemplo criou e devolve perfil, preços e assistente como estavam. */
 export async function apagarExemplo() {
   const meta = await lerMeta('exemplo');
-  for (const store of ['orcamentos', 'clientes', 'parceiros', 'recebimentos', 'checklist', 'movimentos', 'contas', 'dividas']) {
+  for (const store of ['orcamentos', 'clientes', 'parceiros', 'recebimentos', 'checklist', 'movimentos', 'contas', 'dividas', 'fotos']) {
     for (const x of await todos(store)) {
       if (x.exemplo || (store === 'recebimentos' && String(x.reciboId || '').startsWith('exemplo-'))) await apagar(store, x.id);
     }
@@ -249,10 +265,10 @@ export async function apagarExemplo() {
   if (meta.assistente) await gravar('meta', { ...meta.assistente, id: 'assistente' });
   if (meta.obrigacoes?.desde) await gravar('meta', { ...meta.obrigacoes, id: 'obrigacoes' });
   else await apagar('meta', 'obrigacoes');
-  if (meta.financas && Object.keys(meta.financas).length > 1) await gravar('meta', { ...meta.financas, id: 'financas' });
-  else await apagar('meta', 'financas');
-  if (meta.agenda && Object.keys(meta.agenda).length > 1) await gravar('meta', { ...meta.agenda, id: 'agenda' });
-  else await apagar('meta', 'agenda');
+  for (const m of METAS_DO_EXEMPLO) {
+    if (meta[m] && Object.keys(meta[m]).length > 1) await gravar('meta', { ...meta[m], id: m });
+    else await apagar('meta', m);
+  }
   await apagar('meta', 'exemplo');
 }
 

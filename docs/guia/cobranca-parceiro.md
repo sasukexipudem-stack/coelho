@@ -17,7 +17,7 @@
 ## Regras em vigor
 - Parte do parceiro = dias marcados × diária dele (+ ajudante, se a etapa diz que ele paga: `diasAjudante × diariaAjudante`, campo `ajudanteParceiro`). Parte do responsável = (valor da etapa − parte da entrada) − parte do parceiro.
 - Etapa com `equipe: 'eu'` não tem parceiro na cobrança, mesmo com `parceiroId` antigo.
-- Entrada é descontada de cada etapa na proporção do valor (`ratearEntrada`; a última leva o resto).
+- Entrada é descontada de cada etapa na proporção do valor (`entradaPorEtapa`, que usa `ratearEntrada`; a última leva o resto). Serviço a mais não entra nessa divisão ([extra](extra.md)).
 - Bloqueia (`bloqueio`): `prejuizo` se diárias do parceiro ≥ valor da etapa; `entrada` se não cabem no que falta o cliente pagar.
 - Confirmar: grava `etapa.divisao` (foto dos valores), `situacao 'cobrada'`, `cobradaEm`, e cria recebimento `a-receber` **só da parte do responsável** (com o cliente como tomador). Orçamento vira `andamento` ou `concluido`.
 - O cliente paga dois Pix: um para cada. Cada um emite a sua nota.
@@ -34,6 +34,7 @@
 - Envio real pelo WhatsApp (Web Share com arquivo) só no celular.
 
 ## Decisões e mudanças (mais nova primeiro)
+- D25 (v0.13.0, 22/12/2026): a cobrança (tela, mensagem e PDF) separa o valor combinado do serviço extra.
 - D23 (v0.11.0, 22/12/2026): Pix com valor pronto e QR Code na cobrança, na entrada e em "A receber"; conferência da chave; PDF da cobrança novo, com um QR por pessoa; pagamento em partes desconta o que já foi pago.
 - D18 (v0.7.0, 20/12/2026): `dividirEtapa` aceita `ajudanteParceiro`; o recibo leva `ajudante`. Texto de cobrança: "Se precisar de nota fiscal, é só pedir".
 - D13 (v0.3.0, 18/12/2026): destravar procura todos os recebimentos da etapa (pagamento em partes).

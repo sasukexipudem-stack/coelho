@@ -1,14 +1,18 @@
 // financas.js (tela) — controle financeiro: painel do mês (#/financas[/<AAAA-MM>]), lançamentos (#/movimentos/<mês>),
 // um lançamento (#/movimento/<id> ou #/movimento/novo/<saida|entrada|retirada>[/<orcId>], já ligado a uma obra) e o "salário" PJ → PF (#/retirada).
 // As contas ficam em js/financas.js; contas fixas em contas.js; dívidas em dividas.js.
-import { h, botao, montarTela, campoTexto, campoDinheiro, campoData, confirmar, recado, ir, escolha, segmento, itemLista, lista, secao, kpi, navMes, perguntarOpcoes, abasDinheiro } from '../ui.js';
+import { h, botao, montarTela, campoTexto, campoDinheiro, campoData, confirmar, recado, ir, escolha, segmento, itemLista, lista, secao, kpi, navMes, abasDinheiro } from '../ui.js';
 import {
   listarRecebimentos, listarMovimentos, lerMovimento, salvarMovimento, apagarMovimento, novoMovimento,
-  listarContas, listarDividas, lerDivida, salvarDivida, listarOrcamentos, listarClientes, lerMeta, salvarMeta, CATEGORIAS, categoria, regras
+  listarContas, listarDividas, lerDivida, salvarDivida, listarOrcamentos, listarClientes, lerMeta, salvarMeta, lerReserva, CATEGORIAS, categoria, regras
 } from '../dados.js';
-import { resumoMes, planoDoMes, sugestaoRetirada, ordenarDividas, jurosDoMes, mediaDiaADia } from '../financas.js';
+import { resumoMes, planoDoMes, sugestaoRetirada, ordenarDividas, jurosDoMes, mediaDiaADia, paraOndeFoi } from '../financas.js';
 import { dasMensal } from '../calculos.js';
-import { brl, dataBR, hojeISO } from '../formato.js';
+import { guardado } from '../reserva.js';
+import { brl, dataBR, hojeISO, nomeMes } from '../formato.js';
+import { situacaoConta, pagarConta } from './contas.js';
+import { carregarGastar, cartaoGastar } from './gastar.js';
+import { linhaReserva } from './reserva.js';
 
 const NOME_CONTA = { pj: 'Empresa (PJ)', pf: 'Pessoal (PF)' };
 
@@ -17,32 +21,42 @@ function somarMes(mes, n) {
   return new Date(Date.UTC(a, m - 1 + n, 1)).toISOString().slice(0, 7);
 }
 
-/** Situação de uma conta fixa no mês: paga (com o lançamento), atrasada ou aberta. */
-export function situacaoConta(conta, mes, movimentos, hoje = hojeISO()) {
-  const pago = movimentos.find(m => m.contaId === conta.id && (m.data || '').startsWith(mes));
-  if (pago) return { situacao: 'paga', movimento: pago };
-  const vence = `${mes}-${String(Math.min(conta.dia || 1, 28)).padStart(2, '0')}`;
-  return { situacao: vence < hoje ? 'atrasada' : 'aberta', vence };
-}
-
-/** Marca uma conta fixa como paga (cria o lançamento). */
-export async function pagarConta(conta, mes) {
-  const hoje = hojeISO();
-  const data = hoje.startsWith(mes) ? hoje : `${mes}-${String(Math.min(conta.dia || 1, 28)).padStart(2, '0')}`;
-  const campo = campoDinheiro({ rotulo: 'Valor pago', valor: conta.valor });
-  const ok = await perguntarOpcoes(`Pagou "${conta.nome}"?`, [{ ico: '✔', texto: 'Sim, paguei', valor: true, classe: 'btn-principal' }], [campo]);
-  if (!ok) return false;
-  await salvarMovimento(novoMovimento({ tipo: 'saida', conta: conta.conta || 'pf', categoria: conta.categoria, valor: campo.valor() || conta.valor, data, descricao: conta.nome, contaId: conta.id }));
-  recado('✔ Conta paga', 2000);
-  return true;
-}
-
 // ---------- painel ----------
+
+/** Quantas categorias aparecem antes do "Ver mais". */
+const CATEGORIAS_A_VISTA = 6;
+
+/** "Para onde foi o dinheiro": barras por categoria (tocar abre os lançamentos dela) e a comparação com o mês passado. */
+function graficoCategorias(movimentos, mes, hoje) {
+  const atual = hoje.startsWith(mes), dia = Number(hoje.slice(8));
+  const g = paraOndeFoi(movimentos, mes, atual ? dia : 31);
+  if (!g.total) return [];
+  const passado = nomeMes(Number(somarMes(mes, -1).slice(5))), dif = g.total - g.antes;
+  const barra = ({ id, valor, parte }) => {
+    const c = categoria('saida', id);
+    return h('button', { type: 'button', class: 'linha-rende', onClick: () => ir(`movimentos/${mes}/cat-${id}`) },
+      h('span', { class: 'topo-rende' }, h('span', {}, `${c.ico} ${c.nome}`, h('small', {}, `${Math.round(parte * 100)}%`)), h('strong', {}, brl(valor))),
+      h('span', { class: 'barra-dia solta', 'aria-hidden': 'true' }, h('i', { class: 'marca', style: `width:${(valor / g.categorias[0].valor * 100).toFixed(1)}%` })));
+  };
+  const caixa = h('div', { class: 'lista' }, ...g.categorias.slice(0, CATEGORIAS_A_VISTA).map(barra));
+  const resto = g.categorias.slice(CATEGORIAS_A_VISTA);
+  const mais = resto.length ? botao('➕', `Ver mais ${resto.length}`, () => { mais.remove(); caixa.append(...resto.map(barra)); }, 'btn-pequeno') : null;
+  return [
+    secao('📊 Para onde foi o dinheiro'),
+    h('p', { class: 'pequeno' }, [
+      `Saíram ${brl(g.total)}${atual ? ' até hoje' : ''}.`,
+      !g.antes ? '' : dif === 0 ? `O mesmo que em ${passado}.` : `${brl(Math.abs(dif))} ${dif > 0 ? 'a mais' : 'a menos'} que ${atual ? `no mesmo dia de ${passado}` : `em ${passado}`}.`,
+      g.subiu ? `O que mais subiu: ${categoria('saida', g.subiu.id).nome}, ${brl(g.subiu.valor)} a mais.` : ''
+    ].filter(Boolean).join(' ')),
+    caixa, mais
+  ];
+}
 
 export async function mostrar([mesParam]) {
   const hoje = hojeISO();
   const mes = /^\d{4}-\d{2}$/.test(mesParam || '') ? mesParam : hoje.slice(0, 7);
-  const [recebimentos, movimentos, contas, dividas, meta] = await Promise.all([listarRecebimentos(), listarMovimentos(), listarContas(), listarDividas(), lerMeta('financas')]);
+  const [recebimentos, movimentos, contas, dividas, meta, reserva] = await Promise.all([listarRecebimentos(), listarMovimentos(), listarContas(), listarDividas(), lerMeta('financas'), lerReserva()]);
+  const gastar = hoje.startsWith(mes) ? await carregarGastar({ movimentos, contas, dividas }) : null;
   const r = resumoMes({ mes, recebimentos, movimentos });
   const ativas = contas.filter(c => c.ativa !== false);
   const devendo = dividas.filter(d => d.saldo > 0);
@@ -62,9 +76,9 @@ export async function mostrar([mesParam]) {
 
   const sitConta = ativas.map(c => ({ c, ...situacaoConta(c, mes, movimentos, hoje) }));
   const abertas = sitConta.filter(x => x.situacao !== 'paga');
-  const cats = Object.entries(r.porCategoria).sort((a, b) => b[1] - a[1]);
-  const maiorCat = cats[0]?.[1] || 1;
   const doMes = movimentos.filter(m => (m.data || '').startsWith(mes));
+  // o que foi separado (ou voltou da reserva) neste mês, em cada conta
+  const linhaGuardado = (v) => v ? h('div', { class: 'linha-valor' }, h('span', {}, v > 0 ? 'Guardou' : 'Usou do guardado'), h('strong', {}, brl(Math.abs(v)))) : null;
 
   montarTela({
     titulo: 'Dinheiro',
@@ -76,6 +90,7 @@ export async function mostrar([mesParam]) {
         botao('➖', 'Gasto', () => ir('movimento/novo/saida'), 'btn-principal'),
         botao('➕', 'Entrada', () => ir('movimento/novo/entrada')),
         botao('↪️', 'Empresa → você', () => ir('movimento/novo/retirada'))),
+      hoje.startsWith(mes) ? cartaoGastar(gastar) : null,
 
       h('div', { class: 'painel duas' },
         h('div', { class: 'cartao' },
@@ -83,11 +98,13 @@ export async function mostrar([mesParam]) {
           h('div', { class: 'linha-valor' }, h('span', {}, 'Recebeu dos clientes'), h('strong', { class: 'valor-pos' }, brl(r.pj.entrou))),
           h('div', { class: 'linha-valor' }, h('span', {}, 'Gastos da empresa (DAS, obra)'), h('strong', {}, brl(r.pj.saiu))),
           h('div', { class: 'linha-valor' }, h('span', {}, 'Passou para você'), h('strong', {}, brl(r.pj.retirado))),
+          linhaGuardado(r.pj.guardado),
           h('div', { class: 'linha-valor' }, h('span', {}, 'Ficou na empresa'), h('strong', { class: r.pj.sobra < 0 ? 'valor-neg' : '' }, brl(r.pj.sobra)))),
         h('div', { class: 'cartao' },
           h('h3', {}, '🏠 Sua conta (PF)'),
           h('div', { class: 'linha-valor' }, h('span', {}, 'Entrou'), h('strong', { class: 'valor-pos' }, brl(r.pf.entrou))),
           h('div', { class: 'linha-valor' }, h('span', {}, 'Gastou'), h('strong', {}, brl(r.pf.saiu))),
+          linhaGuardado(r.pf.guardado),
           h('div', { class: 'linha-valor' }, h('span', {}, r.pf.sobra < 0 ? 'Faltou' : 'Sobrou'), h('strong', { class: r.pf.sobra < 0 ? 'valor-neg' : 'valor-pos' }, brl(Math.abs(r.pf.sobra)))))),
 
       secao('📋 Plano do mês', { texto: 'Meu salário', acao: () => ir('retirada') }),
@@ -119,13 +136,10 @@ export async function mostrar([mesParam]) {
           kpi('Juros/mês', brl(devendo.reduce((s, d) => s + jurosDoMes(d.saldo, d.jurosMes), 0)), { sub: 'o que a dívida cresce', acao: () => ir('dividas') }))
         : lista([], 'Nenhuma dívida cadastrada. Se tiver alguma, coloque: o app monta um plano para sair dela.'),
 
-      cats.length ? secao('📊 Para onde foi o dinheiro') : null,
-      cats.length ? h('div', { class: 'cartao' }, ...cats.map(([id, v]) => {
-        const c = categoria('saida', id);
-        return h('div', { style: 'margin:6px 0' },
-          h('div', { class: 'linha-valor', style: 'border:0;padding:0' }, h('span', {}, `${c.ico} ${c.nome}`), h('strong', {}, brl(v))),
-          h('div', { class: 'barra-cat', style: `width:${Math.max(2, Math.round(v / maiorCat * 100))}%` }));
-      })) : null,
+      secao('🐷 Dinheiro guardado'),
+      lista([linhaReserva({ config: reserva, guarda: guardado({ movimentos, inicial: reserva.inicial }) })]),
+
+      ...graficoCategorias(movimentos, mes, hoje),
 
       secao('🧾 Lançamentos do mês', { texto: 'Ver todos', acao: () => ir('movimentos/' + mes) }),
       lista(doMes.slice(0, 6).map(itemMovimento), 'Nenhum lançamento neste mês.'),
@@ -139,15 +153,15 @@ export async function mostrar([mesParam]) {
 }
 
 export function itemMovimento(m) {
-  const c = m.tipo === 'retirada' ? { ico: '↪️', nome: 'Empresa → você' } : categoria(m.tipo, m.categoria);
-  const sinal = m.tipo === 'entrada' ? '+ ' : m.tipo === 'retirada' ? '' : '− ';
+  const c = m.tipo === 'retirada' ? { ico: '↪️', nome: 'Empresa → você' } : m.tipo === 'reserva' ? { ico: '🐷', nome: 'Guardado' } : categoria(m.tipo, m.categoria);
+  const sinal = { entrada: '+ ', saida: '− ' }[m.tipo] || '';
   return itemLista({
     ico: c.ico,
     titulo: m.descricao || c.nome,
     sub: `${dataBR(m.data)} · ${m.tipo === 'retirada' ? 'PJ → PF' : NOME_CONTA[m.conta]}`,
     valor: sinal + brl(m.valor),
     classeValor: m.tipo === 'entrada' ? 'valor-pos' : m.tipo === 'saida' ? 'valor-neg' : '',
-    acao: () => ir('movimento/' + m.id)
+    acao: () => ir(m.tipo === 'reserva' ? 'reserva' : 'movimento/' + m.id)
   });
 }
 
@@ -156,9 +170,11 @@ export function itemMovimento(m) {
 export async function mostrarMovimentos([mesParam, filtroParam]) {
   const mes = /^\d{4}-\d{2}$/.test(mesParam || '') ? mesParam : hojeISO().slice(0, 7);
   const filtro = filtroParam || 'todos';
+  const cat = filtro.startsWith('cat-') ? filtro.slice(4) : null;   // só os gastos de uma categoria (veio do gráfico)
   const [movimentos, recebimentos] = await Promise.all([listarMovimentos(), listarRecebimentos()]);
-  const itens = [
-    ...movimentos.filter(m => (m.data || '').startsWith(mes)).map(m => ({ data: m.data, lado: m.tipo === 'retirada' ? 'ambos' : m.conta, el: itemMovimento(m) })),
+  const doMes = movimentos.filter(m => (m.data || '').startsWith(mes) && (!cat || (m.tipo === 'saida' && (m.categoria || 'outros') === cat)));
+  const itens = cat ? doMes.map(m => ({ el: itemMovimento(m) })) : [
+    ...doMes.map(m => ({ data: m.data, lado: m.tipo === 'retirada' ? 'ambos' : m.conta, el: itemMovimento(m) })),
     ...recebimentos.filter(r => r.situacao === 'recebido' && (r.data || '').startsWith(mes)).map(r => ({
       data: r.data, lado: 'pj',
       el: itemLista({ ico: '💰', titulo: r.descricao, sub: `${dataBR(r.data)} · Cliente → PJ`, valor: '+ ' + brl(r.valor), classeValor: 'valor-pos', acao: () => ir('recebimento/' + r.id) })
@@ -170,7 +186,8 @@ export async function mostrarMovimentos([mesParam, filtroParam]) {
     ajuda: 'financas',
     corpo: [
       navMes(mes, (m) => ir(`movimentos/${m}/${filtro}`)),
-      segmento([{ valor: 'todos', texto: 'Tudo' }, { valor: 'pf', texto: 'Pessoal (PF)' }, { valor: 'pj', texto: 'Empresa (PJ)' }], filtro, (v) => ir(`movimentos/${mes}/${v}`)),
+      cat ? h('div', { class: 'linha-valor' }, h('strong', {}, `${categoria('saida', cat).ico} ${categoria('saida', cat).nome}`), h('strong', {}, brl(doMes.reduce((s, m) => s + m.valor, 0))))
+        : segmento([{ valor: 'todos', texto: 'Tudo' }, { valor: 'pf', texto: 'Pessoal (PF)' }, { valor: 'pj', texto: 'Empresa (PJ)' }], filtro, (v) => ir(`movimentos/${mes}/${v}`)),
       lista(itens.map(x => x.el), 'Nenhum lançamento neste mês.'),
       h('div', { class: 'atalhos' },
         botao('➖', 'Gasto', () => ir('movimento/novo/saida')),
@@ -277,14 +294,14 @@ export async function mostrarMovimento([id, tipoNovo, orcId]) {
 
 export async function mostrarRetirada() {
   const hoje = hojeISO();
-  const [recebimentos, movimentos, meta] = await Promise.all([listarRecebimentos(), listarMovimentos(), lerMeta('financas')]);
+  const [recebimentos, movimentos, meta, reserva] = await Promise.all([listarRecebimentos(), listarMovimentos(), lerMeta('financas'), lerReserva()]);
   // últimos 6 meses fechados
   const meses = Array.from({ length: 6 }, (_, i) => somarMes(hoje.slice(0, 7), -(i + 1)));
   const recebidoPorMes = meses.map(m => resumoMes({ mes: m, recebimentos, movimentos }).pj.entrou);
   const gastosPJ = meses.slice(0, 3).map(m => movimentos.filter(x => x.conta === 'pj' && x.tipo === 'saida' && x.categoria !== 'das' && (x.data || '').startsWith(m)).reduce((s, x) => s + x.valor, 0));
   const gastosPJMes = Math.round(gastosPJ.reduce((s, v) => s + v, 0) / 3);
   const das = dasMensal(regras());
-  const sug = sugestaoRetirada({ recebidoPorMes, gastosPJMes, das });
+  const sug = sugestaoRetirada({ recebidoPorMes, gastosPJMes, das, pctRecebido: reserva.usa ? reserva.pct : 0 });
   let salario = meta.salario || sug.valor;
   let dia = meta.diaSalario || 5;
 
@@ -298,7 +315,7 @@ export async function mostrarRetirada() {
         h('div', { class: 'linha-valor' }, h('span', {}, 'Média recebida (últimos 6 meses com trabalho)'), h('strong', {}, brl(sug.media))),
         h('div', { class: 'linha-valor' }, h('span', {}, 'DAS'), h('strong', {}, '− ' + brl(das))),
         h('div', { class: 'linha-valor' }, h('span', {}, 'Gastos da empresa (média)'), h('strong', {}, '− ' + brl(gastosPJMes))),
-        h('div', { class: 'linha-valor' }, h('span', {}, 'Reserva para mês fraco (15%)'), h('strong', {}, '− ' + brl(sug.reservaMes || 0))),
+        h('div', { class: 'linha-valor' }, h('span', {}, `Reserva para mês fraco (${reserva.usa ? `${reserva.pct}% do que recebe` : '15%'})`), h('strong', {}, '− ' + brl(sug.reservaMes || 0))),
         h('div', { class: 'linha-valor' }, h('strong', {}, 'Salário sugerido'), h('strong', { class: 'destaque valor-pos' }, brl(sug.valor))),
         sug.poucosDados ? h('p', { class: 'pequeno' }, 'Ainda tem poucos meses lançados. A sugestão melhora com o tempo.') : null),
       h('div', { class: 'cartao' },

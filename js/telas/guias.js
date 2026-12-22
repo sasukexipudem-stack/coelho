@@ -1,8 +1,9 @@
 // guias.js — passo a passo do DAS (#/das/<AAAA-MM competência>) e da declaração anual DASN-SIMEI (#/dasn/<ano>).
 // O app não paga nem declara nada: mostra o caminho no site do governo e deixa os dados prontos para copiar.
 import { h, botao, botaoLink, montarTela, campoCopiar, recado, ir } from '../ui.js';
-import { lerPerfil, listarRecebimentos, listarFeitos, marcarFeito, obrigacoesDesde, regras } from '../dados.js';
+import { lerPerfil, listarRecebimentos, listarFeitos, marcarFeito, obrigacoesDesde, listarMovimentos, regras } from '../dados.js';
 import { dasMensal, recebidoPorMes } from '../calculos.js';
+import { guardado } from '../reserva.js';
 import { valorParaSite, somarMeses } from '../obrigacoes.js';
 import { brl, nomeMes } from '../formato.js';
 
@@ -12,19 +13,20 @@ function passo(n, titulo, ...filhos) {
 }
 
 /** Botão "Já fiz" que liga/desliga a marca no checklist. */
-async function botaoFeito(id, textoFazer, textoFeito, aoMudar) {
+async function botaoFeito(id, textoFazer, textoFeito, aoMudar, aviso = '✔ Marcado como feito') {
   const feitos = await listarFeitos();
   const feito = feitos.has(id);
   return feito
     ? h('div', {},
       h('div', { class: 'aviso bom' }, h('p', {}, '✔ ' + textoFeito)),
       botao('↩️', 'Errei: ainda não fiz', async () => { await marcarFeito(id, false); aoMudar(); }, 'btn-pequeno'))
-    : botao('✅', textoFazer, async () => { await marcarFeito(id, true); recado('✔ Marcado como feito', 3000); ir('obrigacoes'); }, 'btn-principal');
+    : botao('✅', textoFazer, async () => { await marcarFeito(id, true); recado(aviso, 3500); ir('obrigacoes'); }, 'btn-principal');
 }
 
 export async function mostrarDAS([comp]) {
   if (!/^\d{4}-\d{2}$/.test(comp || '')) { ir('obrigacoes'); return; }
-  const perfil = await lerPerfil();
+  const [perfil, movimentos] = await Promise.all([lerPerfil(), listarMovimentos()]);
+  const separado = guardado({ movimentos }).das[comp] || 0;
   const r = regras(Number(comp.slice(0, 4)));
   const vence = `${String(r.das.vencimentoDia).padStart(2, '0')}/${somarMeses(comp, 1).slice(5, 7)}/${somarMeses(comp, 1).slice(0, 4)}`;
   const nome = nomeMes(Number(comp.slice(5, 7)));
@@ -35,7 +37,8 @@ export async function mostrarDAS([comp]) {
       h('div', { class: 'cartao' },
         h('h2', {}, `DAS de ${nome} de ${comp.slice(0, 4)}`),
         h('div', { class: 'linha-valor' }, h('span', {}, 'Valor'), h('strong', { class: 'destaque' }, brl(dasMensal(r)))),
-        h('div', { class: 'linha-valor' }, h('span', {}, 'Vence'), h('strong', {}, vence))),
+        h('div', { class: 'linha-valor' }, h('span', {}, 'Vence'), h('strong', {}, vence)),
+        separado > 0 ? h('div', { class: 'linha-valor' }, h('span', {}, '🐷 Já separado'), h('strong', { class: 'valor-pos' }, brl(separado))) : null),
       h('p', { class: 'instrucao' }, 'O DAS é o boleto do MEI. É o mesmo valor todo mês, tendo trabalho ou não. Ele paga o INSS (sua aposentadoria) e o imposto.'),
       passo(1, 'Abra o site do DAS (PGMEI)', botaoLink('🌐', 'Abrir o PGMEI', r.links.pgmei)),
       passo(2, 'Coloque o seu CNPJ', campoCopiar('CNPJ', (perfil.cnpj || '').replace(/[^0-9A-Za-z]/g, ''), { mostrar: perfil.cnpj }),
@@ -45,7 +48,7 @@ export async function mostrarDAS([comp]) {
       passo(4, 'Pague',
         h('p', {}, 'O boleto tem um QR code do Pix e o código de barras. Pague pelo app do banco (Pix é o mais fácil).'),
         h('p', { class: 'pequeno' }, `Se o valor do site for diferente de ${brl(dasMensal(r))}, pague o do site: depois do vencimento vem com multa.`)),
-      passo(5, 'Marque aqui', await botaoFeito(`das-${comp}`, 'Já paguei este DAS', `DAS de ${nome} pago.`, () => mostrarDAS([comp]))),
+      passo(5, 'Marque aqui', await botaoFeito(`das-${comp}`, 'Já paguei este DAS', `DAS de ${nome} pago.`, () => mostrarDAS([comp]), '✔ DAS pago. O gasto já entrou em Finanças.')),
       h('p', { class: 'pequeno' }, 'Dica: dá para pôr o DAS em débito automático no próprio PGMEI. Aí todo mês é só conferir e marcar aqui.')
     ],
     voltar: { acao: () => ir('obrigacoes') }

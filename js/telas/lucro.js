@@ -113,7 +113,7 @@ async function mostrarObra(id) {
         gasto('Ajudante', c.ajudante),
         gasto('Transporte', c.transporte),
         c.outros.valor ? linha(`Outros gastos da obra (${c.outros.qtd})`, c.outros.valor) : null,
-        c.fixo ? linha(`DAS e ferramentas (${dias(c.dias)} × ${brl(custoDia).replace(' ', '\u00a0')})`, c.fixo) : null,
+        c.fixo ? linha(`DAS e ferramentas (${dias(c.dias)} × ${brl(custoDia)})`, c.fixo) : null,
         h('div', { class: 'linha-valor' }, h('strong', {}, c.sobra < 0 ? 'Falta' : 'Sobra para você'), h('strong', { class: 'destaque ' + (c.sobra < 0 ? 'valor-neg' : 'valor-pos') }, brl(Math.abs(c.sobra)))),
         c.dias ? h('div', { class: 'linha-valor' }, h('span', {}, `Dividido por ${dias(c.dias)}`), h('strong', {}, `${brl(c.porDia)} por dia`)) : null),
 

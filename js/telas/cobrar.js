@@ -6,7 +6,8 @@ import { h, botao, montarTela, confirmar, recado, ir } from '../ui.js';
 import {
   lerPerfil, lerCliente, lerParceiro, salvarOrcamento, novoRecebimento, salvarRecebimento, listarRecebimentos, apagarRecebimento
 } from '../dados.js';
-import { valorEtapa, ratearEntrada, dividirEtapa } from '../calculos.js';
+import { valorEtapa, entradaPorEtapa, dividirEtapa } from '../calculos.js';
+import { frasesExtras } from '../extra.js';
 import { brl, dataBR, diaDe } from '../formato.js';
 import { textoCobranca, pdfCobranca, reciboEtapa, pagamentos, idPix } from '../documentos.js';
 import { pixDe } from '../pix.js';
@@ -18,6 +19,8 @@ function linha(rot, valor, forte = false) {
   return h('div', { class: 'linha-valor' }, forte ? h('strong', {}, rot) : h('span', {}, rot), h('strong', { class: forte ? 'destaque' : '' }, valor));
 }
 
+const linhasExtras = (etapa) => frasesExtras(etapa, brl).map(t => h('p', { class: 'pequeno' }, t));
+
 export async function mostrar([orcId, etapaId]) {
   const orc = await carregarOrc(orcId);
   if (!orc) return;
@@ -28,14 +31,13 @@ export async function mostrar([orcId, etapaId]) {
   const corpo = [h('h2', {}, `Etapa: ${etapa.nome}`)];
 
   if (etapa.situacao === 'aberta') {
-    const valores = orc.etapas.map(e => valorEtapa(e, orc.deslocamentoModo));
-    const desconto = ratearEntrada(orc.entrada?.valor || 0, valores)[orc.etapas.indexOf(etapa)];
+    const desconto = entradaPorEtapa(orc)[orc.etapas.indexOf(etapa)];
     const temParceiro = !!etapa.parceiroId && etapa.equipe !== 'eu';
     // ajudante pago pelo parceiro: entra na parte dele (o cliente paga a ele)
     const ajudanteParceiro = temParceiro && parceiro && etapa.equipe === 'parceiro' && etapa.ajudantePagoPor === 'parceiro'
       ? (etapa.diasAjudante || 0) * (etapa.diariaAjudante || 0) : 0;
     const div = dividirEtapa({
-      valorEtapa: valores[orc.etapas.indexOf(etapa)],
+      valorEtapa: valorEtapa(etapa, orc.deslocamentoModo),
       descontoEntrada: desconto,
       dias: temParceiro ? etapa.diasParceiro.length : 0,
       diariaParceiro: temParceiro && parceiro ? parceiro.diaria : 0,
@@ -44,6 +46,7 @@ export async function mostrar([orcId, etapaId]) {
 
     corpo.push(h('div', { class: 'cartao' },
       linha('Valor da etapa', brl(div.valorEtapa)),
+      ...linhasExtras(etapa),
       div.descontoEntrada ? linha('Parte da entrada (já paga)', '− ' + brl(div.descontoEntrada)) : null,
       linha('O cliente paga agora', brl(div.aCobrar), true)));
     if (div.descontoEntrada && !orc.entrada.recebimentoId) {
@@ -125,11 +128,12 @@ export async function mostrar([orcId, etapaId]) {
   corpo.push(h('p', {}, '🔒 ', h('strong', {}, `Cobrada em ${dataBR(diaDe(etapa.cobradaEm))}`)),
     h('div', { class: 'cartao' },
       linha('Valor da etapa', brl(div.valorEtapa)),
+      ...linhasExtras(etapa),
       div.descontoEntrada ? linha('Parte da entrada', '− ' + brl(div.descontoEntrada)) : null,
       linha('O cliente paga agora', brl(div.aCobrar), true),
       linha(`${perfil.nome || 'Você'} (você)`, brl(div.parteResponsavel)),
       recebido ? linha('Você já recebeu', '− ' + brl(recebido)) : null,
-      parc ? linha(`${parc.nome} (${div.dias} dias)`, brl(div.parteParceiro)) : null),
+      parc ? linha(`${parc.nome} (${div.dias} ${div.dias === 1 ? 'dia' : 'dias'})`, brl(div.parteParceiro)) : null),
     recebido >= div.parteResponsavel && div.parteResponsavel ? h('div', { class: 'aviso bom' }, h('p', {}, '✔ Você já recebeu a sua parte desta etapa.')) : null,
     pagar.length ? h('h3', {}, '1. Mandar para o cliente') : null,
     pagar.length ? botao('💬', 'Mandar mensagem no WhatsApp', () => abrirWhatsApp(cliente?.telefone, textoCobranca(dados)), 'btn-principal') : null,

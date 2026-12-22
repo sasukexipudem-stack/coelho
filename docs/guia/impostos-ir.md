@@ -29,6 +29,7 @@
 - `limiteDeclaracao` de 2027 (ano-base 2026) ainda não saiu: repetido do ano anterior, CONFERIR.
 
 ## Decisões e mudanças (mais nova primeiro)
+- D25 (v0.13.0, 22/12/2026): em Aprender, atalhos para "Posso gastar hoje" e para a reserva.
 - D19 (v0.8.0, 21/12/2026): simulação sem MEI (autônomo): INSS, carnê-leão e ISS mês a mês, IR do ano com acerto, comparação com o MEI; ajustes de plano do INSS e ISS da cidade; `irAnual` separado; aviso da tela inicial leva para Impostos.
 - D18 (v0.7.0, 20/12/2026): cálculo do imposto de verdade (tabela anual, simplificado × completo, redução da Lei 15.270); convênio da esposa (R$ 870/mês, editável) e dependentes; KPI mostra o valor estimado.
 - D17 (v0.6.0, 20/12/2026): área criada (fase 6).

@@ -1,9 +1,10 @@
 // dados.js — perfil, configurações, parceiros, clientes, orçamentos, recebimentos e meta.
 // Telas usam isto, não o db.js direto.
-import { ler, gravar, apagar, todos, novoId } from './db.js';
+import { ler, gravar, apagar, todos, porIndice, novoId } from './db.js';
 import { FISCAL } from '../config-fiscal.js';
-import { regrasDoAno } from './calculos.js';
-import { hojeISO } from './formato.js';
+import { regrasDoAno, dasMensal } from './calculos.js';
+import { guardado, RESERVA_PADRAO } from './reserva.js';
+import { hojeISO, nomeMes } from './formato.js';
 
 const UNICO = 'principal';
 
@@ -127,6 +128,7 @@ export function novoParceiro() {
 export async function listarClientes() { return (await todos('clientes')).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')); }
 export async function lerCliente(id) { return id ? ler('clientes', id) : null; }
 export async function salvarCliente(c) { await gravar('clientes', c); }
+export async function apagarCliente(id) { await apagar('clientes', id); }
 export function novoCliente() { return { id: novoId(), nome: '', telefone: '', endereco: '', cpf: '' }; }
 
 // ---------- orçamentos ----------
@@ -147,7 +149,21 @@ export async function listarOrcamentos() {
 }
 export async function lerOrcamento(id) { return ler('orcamentos', id); }
 export async function salvarOrcamento(o) { o.alteradoEm = new Date().toISOString(); await gravar('orcamentos', o); }
-export async function apagarOrcamento(id) { await apagar('orcamentos', id); }
+/** Apaga o orçamento e as fotos dele. */
+export async function apagarOrcamento(id) {
+  for (const f of await listarFotos(id)) await apagarFoto(f.id);
+  await apagar('orcamentos', id);
+}
+
+// ---------- fotos da obra (regras em js/fotos.js) ----------
+
+/** Fotos de uma obra ou, sem id, todas. */
+export async function listarFotos(orcamentoId) { return orcamentoId ? porIndice('fotos', 'orcamentoId', orcamentoId) : todos('fotos'); }
+/** Foto de obra do exemplo sai junto com o exemplo; a de obra de verdade fica. */
+export async function salvarFoto(f) { await gravar('fotos', (await lerOrcamento(f.orcamentoId))?.exemplo ? { ...f, exemplo: true } : f); }
+/** Foto que voltou da cópia: entra do jeito que estava. */
+export async function trazerFoto(f) { await gravar('fotos', f); }
+export async function apagarFoto(id) { await apagar('fotos', id); }
 
 /** Orçamento novo (rascunho), já com o número seguinte deste celular. */
 export async function novoOrcamento() {
@@ -182,7 +198,11 @@ export async function listarRecebimentos() {
   return (await todos('recebimentos')).sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''));
 }
 export async function lerRecebimento(id) { return ler('recebimentos', id); }
-export async function salvarRecebimento(r) { await gravar('recebimentos', r); }
+/** Dinheiro de obra ou de cliente do exemplo sai junto com o exemplo; o de verdade fica. */
+export async function salvarRecebimento(r) {
+  const deExemplo = !r.exemplo && ((r.orcamentoId && (await lerOrcamento(r.orcamentoId))?.exemplo) || (r.clienteId && (await lerCliente(r.clienteId))?.exemplo));
+  await gravar('recebimentos', deExemplo ? { ...r, exemplo: true } : r);
+}
 export async function apagarRecebimento(id) { await apagar('recebimentos', id); }
 export function novoRecebimento(campos) {
   return {
@@ -213,6 +233,22 @@ export async function marcarFeito(id, feito = true, extra = {}) {
   const exemplo = !!(await lerMeta('exemplo')).carregado;
   if (feito) await gravar('checklist', { id, feito: true, feitoEm: hojeISO(), ...(exemplo ? { exemplo: true } : {}), ...extra });
   else await apagar('checklist', id);
+  if (id.startsWith('das-')) await lancarDASPago(id.slice(4), feito);
+}
+
+/** DAS marcado como pago: lança o gasto da empresa e tira do guardado o que estava separado para ele. Desmarcado: desfaz os dois. */
+async function lancarDASPago(ref, pago) {
+  const movs = await listarMovimentos();
+  for (const m of movs) if (m.dasPago === ref) await apagarMovimento(m.id);
+  if (!pago) return;
+  const nome = `DAS de ${nomeMes(Number(ref.slice(5, 7)))}`;
+  const separado = guardado({ movimentos: movs.filter(m => m.dasPago !== ref) }).das[ref] || 0;
+  if (separado > 0) await salvarMovimento(novoMovimento({ tipo: 'reserva', para: 'das', sentido: 'tirar', ref, conta: 'pj', categoria: 'reserva', valor: separado, dasPago: ref, descricao: `${nome} pago com o separado` }));
+  // já lançou este mês à mão ou pela conta fixa "DAS"? então não lança de novo
+  const mes = hojeISO().slice(0, 7);
+  if (movs.some(m => m.tipo === 'saida' && m.categoria === 'das' && !m.dasPago && m.data.startsWith(mes))) return;
+  const conta = (await listarContas()).find(c => c.categoria === 'das' && c.ativa !== false);
+  await salvarMovimento(novoMovimento({ conta: 'pj', categoria: 'das', valor: dasMensal(regras(Number(ref.slice(0, 4)))), descricao: nome, dasPago: ref, ...(conta ? { contaId: conta.id } : {}) }));
 }
 
 /** Mês a partir do qual o app cobra as obrigações (o primeiro uso). Grava na primeira vez. */
@@ -225,6 +261,10 @@ export async function obrigacoesDesde() {
 }
 
 // ---------- finanças (fase 6): movimentos, contas fixas, dívidas ----------
+
+/** Regras da reserva (meta 'reserva', contas em js/reserva.js). usa: a pessoa já mexeu nela ou já guardou algum dinheiro. */
+export async function lerReserva() { const m = await lerMeta('reserva'); return { ...RESERVA_PADRAO, ...m, usa: m.pct !== undefined }; }
+export async function salvarReserva(valores) { await salvarMeta('reserva', valores); }
 
 /** Categorias. conta: em qual conta costuma acontecer (pj = conta da empresa, pf = sua conta pessoal). */
 export const CATEGORIAS = {
@@ -246,7 +286,7 @@ export const CATEGORIAS = {
     { id: 'outros', ico: '📦', nome: 'Outros', conta: 'pf', essencial: false }
   ],
   entrada: [
-    { id: 'bico', ico: '🛠️', nome: 'Serviço extra', conta: 'pf' },
+    { id: 'bico', ico: '🛠️', nome: 'Bico', conta: 'pf' },
     { id: 'beneficio', ico: '🏛️', nome: 'Benefício / aposentadoria', conta: 'pf' },
     { id: 'familia', ico: '👨‍👩‍👧', nome: 'Ajuda da família', conta: 'pf' },
     { id: 'venda', ico: '🏷️', nome: 'Venda de algo', conta: 'pf' },
@@ -291,8 +331,14 @@ export function novaConta() { return { id: novoId(), nome: '', valor: 0, dia: 10
 
 export async function listarDividas() { return todos('dividas'); }
 export async function lerDivida(id) { return ler('dividas', id); }
-export async function salvarDivida(d) { await gravar('dividas', await marcarSeExemplo('dividas', d)); }
-export async function apagarDivida(id) { await apagar('dividas', id); }
+export async function salvarDivida(d) { await gravar('dividas', await marcarSeExemplo('dividas', d)); await anotarDivida(); }
+export async function apagarDivida(id) { await apagar('dividas', id); await anotarDivida(); }
+/** Guarda quanto deve ao todo neste mês (meta historicoDividas), para o gráfico de Dívidas. */
+export async function anotarDivida() {
+  const mes = hojeISO().slice(0, 7), antes = await lerMeta('historicoDividas');
+  const total = (await listarDividas()).reduce((s, d) => s + Math.max(0, d.saldo || 0), 0);
+  if (antes[mes] !== total && (total || Object.keys(antes).some(k => k !== 'id'))) await salvarMeta('historicoDividas', { [mes]: total });
+}
 export function novaDivida() {
   return { id: novoId(), credor: '', tipo: 'cartao', saldo: 0, parcela: 0, jurosMes: TIPOS_DIVIDA.cartao.juros, dia: 10, atrasada: false, observacao: '', criadaEm: hojeISO() };
 }

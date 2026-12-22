@@ -2,10 +2,12 @@
 // Campos: o que foi feito, valor, dia, forma, cliente (tomador) e nota fiscal (emitida + número).
 // Valor só muda nos lançados à mão: os que vieram de etapa ou de recibo seguem a cobrança.
 import { h, botao, montarTela, campoTexto, campoDinheiro, confirmar, recado, ir } from '../ui.js';
-import { lerRecebimento, listarRecebimentos, salvarRecebimento, apagarRecebimento, novoRecebimento, FORMAS_PAGAMENTO, regras } from '../dados.js';
+import { lerRecebimento, listarRecebimentos, salvarRecebimento, apagarRecebimento, novoRecebimento, listarClientes, FORMAS_PAGAMENTO, regras } from '../dados.js';
 import { brl, hojeISO, mascaraCPF } from '../formato.js';
 import { precisaNota } from '../obrigacoes.js';
+import { chaveNome } from '../clientes.js';
 import { desfazer } from './recebimentos.js';
+import { mandarRecibo, depoisDeReceber } from './recibo.js';
 
 export async function mostrar([id]) {
   const novo = id === 'novo';
@@ -15,6 +17,8 @@ export async function mostrar([id]) {
   if (!r) { recado('Esse recebimento não existe mais.', 3000); ir('recebimentos'); return; }
   const manual = !r.orcamentoId && r.origem !== 'recibo-parceiro';
   const erroEl = h('p', { class: 'erro', role: 'alert' });
+  const mostrarErro = (msg) => { erroEl.textContent = msg; erroEl.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+  const clientes = manual ? (await listarClientes()).filter(c => c.nome) : [];
 
   const data = campoTexto({ rotulo: 'Dia que recebeu', tipo: 'date', valor: r.data || '', aoMudar: (v) => { r.data = v; } });
   data.input.max = hojeISO();
@@ -45,12 +49,32 @@ export async function mostrar([id]) {
   };
   const salvar = async () => {
     const erro = validar();
-    if (erro) { erroEl.textContent = erro; erroEl.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    if (erro) { mostrarErro(erro); return; }
     r.descricao = r.descricao.trim();
+    const c = r.clienteId && clientes.find(x => x.id === r.clienteId && chaveNome(x.nome) === chaveNome(r.tomador.nome));
+    if (c) r.tomador.nome = c.nome;   // do jeito que está no cadastro
     await salvarRecebimento(r);
-    recado(novo ? '✔ Recebimento lançado' : '✔ Guardado');
+    if (novo) depoisDeReceber(r);
+    else recado('✔ Guardado');
     ir('recebimentos');
   };
+
+  // quem pagou: se é um cliente cadastrado, o pagamento aparece na ficha dele
+  const cpf = campoTexto({
+    rotulo: 'CPF do cliente', dica: 'Opcional.', teclado: 'numeric', valor: mascaraCPF(r.tomador?.cpf || ''),
+    aoMudar: (v, input) => { input.value = mascaraCPF(v); r.tomador = { ...r.tomador, cpf: input.value }; }
+  });
+  const nome = campoTexto({
+    rotulo: 'Nome do cliente', valor: r.tomador?.nome || '',
+    aoMudar: (v) => {
+      r.tomador = { ...r.tomador, nome: v };
+      if (!manual) return;
+      const c = clientes.find(x => chaveNome(x.nome) === chaveNome(v));
+      if (c) r.clienteId = c.id; else delete r.clienteId;
+      if (c?.cpf && !r.tomador.cpf) { r.tomador.cpf = c.cpf; cpf.input.value = c.cpf; }
+    }
+  });
+  if (clientes.length) nome.input.setAttribute('list', 'nomes-clientes');
 
   // volta para "a receber" a partir do que está gravado (ignora o que foi digitado e não salvo)
   const desfazerBtn = !novo && r.situacao === 'recebido'
@@ -74,6 +98,7 @@ export async function mostrar([id]) {
     ajuda: 'recebimento',
     corpo: [
       h('h2', {}, novo ? 'Recebi de um serviço sem orçamento' : (r.situacao === 'recebido' ? 'Dinheiro recebido' : 'Dinheiro a receber')),
+      !novo && r.situacao === 'recebido' ? botao('📄', 'Mandar recibo para o cliente', () => { const erro = validar(); if (erro) mostrarErro(erro); else mandarRecibo(r); }) : null,
       novo ? h('p', { class: 'instrucao' }, 'Para servicinho rápido que você não fez orçamento no app. Entra no limite do MEI e no relatório do mês.') : null,
       campoTexto({ rotulo: 'O que foi feito', valor: r.descricao, placeholder: 'Ex.: Conserto de calçada', aoMudar: (v) => { r.descricao = v; } }),
       manual
@@ -83,12 +108,10 @@ export async function mostrar([id]) {
       r.situacao === 'recebido' ? data : null,
       r.situacao === 'recebido' ? h('p', { class: 'rotulo' }, 'Como recebeu') : null,
       r.situacao === 'recebido' ? formas : null,
-      h('h3', {}, '👤 Cliente (para a nota fiscal)'),
-      campoTexto({ rotulo: 'Nome do cliente', valor: r.tomador?.nome || '', aoMudar: (v) => { r.tomador = { ...r.tomador, nome: v }; } }),
-      campoTexto({
-        rotulo: 'CPF do cliente', dica: 'Opcional.', teclado: 'numeric', valor: mascaraCPF(r.tomador?.cpf || ''),
-        aoMudar: (v, input) => { input.value = mascaraCPF(v); r.tomador = { ...r.tomador, cpf: input.value }; }
-      }),
+      h('h3', {}, '👤 Cliente (para o recibo e a nota fiscal)'),
+      nome,
+      clientes.length ? h('datalist', { id: 'nomes-clientes' }, ...clientes.map(c => h('option', { value: c.nome }))) : null,
+      cpf,
       h('h3', {}, '🧾 Nota fiscal'),
       nota,
       erroEl,
