@@ -1,8 +1,14 @@
 // documentos.js — monta o PDF do orçamento, o PDF e a mensagem de cobrança da etapa e o recibo para o parceiro.
 // Nada de divisão interna no PDF do orçamento: só etapas, serviços com quantidade e valores das etapas.
-import { DocPDF, LARGURA, MARGEM } from './pdf.js';
+import { DocPDF, LARGURA, ALTURA, MARGEM, larguraTexto, quebrar } from './pdf.js';
 import { brl, dataBR, hojeISO, nomeMes } from './formato.js';
 import { valorEtapa, totalOrcamento } from './calculos.js';
+import { pixDe, NOME_TIPO_CHAVE } from './pix.js';
+import { gerarQR, faixasQR } from './qr.js';
+
+// Cores dos PDFs que vão para o cliente (as mesmas do app).
+const MARCA = '#b93c0b', MARCA_CLARA = '#fdf0e9', TINTA = '#1d2125', SUAVE = '#5b636b', RISCO = '#d5d8da';
+const LARG = LARGURA - 2 * MARGEM;
 
 const fmtNum = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
 
@@ -26,44 +32,70 @@ function somarDias(iso, dias) {
   return dt.toISOString().slice(0, 10);
 }
 
-/** Cabeçalho com logo, nome, CNPJ, telefone e cidade; título à direita. Deixa doc.y embaixo da linha. */
-function cabecalho(doc, perfil, titulo, linhasDireita) {
-  const topo = MARGEM;
-  let xTexto = MARGEM;
-  const logo = perfil.logo ? doc.imagemJPEG(perfil.logo, MARGEM, topo, 70, 70) : null;
-  if (logo) xTexto = MARGEM + logo.largura + 12;
-  let y = topo + 16;
-  doc.texto(xTexto, y, perfil.nome || '', { tam: 15, negrito: true });
-  y += 15;
-  if (perfil.cnpj) { doc.texto(xTexto, y, `CNPJ: ${perfil.cnpj}`, { tam: 10 }); y += 13; }
-  const contato = [perfil.telefone && `Tel./WhatsApp: ${perfil.telefone}`, perfil.cidade].filter(Boolean).join('  ·  ');
-  if (contato) { doc.texto(xTexto, y, contato, { tam: 10 }); y += 13; }
-
-  const xd = LARGURA - MARGEM;
-  let yd = topo + 16;
-  doc.texto(xd, yd, titulo, { tam: 15, negrito: true, alinhar: 'dir' });
-  yd += 15;
-  for (const l of linhasDireita) { doc.texto(xd, yd, l, { tam: 10, alinhar: 'dir' }); yd += 13; }
-
-  doc.y = Math.max(y, yd, logo ? topo + logo.altura + 6 : 0) + 4;
-  doc.linha(MARGEM, doc.y, LARGURA - MARGEM, doc.y, { esp: 1.2 });
-  doc.y += 6;
-}
-
-function titulo(doc, s) {
-  doc.espaco(34);
+/** Cabeçalho: faixa da marca, logo, quem faz o serviço e, à direita, que papel é este. Deixa doc.y embaixo da linha. */
+function cabecalho(doc, perfil, tipo, numero, data) {
+  doc.retangulo(0, 0, LARGURA, 10, { cor: MARCA });
+  const topo = 34, xd = LARGURA - MARGEM;
+  const logo = perfil.logo ? doc.imagemJPEG(perfil.logo, MARGEM, topo, 84, 72) : null;
+  const xTexto = logo ? MARGEM + logo.largura + 14 : MARGEM;
+  const largDir = Math.max(larguraTexto(tipo, 11, true), larguraTexto(numero, 19, true), larguraTexto(data, 10));
+  let y = topo + 2;
+  for (const l of quebrar(perfil.nome || '', xd - largDir - 20 - xTexto, 19, true)) { y += 19; doc.texto(xTexto, y - 3, l, { tam: 19, negrito: true, cor: TINTA }); }
+  y += 2;
+  for (const l of [perfil.telefone && `WhatsApp: ${perfil.telefone}`, perfil.cidade, perfil.cnpj && `CNPJ: ${perfil.cnpj}`].filter(Boolean)) {
+    y += 14; doc.texto(xTexto, y - 2, l, { tam: 10.5, cor: SUAVE });
+  }
+  doc.texto(xd, topo + 12, tipo, { tam: 11, negrito: true, alinhar: 'dir', cor: MARCA });
+  doc.texto(xd, topo + 33, numero, { tam: 19, negrito: true, alinhar: 'dir', cor: TINTA });
+  doc.texto(xd, topo + 49, data, { tam: 10, alinhar: 'dir', cor: SUAVE });
+  doc.y = Math.max(y, topo + 54, logo ? topo + logo.altura : 0) + 14;
+  doc.linha(MARGEM, doc.y, xd, doc.y, { esp: 0.8, cor: RISCO });
   doc.y += 14;
-  doc.paragrafo(s, { tam: 12, negrito: true });
-  doc.y += 2;
 }
 
-function blocoCliente(doc, cliente, rotulo = 'Cliente') {
+/** Rodapé de todas as páginas: contato e número da página. Chamar por último. */
+function rodape(doc, perfil, papel) {
+  const y = ALTURA - 20;
+  doc.emTodas((i, total) => {
+    doc.texto(MARGEM, y, [perfil.nome, perfil.telefone].filter(Boolean).join('  ·  '), { tam: 8.5, cor: SUAVE });
+    doc.texto(LARGURA - MARGEM, y, `${papel}  ·  Página ${i} de ${total}`, { tam: 8.5, alinhar: 'dir', cor: SUAVE });
+  });
+}
+
+function titulo(doc, s, junto = 26) {
+  doc.espaco(32 + junto); // não deixa o título sozinho no pé da página
+  doc.y += 12;
+  doc.paragrafo(s, { tam: 13, negrito: true, cor: TINTA });
+  doc.y += 3;
+}
+
+/** Texto dentro de uma caixa clara. */
+function caixa(doc, s, { tam = 10.5 } = {}) {
+  const linhas = quebrar(s, LARG - 28, tam);
+  const alt = linhas.length * tam * 1.4 + 18;
+  doc.espaco(alt + 8);
   doc.y += 6;
-  doc.paragrafo(rotulo, { tam: 9, negrito: true, cinza: 0.4 });
-  doc.paragrafo(cliente?.nome || '', { tam: 12, negrito: true });
-  if (cliente?.endereco) doc.paragrafo(`Endereço da obra: ${cliente.endereco}`, { tam: 10 });
-  const c = [cliente?.telefone && `Telefone: ${cliente.telefone}`, cliente?.cpf && `CPF: ${cliente.cpf}`].filter(Boolean).join('   ');
-  if (c) doc.paragrafo(c, { tam: 10 });
+  doc.retangulo(MARGEM, doc.y, LARG, alt, { cor: MARCA_CLARA, raio: 7 });
+  linhas.forEach((l, i) => doc.texto(MARGEM + 14, doc.y + 9 + (i + 1) * tam * 1.4 - 3.5, l, { tam, cor: TINTA }));
+  doc.y += alt + 4;
+}
+
+/** Cliente à esquerda e, à direita, a caixa com o valor que importa. */
+function clienteEValor(doc, cliente, rotulo, valor, embaixo) {
+  const topo = doc.y, wBox = 218, hBox = 78, xBox = LARGURA - MARGEM - wBox;
+  const o = { largura: LARG - wBox - 20 };
+  doc.paragrafo('Cliente', { ...o, tam: 9.5, cor: SUAVE });
+  doc.paragrafo(cliente?.nome || '', { ...o, tam: 14, negrito: true, cor: TINTA });
+  if (cliente?.endereco) doc.paragrafo(`Obra: ${cliente.endereco}`, { ...o, tam: 10.5, cor: TINTA });
+  const contato = [cliente?.telefone && `Telefone: ${cliente.telefone}`, cliente?.cpf && `CPF: ${cliente.cpf}`].filter(Boolean).join('  ·  ');
+  if (contato) doc.paragrafo(contato, { ...o, tam: 10.5, cor: TINTA });
+  doc.retangulo(xBox, topo, wBox, hBox, { cor: MARCA_CLARA, raio: 9 });
+  doc.texto(xBox + 14, topo + 20, rotulo, { tam: 10, cor: SUAVE });
+  let tam = 25;
+  while (larguraTexto(valor, tam, true) > wBox - 28) tam--;
+  doc.texto(xBox + 14, topo + 47, valor, { tam, negrito: true, cor: MARCA });
+  doc.texto(xBox + 14, topo + 66, embaixo, { tam: 9.5, cor: SUAVE });
+  doc.y = Math.max(doc.y, topo + hBox) + 4;
 }
 
 /**
@@ -84,129 +116,161 @@ export function textoPagamentoDividido(orc, perfil, parceiros) {
 export function pdfOrcamento({ perfil, cliente, orc, parceiros = [] }) {
   const doc = new DocPDF();
   const data = (orc.enviadoEm || orc.criadoEm || new Date().toISOString()).slice(0, 10);
-  cabecalho(doc, perfil, 'ORÇAMENTO', [`Nº ${orc.numero}`, `Data: ${dataBR(data)}`]);
-  blocoCliente(doc, cliente);
+  const validade = dataBR(somarDias(data, orc.validadeDias));
+  const xd = LARGURA - MARGEM;
+  cabecalho(doc, perfil, 'ORÇAMENTO', `Nº ${orc.numero}`, dataBR(data));
+  clienteEValor(doc, cliente, 'Total da mão de obra', brl(totalOrcamento(orc)), `Vale até ${validade}`);
 
-  titulo(doc, 'Serviços (mão de obra)');
-  const larg = LARGURA - 2 * MARGEM;
+  titulo(doc, 'O que vai ser feito', 50);
+  const xNome = MARGEM + 30, wValor = 100;
   orc.etapas.forEach((e, i) => {
-    doc.espaco(44);
-    doc.retangulo(MARGEM, doc.y, larg, 20);
-    doc.texto(MARGEM + 8, doc.y + 14, `Etapa ${i + 1}: ${e.nome}`, { tam: 11, negrito: true });
-    doc.texto(LARGURA - MARGEM - 8, doc.y + 14, brl(valorEtapa(e, orc.deslocamentoModo)), { tam: 11, negrito: true, alinhar: 'dir' });
-    doc.y += 22;
-    for (const it of e.itens) doc.paragrafo('•  ' + textoItem(it), { x: MARGEM + 10, largura: larg - 20, tam: 10.5 });
+    const nome = quebrar(e.nome || `Etapa ${i + 1}`, xd - xNome - wValor, 12, true);
+    doc.espaco(nome.length * 16 + 26);
+    if (i) doc.linha(MARGEM, doc.y, xd, doc.y, { esp: 0.6, cor: RISCO });
+    doc.y += 8;
+    doc.retangulo(MARGEM, doc.y, 20, 20, { cor: MARCA, raio: 5 });
+    doc.texto(MARGEM + 10, doc.y + 14, String(i + 1), { tam: 11, negrito: true, alinhar: 'centro', cor: 1 });
+    doc.texto(xd, doc.y + 14.5, brl(valorEtapa(e, orc.deslocamentoModo)), { tam: 12, negrito: true, alinhar: 'dir', cor: TINTA });
+    nome.forEach((l, k) => doc.texto(xNome, doc.y + 14.5 + k * 16, l, { tam: 12, negrito: true, cor: TINTA }));
+    doc.y += 5 + nome.length * 16;
+    for (const it of e.itens) doc.paragrafo(textoItem(it), { x: xNome, largura: xd - xNome - wValor, tam: 10.5, cor: SUAVE });
     if (orc.deslocamentoModo === 'linha' && e.deslocamento) {
-      doc.espaco(15);
-      doc.y += 14.2;
-      doc.texto(MARGEM + 10, doc.y - 3, '•  Deslocamento até a obra', { tam: 10.5 });
-      doc.texto(LARGURA - MARGEM - 8, doc.y - 3, brl(e.deslocamento), { tam: 10.5, alinhar: 'dir' });
+      doc.paragrafo(`Deslocamento até a obra: ${brl(e.deslocamento)}`, { x: xNome, largura: xd - xNome - wValor, tam: 10.5, cor: SUAVE });
     }
-    doc.y += 6;
+    doc.y += 9;
   });
 
-  doc.espaco(34);
+  doc.espaco(48);
   doc.y += 4;
-  doc.retangulo(MARGEM, doc.y, larg, 26, { cinza: 0.82 });
-  doc.texto(MARGEM + 8, doc.y + 18, 'Total da mão de obra', { tam: 13, negrito: true });
-  doc.texto(LARGURA - MARGEM - 8, doc.y + 18, brl(totalOrcamento(orc)), { tam: 13, negrito: true, alinhar: 'dir' });
-  doc.y += 30;
+  doc.retangulo(MARGEM, doc.y, LARG, 38, { cor: MARCA, raio: 8 });
+  doc.texto(MARGEM + 14, doc.y + 24.5, 'Total da mão de obra', { tam: 13, negrito: true, cor: 1 });
+  doc.texto(xd - 14, doc.y + 25.5, brl(totalOrcamento(orc)), { tam: 17, negrito: true, alinhar: 'dir', cor: 1 });
+  doc.y += 40;
 
-  titulo(doc, 'Pagamento');
+  titulo(doc, 'Como pagar');
+  const texto = { tam: 10.5, cor: TINTA };
   if (orc.entrada?.valor) {
-    doc.paragrafo(`Entrada de ${brl(orc.entrada.valor)} antes de começar a obra.`, { tam: 10.5 });
-    doc.paragrafo('O restante é pago ao fim de cada etapa, por Pix. O valor da entrada é descontado aos poucos, em cada etapa.', { tam: 10.5 });
+    doc.paragrafo(`Entrada de ${brl(orc.entrada.valor)} antes de começar a obra.`, { ...texto, negrito: true });
+    doc.paragrafo('O restante é pago ao fim de cada etapa, por Pix. O valor da entrada é descontado aos poucos, em cada etapa.', texto);
   } else {
-    doc.paragrafo('Pagamento ao fim de cada etapa, por Pix.', { tam: 10.5 });
+    doc.paragrafo('Pagamento ao fim de cada etapa, por Pix.', texto);
   }
   const textoDivisao = textoPagamentoDividido(orc, perfil, parceiros);
-  if (textoDivisao) doc.paragrafo(textoDivisao, { tam: 10.5, negrito: true });
+  if (textoDivisao) caixa(doc, textoDivisao);
 
   if (orc.materiais.length) {
-    titulo(doc, 'Material (o cliente compra direto na loja)');
-    doc.paragrafo('Lista de compras. O material NÃO está incluído no valor acima.', { tam: 10, cinza: 0.35 });
+    titulo(doc, 'Material: lista de compras', 40);
+    doc.paragrafo('O cliente compra direto na loja. O material NÃO está incluído no valor acima.', { tam: 10, cor: SUAVE });
+    doc.y += 3;
     for (const m of orc.materiais) {
-      doc.paragrafo('•  ' + [m.quantidade, m.nome].filter(Boolean).join(' de '), { x: MARGEM + 10, largura: larg - 20, tam: 10.5 });
+      doc.espaco(17);
+      doc.retangulo(MARGEM + 1, doc.y + 4, 9, 9, { cor: SUAVE, raio: 2, contorno: true });
+      doc.paragrafo([m.quantidade, m.nome].filter(Boolean).join(' de '), { ...texto, x: MARGEM + 18, largura: LARG - 18 });
+      doc.y += 2;
     }
   }
 
   if (orc.observacoes?.trim()) {
     titulo(doc, 'Observações');
-    doc.paragrafo(orc.observacoes.trim(), { tam: 10.5 });
+    doc.paragrafo(orc.observacoes.trim(), texto);
   }
 
-  doc.y += 10;
-  doc.paragrafo(`Este orçamento vale por ${orc.validadeDias} dias, até ${dataBR(somarDias(data, orc.validadeDias))}.`, { tam: 10.5, negrito: true });
+  // validade e assinaturas ficam sempre juntas (senão a assinatura ia sozinha para outra página)
+  const meia = (LARG - 30) / 2;
+  const assina = [`Cliente: ${cliente?.nome || ''}`, `Responsável: ${perfil.nome || ''}`].map(s => quebrar(s, meia, 9.5));
+  doc.espaco(66 + 12 * Math.max(...assina.map(l => l.length)));
+  doc.y += 8;
+  doc.paragrafo(`Este orçamento vale por ${orc.validadeDias} dias, até ${validade}.`, { ...texto, negrito: true });
+  doc.y += 42;
+  doc.linha(MARGEM, doc.y, MARGEM + meia, doc.y, { cor: SUAVE });
+  doc.linha(xd - meia, doc.y, xd, doc.y, { cor: SUAVE });
+  assina.forEach((linhas, lado) => linhas.forEach((l, i) => doc.texto(lado ? xd - meia / 2 : MARGEM + meia / 2, doc.y + 13 + i * 12, l, { tam: 9.5, alinhar: 'centro', cor: TINTA })));
 
-  // assinaturas
-  doc.espaco(80);
-  doc.y += 60;
-  const meia = (larg - 30) / 2;
-  doc.linha(MARGEM, doc.y, MARGEM + meia, doc.y);
-  doc.linha(LARGURA - MARGEM - meia, doc.y, LARGURA - MARGEM, doc.y);
-  doc.texto(MARGEM + meia / 2, doc.y + 13, `Cliente: ${cliente?.nome || ''}`, { tam: 9.5, alinhar: 'centro' });
-  doc.texto(LARGURA - MARGEM - meia / 2, doc.y + 13, `Responsável: ${perfil.nome || ''}`, { tam: 9.5, alinhar: 'centro' });
-
+  rodape(doc, perfil, `Orçamento Nº ${orc.numero}`);
   return { blob: doc.gerar(), nome: nomeArquivo('Orcamento', cliente?.nome, data) };
 }
 
-/** Linhas de pagamento da cobrança: [{ valor, nome, cnpj, pix }] — só quem tem valor a receber. */
-function pagamentos({ perfil, parceiro, divisao }) {
+/** Identificação que aparece no extrato de quem recebe: "ORC905E1". */
+export function idPix(orc, etapa) { return `ORC${orc.numero}E${orc.etapas.findIndex(e => e.id === etapa.id) + 1}`; }
+
+/**
+ * Pagamentos da cobrança: [{ valor, pessoa }] — só quem ainda tem valor a receber.
+ * recebido = quanto o responsável já recebeu desta etapa (pagamento em partes).
+ */
+export function pagamentos({ perfil, parceiro, divisao, recebido = 0 }) {
   const l = [];
-  if (divisao.parteResponsavel > 0) l.push({ valor: divisao.parteResponsavel, nome: perfil.nome, cnpj: perfil.cnpj, pix: perfil.pix });
-  if (divisao.parteParceiro > 0 && parceiro) l.push({ valor: divisao.parteParceiro, nome: parceiro.nome, cnpj: parceiro.cnpj, pix: parceiro.pix });
+  if (divisao.parteResponsavel - recebido > 0) l.push({ valor: divisao.parteResponsavel - recebido, pessoa: perfil });
+  if (divisao.parteParceiro > 0 && parceiro) l.push({ valor: divisao.parteParceiro, pessoa: { ...parceiro, cidade: perfil.cidade } });
   return l;
 }
 
-/** Mensagem de WhatsApp da cobrança da etapa (negrito com *). */
-export function textoCobranca({ perfil, parceiro, cliente, etapa, divisao }) {
-  const pg = pagamentos({ perfil, parceiro, divisao });
+/** Mensagem de WhatsApp da cobrança da etapa (negrito com *). O código copia e cola vai em outra mensagem, sozinho. */
+export function textoCobranca({ perfil, parceiro, cliente, etapa, divisao, recebido = 0 }) {
+  const pg = pagamentos({ perfil, parceiro, divisao, recebido });
   const linhas = [
     `Olá${cliente?.nome ? ', ' + cliente.nome.split(' ')[0] : ''}!`,
     `A etapa *${etapa.nome}* da obra foi concluída. ✅`,
     ''
   ];
   if (divisao.descontoEntrada) linhas.push(`Já descontado ${brl(divisao.descontoEntrada)} da entrada.`);
-  linhas.push(pg.length > 1 ? `Pagamento (${brl(divisao.aCobrar)}), em dois Pix:` : `Pagamento: ${brl(divisao.aCobrar)}`);
-  for (const p of pg) linhas.push(`• *${brl(p.valor)}* para ${p.nome} (Pix: ${p.pix || 'pedir a chave'})`);
+  if (recebido) linhas.push(`Já recebi ${brl(recebido)} desta etapa.`);
+  const falta = divisao.aCobrar - recebido;
+  linhas.push(pg.length > 1 ? `Pagamento (${brl(falta)}), em dois Pix:` : `Pagamento: ${brl(falta)}`);
+  for (const p of pg) linhas.push(`• *${brl(p.valor)}* para ${p.pessoa.nome} (Pix: ${p.pessoa.pix || 'pedir a chave'})`);
   linhas.push('', 'Se precisar de nota fiscal, é só pedir.', 'Obrigado!');
   return linhas.join('\n');
 }
 
-/** PDF curto da cobrança da etapa. Devolve { blob, nome }. */
-export function pdfCobranca({ perfil, parceiro, cliente, orc, etapa, divisao }) {
+/** PDF curto da cobrança da etapa, com o QR Code de cada Pix. Devolve { blob, nome }. */
+export function pdfCobranca({ perfil, parceiro, cliente, orc, etapa, divisao, recebido = 0 }) {
   const doc = new DocPDF();
   const data = (etapa.cobradaEm || hojeISO()).slice(0, 10);
-  cabecalho(doc, perfil, 'COBRANÇA', [`Orçamento Nº ${orc.numero}`, `Data: ${dataBR(data)}`]);
-  blocoCliente(doc, cliente);
+  const xd = LARGURA - MARGEM;
+  cabecalho(doc, perfil, 'COBRANÇA', `Orçamento Nº ${orc.numero}`, dataBR(data));
+  clienteEValor(doc, cliente, 'A pagar agora', brl(divisao.aCobrar - recebido), `Etapa concluída: ${etapa.nome}`.slice(0, 44));
 
-  titulo(doc, `Etapa concluída: ${etapa.nome}`);
-  const larg = LARGURA - 2 * MARGEM;
   const linhaValor = (rot, v, negrito = false) => {
-    doc.espaco(18);
-    doc.y += 17;
-    doc.texto(MARGEM, doc.y - 4, rot, { tam: 11, negrito });
-    doc.texto(LARGURA - MARGEM, doc.y - 4, v, { tam: 11, negrito, alinhar: 'dir' });
-    doc.linha(MARGEM, doc.y, LARGURA - MARGEM, doc.y, { esp: 0.4, cinza: 0.7 });
+    doc.espaco(24);
+    doc.y += 22;
+    doc.texto(MARGEM, doc.y - 7, rot, { tam: 11, negrito, cor: TINTA });
+    doc.texto(xd, doc.y - 7, v, { tam: 11, negrito, alinhar: 'dir', cor: TINTA });
+    doc.linha(MARGEM, doc.y, xd, doc.y, { esp: 0.6, cor: RISCO });
   };
+  titulo(doc, `Etapa: ${etapa.nome}`);
   linhaValor('Valor da etapa', brl(divisao.valorEtapa));
   if (divisao.descontoEntrada) linhaValor('Já pago na entrada', '− ' + brl(divisao.descontoEntrada));
-  linhaValor('A pagar agora', brl(divisao.aCobrar), true);
+  if (recebido) linhaValor('Já pago desta etapa', '− ' + brl(recebido));
+  linhaValor('A pagar agora', brl(divisao.aCobrar - recebido), true);
 
-  const pg = pagamentos({ perfil, parceiro, divisao });
-  titulo(doc, pg.length > 1 ? 'Como pagar: dois Pix' : 'Como pagar');
-  for (const p of pg) {
-    doc.espaco(66);
-    doc.y += 4;
-    doc.retangulo(MARGEM, doc.y, larg, 58);
-    doc.texto(MARGEM + 10, doc.y + 18, `${brl(p.valor)} para ${p.nome}`, { tam: 12.5, negrito: true });
-    if (p.cnpj) doc.texto(MARGEM + 10, doc.y + 34, `CNPJ: ${p.cnpj}`, { tam: 10 });
-    doc.texto(MARGEM + 10, doc.y + 49, `Chave Pix: ${p.pix || '(pedir a chave)'}`, { tam: 10.5, negrito: true });
-    doc.y += 62;
-  }
+  const pg = pagamentos({ perfil, parceiro, divisao, recebido });
+  if (pg.length) titulo(doc, pg.length > 1 ? 'Como pagar: dois Pix' : 'Como pagar', 150);
+  pg.forEach((p, i) => {
+    const pix = pixDe(p.pessoa, p.valor, idPix(orc, etapa));
+    const alt = pix.codigo ? 144 : 102, lado = 116;
+    doc.espaco(alt + 10);
+    doc.y += 5;
+    doc.retangulo(MARGEM, doc.y, LARG, alt, { cor: RISCO, raio: 9, contorno: true });
+    const x = MARGEM + 16, wTexto = LARG - 32 - (pix.codigo ? lado + 18 : 0);
+    let y = doc.y + 24;
+    if (pg.length > 1) { doc.texto(x, y, `${i + 1}º Pix`, { tam: 10, negrito: true, cor: MARCA }); y += 6; } else y -= 6;
+    y += 20;
+    doc.texto(x, y, brl(p.valor), { tam: 21, negrito: true, cor: TINTA });
+    y += 4;
+    for (const l of quebrar(`para ${p.pessoa.nome || ''}`, wTexto, 11.5)) { y += 14; doc.texto(x, y, l, { tam: 11.5, cor: TINTA }); }
+    y += 3;
+    const chave = p.pessoa.pix ? `Chave Pix (${(NOME_TIPO_CHAVE[pix.tipo] || 'confira').toLowerCase().replace('cpf', 'CPF').replace('cnpj', 'CNPJ')}): ${pix.mostrar}` : 'Chave Pix: (pedir a chave)';
+    for (const l of quebrar(chave, wTexto, 10)) { y += 13; doc.texto(x, y, l, { tam: 10, cor: SUAVE }); }
+    if (pix.codigo) {
+      const m = gerarQR(pix.codigo);
+      doc.qr(faixasQR(m), m.length, xd - 14 - lado, doc.y + (alt - lado) / 2, lado);
+      doc.texto(x, doc.y + alt - 14, 'Aponte a câmera do app do banco. O valor já vai preenchido.', { tam: 9, cor: SUAVE });
+    }
+    doc.y += alt + 4;
+  });
   doc.y += 8;
-  doc.paragrafo(pg.length > 1 ? 'Cada um recebe a sua parte direto. Se precisar de nota fiscal, é só pedir: cada um emite a do valor que recebeu.' : 'Se precisar de nota fiscal, é só pedir.', { tam: 10.5 });
+  doc.paragrafo(pg.length > 1 ? 'Cada um recebe a sua parte direto. Se precisar de nota fiscal, é só pedir: cada um emite a do valor que recebeu.' : 'Se precisar de nota fiscal, é só pedir.', { tam: 10.5, cor: TINTA });
 
+  rodape(doc, perfil, 'Cobrança');
   return { blob: doc.gerar(), nome: nomeArquivo('Cobranca', cliente?.nome, data) };
 }
 

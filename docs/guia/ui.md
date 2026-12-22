@@ -31,6 +31,7 @@
 - Nada.
 
 ## Decisões e mudanças (mais nova primeiro)
+- D23 (v0.11.0, 22/12/2026): peças do Pix ficam em `js/telas/pix.js` (CSS `.cartao-pix`, `.pix-topo`, `.qr`, `.pix-aviso`).
 - D22 (v0.10.0, 22/12/2026): visual refeito a pedido do usuário (etapa A): ícones próprios, cores com papel definido, painel do mês, botão "+", tijolos de andamento, números em painel único, janelas de baixo. Saiu o botão fixo "Início" das telas de Meus dados (o menu já leva).
 - D17 (v0.6.0, 20/12/2026): visual novo (letra normal, painel, menu de baixo, seta ← no topo, ⚙ no topo). Voz tirada (`falar`, `ouvirTela`, `data-falar`). Peças de painel novas. Ajuda das telas novas em `ajuda.js`.
 - D15 (v0.4.0, 19/12/2026): `copiarTexto`, `campoCopiar` (rótulo, valor, botão Copiar que fica verde), CSS `.passo`, `.copiar`, `.obrigacao.*`, `.contador-aviso`, `.lista-avisos`.

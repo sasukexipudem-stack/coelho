@@ -6,7 +6,7 @@
 - `js/telas/orcamento.js` (rotas `#/novo-orcamento`, `#/orc/<id>/<passo>[/r]`): `ORDEM` (cliente → obra → etapas → resumo), `EXTRAS` (entrada, material, finalizar: abrem pelo resumo e voltam para ele), `ANTIGOS` (distancia/deslocamento → obra), `passosValidos(config)`, `mostrar`, `novo`, `escolherNomeEtapa`. Usadas por outras telas: `carregarOrc(id)`, `atualizarDeslocamentos(orc, config)`, `podeEditar(orc)`, `conferencia(etapa, orc, config, parceiro)` (→ `contaEtapa` + dias da equipe), `textoEquipe`, `enviarPDF(orc, {salvarNoCelular})`.
 - `js/telas/etapa.js` (rota `#/etapa/<orcId>/<etapaId>/editar` ou `/item/<itemId>`): `editar` = tela única (nome, serviços, dias, quem trabalha, quanto cada um recebe, botão "❓ Como é a conta" → `explicarConta`); `item` (m² / diária / preço fechado, com `dias` e "Tirar"); `calculadoraArea(item, aoUsar)`. Passos antigos abrem `editar`.
 - `js/telas/orcamentos.js` (rotas `#/orcs`, `#/orc-ver/<id>`): `mostrarLista`, `mostrarDetalhe`, `perguntarRecebimento(texto)` (forma + data, usada também em recebimentos).
-- `js/documentos.js`: `pdfOrcamento({perfil, cliente, orc, parceiros})`, `textoPagamentoDividido`, `textoItem(item)`, `nomeArquivo(...)`. `js/pdf.js`: gerador de PDF próprio (`DocPDF`). `js/compartilhar.js`: `compartilharArquivo`, `baixarArquivo`, `abrirWhatsApp`, `lerArquivoTexto`.
+- `js/documentos.js`: `pdfOrcamento({perfil, cliente, orc, parceiros})`, `textoPagamentoDividido`, `textoItem(item)`, `nomeArquivo(...)`. `js/pdf.js`: gerador de PDF próprio (`DocPDF`: `cor` aceita cinza 0–1 ou `#rrggbb`, `retangulo` com `raio`/`contorno`, `qr`, `emTodas` para rodapé). Em `documentos.js`, peças dos PDFs do cliente: `cabecalho`, `clienteEValor`, `titulo`, `caixa`, `rodape`. `js/compartilhar.js`: `compartilharArquivo`, `baixarArquivo`, `abrirWhatsApp`, `lerArquivoTexto`.
 - Contas (puras, em `js/calculos.js`): `areaTotal`, `totalItem`, `totalItens`, `valorEtapa`, `totalOrcamento`, `equivalenteDiarias`, `somaDiasServicos`, `diasDaEquipe`, `contaEtapa`, `custoDeslocamento` (`conferirEtapa` ficou só nos testes antigos).
 
 **Depende de:** [dados](dados.md) (modelo do orçamento), [cobranca-parceiro](cobranca-parceiro.md) (o que acontece depois de aprovado), [configuracoes](configuracoes.md) (preços, diária, transporte).
@@ -23,10 +23,14 @@
 - Rascunho vazio é reaproveitado em "Novo orçamento". Situação vira `enviado` ao compartilhar o PDF.
 - Dá para mudar enquanto nenhuma etapa foi cobrada (`podeEditar`). Voltar e Próximo salvam.
 
+- Orçamento com entrada a receber: aviso no detalhe tem "Cobrar a entrada com Pix" (ver [cobranca-parceiro](cobranca-parceiro.md)).
+- O relatório mensal **não** usa essas peças nem cores: segue o modelo oficial.
+
 ## Em aberto / não testado
 - Compartilhar o PDF de verdade no WhatsApp só testado no celular (no PC cai para baixar).
 
 ## Decisões e mudanças (mais nova primeiro)
+- D23 (v0.11.0, 22/12/2026): PDF do orçamento redesenhado (faixa e cor da marca, total em destaque no alto, etapas numeradas, material como lista de marcar, rodapé com contato e página). Validade e assinaturas nunca se separam.
 - D22 (v0.10.0, 22/12/2026): lista e detalhe mostram o andamento em `tijolos` (1 por etapa, cheio = cobrada). "Aprovação" virou frase no fim da lista.
 - D18 (v0.7.0, 20/12/2026): fluxo em 4 passos (cliente → obra → etapas → resumo; entrada/material/validade opcionais pelo resumo). Etapa numa tela só, com dias por serviço e equipe (só eu / eu e parceiro / parceiro + ajudante), conta ao vivo e botão "Como é a conta". PDF avisa que a parte do parceiro é paga direto a ele. Pedido do usuário: o tio recebe direto do cliente.
 - D17 (v0.6.0, 20/12/2026): `trilha` de passos clicável no alto; resumo virou central com "✏️ Mudar" em cada parte (`orc/<id>/<passo>/r` volta ao resumo); etapa aberta do resumo volta ao resumo (`sessionStorage.etapaVolta`). Lista com números e filtro Em aberto/Terminados.

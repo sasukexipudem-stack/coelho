@@ -128,7 +128,7 @@ export function icone(qual) {
 /** Texto com emojis → lista de nós (texto + desenhos). Usado por h() em ui.js. */
 export function comIcones(texto) {
   const t = String(texto);
-  const sozinho = icone(t);
+  const sozinho = t === t.trim() ? icone(t) : null;
   if (sozinho) return [sozinho];
   const nos = [];
   let fim = 0;

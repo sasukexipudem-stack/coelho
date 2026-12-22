@@ -3,11 +3,12 @@
 import { h, botao, montarTela, confirmar, perguntarOpcoes, recado, ir, selo, campoTexto, segmento, secao, lista, itemLista, kpi, tijolos } from '../ui.js';
 import {
   listarOrcamentos, salvarOrcamento, apagarOrcamento, listarClientes, lerCliente, listarParceiros,
-  SITUACOES_ORCAMENTO, FORMAS_PAGAMENTO, novoRecebimento, salvarRecebimento, lerRecebimento
+  SITUACOES_ORCAMENTO, FORMAS_PAGAMENTO, novoRecebimento, salvarRecebimento, lerRecebimento, lerPerfil
 } from '../dados.js';
 import { valorEtapa, totalOrcamento } from '../calculos.js';
 import { brl, dataBR, hojeISO } from '../formato.js';
 import { carregarOrc, podeEditar, enviarPDF } from './orcamento.js';
+import { abrirPix } from './pix.js';
 
 function seloSituacao(s) {
   const x = SITUACOES_ORCAMENTO[s] || { ico: '', nome: s };
@@ -132,7 +133,8 @@ export async function mostrarDetalhe([id]) {
             if (orc.situacao === 'aprovado') orc.situacao = 'andamento';
             await salvarOrcamento(orc);
             recado('✔ Entrada registrada'); recarregar();
-          }, 'btn-principal')));
+          }, 'btn-principal'),
+          botao('📱', 'Cobrar a entrada com Pix', async () => abrirPix({ pessoa: await lerPerfil(), valor: orc.entrada.valor, id: `ORC${orc.numero}ENTRADA`, telefone: cliente?.telefone }))));
       } else {
         const rec = await lerRecebimento(orc.entrada.recebimentoId);
         corpo.push(h('p', { class: 'pequeno' }, rec?.situacao === 'recebido'

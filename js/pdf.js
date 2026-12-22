@@ -1,5 +1,5 @@
 // pdf.js — gerador de PDF mínimo, sem biblioteca: A4, Helvetica (normal e negrito), linhas,
-// retângulos e foto JPEG (a logo). Acentos do português funcionam (codificação WinAnsi).
+// retângulos (retos ou de canto redondo), cores e foto JPEG (a logo). Acentos do português funcionam (codificação WinAnsi).
 // Uso: const d = new DocPDF(); d.texto(...); ... ; const blob = d.gerar();
 // Coordenadas em pontos (1 pt = 1/72 pol), contadas do TOPO da página.
 
@@ -83,6 +83,12 @@ export function quebrar(s, largura, tam, negrito = false) {
 
 function escapar(b) { return b.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)'); }
 function n(v) { return Number(v.toFixed(2)); }
+/** Cor → operador do PDF: número = cinza (0 a 1) ou '#rrggbb'. letra 'g' = preenche, 'G' = contorno. */
+function op(cor, letra) {
+  if (typeof cor === 'number') return `${n(cor)} ${letra}`;
+  const c = [1, 3, 5].map(i => Number((parseInt(cor.slice(i, i + 2), 16) / 255).toFixed(3))).join(' ');
+  return `${c} ${letra === 'g' ? 'rg' : 'RG'}`;
+}
 
 /** Lê largura e altura de um JPEG (marcador SOF). */
 function tamanhoJPEG(bin) {
@@ -124,27 +130,48 @@ export class DocPDF {
   cor(cinza) { this.ops.push(`${n(cinza)} g ${n(cinza)} G`); }
 
   /** Escreve uma linha de texto com a base em y. alinhar: 'esq' | 'dir' | 'centro' (x é a borda/centro). */
-  texto(x, y, s, { tam = 11, negrito = false, alinhar = 'esq', cinza = 0 } = {}) {
+  texto(x, y, s, { tam = 11, negrito = false, alinhar = 'esq', cinza = 0, cor = cinza } = {}) {
     const w = larguraTexto(s, tam, negrito);
     const xx = alinhar === 'dir' ? x - w : alinhar === 'centro' ? x - w / 2 : x;
-    this.ops.push(`${n(cinza)} g BT /F${negrito ? 2 : 1} ${tam} Tf ${n(xx)} ${n(ALTURA - y)} Td (${escapar(paraWinAnsi(s))}) Tj ET 0 g`);
+    this.ops.push(`${op(cor, 'g')} BT /F${negrito ? 2 : 1} ${tam} Tf ${n(xx)} ${n(ALTURA - y)} Td (${escapar(paraWinAnsi(s))}) Tj ET 0 g`);
   }
 
   /** Parágrafo que desce o cursor (this.y) e quebra página sozinho. */
-  paragrafo(s, { x = MARGEM, largura = LARGURA - 2 * MARGEM, tam = 11, negrito = false, entre = 1.35, cinza = 0 } = {}) {
+  paragrafo(s, { x = MARGEM, largura = LARGURA - 2 * MARGEM, tam = 11, negrito = false, entre = 1.35, cinza = 0, cor = cinza } = {}) {
     for (const l of quebrar(s, largura, tam, negrito)) {
       this.espaco(tam * entre);
       this.y += tam * entre;
-      this.texto(x, this.y - tam * 0.3, l, { tam, negrito, cinza });
+      this.texto(x, this.y - tam * 0.3, l, { tam, negrito, cor });
     }
   }
 
-  linha(x1, y1, x2, y2, { esp = 0.8, cinza = 0 } = {}) {
-    this.ops.push(`${n(cinza)} G ${esp} w ${n(x1)} ${n(ALTURA - y1)} m ${n(x2)} ${n(ALTURA - y2)} l S 0 G`);
+  linha(x1, y1, x2, y2, { esp = 0.8, cinza = 0, cor = cinza } = {}) {
+    this.ops.push(`${op(cor, 'G')} ${esp} w ${n(x1)} ${n(ALTURA - y1)} m ${n(x2)} ${n(ALTURA - y2)} l S 0 G`);
   }
 
-  retangulo(x, y, w, h, { cinza = 0.92 } = {}) {
-    this.ops.push(`${n(cinza)} g ${n(x)} ${n(ALTURA - y - h)} ${n(w)} ${n(h)} re f 0 g`);
+  /** raio > 0 = cantos redondos · contorno: true = só a linha em volta. */
+  retangulo(x, y, w, h, { cinza = 0.92, cor = cinza, raio = 0, contorno = false } = {}) {
+    const b = ALTURA - y - h, t = b + h, d = x + w, r = Math.min(raio, w / 2, h / 2), k = r * 0.448;
+    const p = (...v) => v.map(n).join(' ');
+    const forma = !r ? `${p(x, b, w, h)} re` : [
+      `${p(x + r, b)} m ${p(d - r, b)} l`, `${p(d - k, b, d, b + k, d, b + r)} c ${p(d, t - r)} l`,
+      `${p(d, t - k, d - k, t, d - r, t)} c ${p(x + r, t)} l`, `${p(x + k, t, x, t - k, x, t - r)} c ${p(x, b + r)} l`,
+      `${p(x, b + k, x + k, b, x + r, b)} c h`].join(' ');
+    this.ops.push(contorno ? `${op(cor, 'G')} 0.8 w ${forma} S 0 G` : `${op(cor, 'g')} ${forma} f 0 g`);
+  }
+
+  /** QR Code: faixas = faixasQR(matriz), n = quadradinhos por lado, lado = tamanho em pontos (sem a margem branca). */
+  qr(faixas, n0, x, y, lado) {
+    const s = lado / n0;
+    // 0.06 a mais na altura: sem risquinho branco entre as linhas
+    this.ops.push('0 g ' + faixas.map(f => `${(x + f.x * s).toFixed(3)} ${(ALTURA - y - (f.y + 1) * s).toFixed(3)} ${(f.w * s).toFixed(3)} ${(s + 0.06).toFixed(3)} re`).join(' ') + ' f');
+  }
+
+  /** Desenha algo em todas as páginas no fim (ex.: rodapé). desenhar(numero, total). */
+  emTodas(desenhar) {
+    const guardar = this.ops;
+    this.paginas.forEach((ops, i) => { this.ops = ops; desenhar(i + 1, this.paginas.length); });
+    this.ops = guardar;
   }
 
   /** Foto JPEG (dataURL) cabendo em maxL × maxA, canto de cima à esquerda em (x, y). Devolve {largura, altura} usadas. */

@@ -91,7 +91,8 @@ const AJUDA = {
   perfil: {
     titulo: 'Meus dados',
     texto: 'Esses dados aparecem no orçamento que vai para o cliente.\n' +
-      'CPF e chave Pix são opcionais. A logo é uma foto ou desenho que aparece no alto do orçamento.'
+      'CPF e chave Pix são opcionais. Com a chave Pix, o app faz o QR Code com o valor já preenchido. Embaixo do campo aparece o que o app entendeu: confira se está certo.\n' +
+      'A logo é uma foto ou desenho que aparece no alto do orçamento.'
   },
   precos: {
     titulo: 'Meus preços',
@@ -203,11 +204,13 @@ const AJUDA = {
     titulo: 'Cobrar etapa',
     texto: 'O app mostra quanto o cliente paga para você e quanto paga direto para o parceiro.\n' +
       'Confira os dias e toque em Confirmar cobrança. Depois mande a mensagem ou o PDF para o cliente pelo WhatsApp e o recibo para o parceiro.\n' +
+      'O código Pix vai sozinho em outra mensagem: o cliente copia, cola no app do banco e o valor já aparece. Se ele está perto de você, é só apontar a câmera do banco para o QR Code.\n' +
+      'O app não fica sabendo do pagamento: quando o dinheiro cair no banco, marque Recebi na aba Dinheiro.\n' +
       'Cada um emite a sua própria nota fiscal. Se errou, toque em Destravar para corrigir.'
   },
   recebimentos: {
     titulo: 'Dinheiro recebido',
-    texto: 'Em A receber ficam as etapas cobradas. Quando o dinheiro cair, toque em Recebi este dinheiro. Se o cliente pagou só uma parte, escolha Recebi só uma parte: o resto continua a receber.\n' +
+    texto: 'Em A receber ficam as etapas cobradas. Quando o dinheiro cair, toque em Recebi. Para cobrar, toque em Cobrar com Pix: aparece o QR Code com o valor. Se o cliente pagou só uma parte, escolha Recebi só uma parte: o resto continua a receber.\n' +
       'Só o que você marcou como recebido conta no limite do MEI.\n' +
       'Fez um servicinho sem orçamento? Toque em Recebi de um serviço sem orçamento.\n' +
       'Toque num recebimento para mudar o dia, o cliente ou marcar a nota fiscal.\n' +

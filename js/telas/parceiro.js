@@ -4,6 +4,7 @@ import { h, botao, montarTela, campoTexto, campoDinheiro, confirmar, ir } from '
 import { listarParceiros, salvarParceiro, apagarParceiro, novoParceiro, listarOrcamentos } from '../dados.js';
 import { mascaraCNPJ, validaCNPJ } from '../formato.js';
 import { salvadorAutomatico } from './precos.js';
+import { campoPix } from './pix.js';
 
 /** Campos de um parceiro. aoMudar() a cada mudança. */
 export function formParceiro(p, aoMudar) {
@@ -18,7 +19,7 @@ export function formParceiro(p, aoMudar) {
       }
     }),
     avisoCNPJ,
-    campoTexto({ rotulo: 'Chave Pix dele', dica: 'O cliente paga a parte dele direto nessa chave.', valor: p.pix, aoMudar: (v) => { p.pix = v.trim(); aoMudar(); } }),
+    campoPix({ rotulo: 'Chave Pix dele', dica: 'O cliente paga a parte dele direto nessa chave.', valor: p.pix, aoMudar: (v) => { p.pix = v; aoMudar(); } }),
     campoDinheiro({ rotulo: 'Diária dele', dica: 'Quanto ele ganha por dia de trabalho.', valor: p.diaria, aoMudar: (v) => { p.diaria = v; aoMudar(); } }));
 }
 

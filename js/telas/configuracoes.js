@@ -8,6 +8,7 @@ import { baixarArquivo } from '../compartilhar.js';
 import { mascaraCNPJ, validaCNPJ, mascaraTelefone, mascaraCPF } from '../formato.js';
 import { salvadorAutomatico } from './precos.js';
 import { passosAbrirMEI } from './assistente.js';
+import { campoPix } from './pix.js';
 
 export async function mostrar([sub]) {
   if (sub === 'perfil') return mostrarPerfil();
@@ -123,7 +124,7 @@ async function mostrarPerfil() {
         rotulo: 'CPF', dica: 'Opcional', teclado: 'numeric', valor: mascaraCPF(perfil.cpf), placeholder: '000.000.000-00',
         aoMudar: (v, input) => { input.value = mascaraCPF(v); perfil.cpf = input.value; salvar(); }
       }),
-      campoTexto({ rotulo: 'Chave Pix', dica: 'Vai na mensagem de cobrança para o cliente pagar você.', valor: perfil.pix, aoMudar: (v) => { perfil.pix = v.trim(); salvar(); } }),
+      campoPix({ rotulo: 'Chave Pix', dica: 'Vai na cobrança, com QR Code e o valor já preenchido.', valor: perfil.pix, dicas: () => perfil, aoMudar: (v) => { perfil.pix = v; salvar(); } }),
       h('label', { class: 'campo' }, 'Logo', h('span', { class: 'dica' }, 'Opcional. Aparece no alto do orçamento.')),
       previaLogo,
       arquivoLogo,

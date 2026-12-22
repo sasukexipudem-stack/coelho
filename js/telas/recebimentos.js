@@ -3,13 +3,14 @@
 // e "Receber recibo do parceiro" (importa o .txt mandado pelo app do responsável pela obra).
 // Só conta no limite do MEI o que está "recebido" (no dia em que recebeu).
 import { h, botao, montarTela, confirmar, recado, ir, selo, campoDinheiro, perguntarOpcoes, itemLista, lista as caixaLista, secao, kpi, abasDinheiro } from '../ui.js';
-import { listarRecebimentos, salvarRecebimento, apagarRecebimento, novoRecebimento, FORMAS_PAGAMENTO, regras } from '../dados.js';
+import { listarRecebimentos, salvarRecebimento, apagarRecebimento, novoRecebimento, FORMAS_PAGAMENTO, regras, lerPerfil, listarOrcamentos, listarClientes } from '../dados.js';
 import { precisaNota } from '../obrigacoes.js';
 import { separarParcela, recebidoPorMes } from '../calculos.js';
 import { brl, dataBR, hojeISO, nomeMes } from '../formato.js';
 import { lerRecibo } from '../documentos.js';
 import { lerArquivoTexto } from '../compartilhar.js';
 import { perguntarRecebimento } from './orcamentos.js';
+import { abrirPix } from './pix.js';
 
 async function importarRecibo(arquivo) {
   let texto;
@@ -81,6 +82,13 @@ export async function desfazer(r, lista) {
   return true;
 }
 
+/** Mostra o QR Code e o código Pix de um valor a receber. */
+async function cobrarComPix(r) {
+  const [perfil, orcs, clientes] = await Promise.all([lerPerfil(), listarOrcamentos(), listarClientes()]);
+  const orc = orcs.find(o => o.id === r.orcamentoId);
+  abrirPix({ pessoa: perfil, valor: r.valor, id: orc ? `ORC${orc.numero}` : '', telefone: clientes.find(c => c.id === orc?.clienteId)?.telefone });
+}
+
 export async function mostrar([anoParam]) {
   const lista = await listarRecebimentos();
   const anoAtual = Number(hojeISO().slice(0, 4));
@@ -104,7 +112,9 @@ export async function mostrar([anoParam]) {
   const cartaoAReceber = (r) => h('div', { class: 'cartao' },
     h('div', { class: 'linha-valor' }, h('span', {}, r.descricao), h('strong', {}, brl(r.valor))),
     r.origem === 'recibo-parceiro' ? h('p', { class: 'pequeno' }, '🤝 Veio do recibo do parceiro') : null,
-    botao('✔', 'Recebi este dinheiro', async () => { if (await marcarRecebido(r)) recarregar(); }, 'btn-principal'),
+    h('div', { class: 'linha-acoes' },
+      botao('✔', 'Recebi', async () => { if (await marcarRecebido(r)) recarregar(); }, 'btn-principal'),
+      botao('💵', 'Cobrar com Pix', () => cobrarComPix(r))),
     r.origem === 'recibo-parceiro'
       ? botao('🗑️', 'Apagar (o responsável pediu)', async () => {
         if (await confirmar(`Apagar "${r.descricao}" de ${brl(r.valor)}? Use só se o responsável pela obra pediu (ele vai mandar um recibo novo).`, { sim: 'Sim, apagar', icoSim: '🗑️', perigo: true })) {

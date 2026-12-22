@@ -24,6 +24,7 @@
 - Upload de logo não testado no celular.
 
 ## Decisões e mudanças (mais nova primeiro)
+- D23 (v0.11.0, 22/12/2026): Chave Pix usa `campoPix` (mostra o tipo reconhecido; pergunta celular ou CPF na dúvida). Ver [cobranca-parceiro](cobranca-parceiro.md).
 - D16 (v0.5.0, 19/12/2026): botão Backup no menu e em Onde ficam os meus dados.
 - D14 (v0.3.0, 18/12/2026): botão "Ver o app com um exemplo" no menu e bloco do exemplo em Onde ficam os meus dados (ver [exemplo](exemplo.md)).
 - D11 (v0.2.0, 18/12/2026): botão "Meu parceiro" no menu (tela em [cobranca-parceiro](cobranca-parceiro.md)); dica do Pix diz que vai na cobrança.
